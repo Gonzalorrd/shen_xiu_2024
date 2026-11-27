@@ -626,3 +626,61 @@ def task_run_pytest():
         "clean": True,
         "verbosity": 2,
     }
+
+
+###############################################################
+## Extension workstream (README, Extension; design B)
+###############################################################
+
+EXTENSION_FREQUENCIES = ["monthly", "quarterly", "semiannual", "annual"]
+
+
+def _sample_dates():
+    """START_DATE and END_DATE as strings, so doit reruns a task when either changes."""
+    return {"START_DATE": str(config("START_DATE")), "END_DATE": str(config("END_DATE"))}
+
+
+def task_interim_goyal_panels():
+    """Interim: the extension's frequency panels straight from Goyal's online workbook.
+
+    Replaced by the data workstream's pull_goyal / build_panel_G tasks once
+    those pull requests are merged.
+    """
+    from doit.tools import config_changed
+
+    return {
+        "actions": ["python ./src/interim_goyal_panels.py"],
+        "uptodate": [config_changed(_sample_dates())],
+        "file_dep": ["./src/settings.py", "./src/interim_goyal_panels.py"],
+        "targets": [
+            DATA_DIR / "interim_goyal_monthly.parquet",
+            *[DATA_DIR / f"interim_panel_G_{f}.parquet" for f in EXTENSION_FREQUENCIES],
+        ],
+        "clean": True,
+    }
+
+
+def task_run_extension():
+    """Extension: Ridge vs. Lasso at monthly, quarterly, semi-annual and annual frequency.
+
+    Reruns when the extension code or a panel it reads changes. A new END_DATE
+    rebuilds the panels, which reruns this task; config_changed makes that explicit.
+    """
+    from doit.tools import config_changed
+
+    return {
+        "actions": ["python ./src/run_extension.py G"],
+        "uptodate": [config_changed(_sample_dates())],
+        "file_dep": [
+            "./src/settings.py",
+            "./src/interim_contracts.py",
+            "./src/interim_goyal_panels.py",
+            "./src/run_extension.py",
+            *[DATA_DIR / f"interim_panel_G_{f}.parquet" for f in EXTENSION_FREQUENCIES],
+        ],
+        "targets": [
+            OUTPUT_DIR / f"extension_{kind}_G.parquet"
+            for kind in ("forecasts", "results", "diagnostics")
+        ],
+        "clean": True,
+    }
