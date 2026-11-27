@@ -5,6 +5,64 @@ shen_xiu_2024
 
 Replication and extension of Shen and Xiu (2024), Can Machines Learn Weak Signals? Ridge vs Lasso under weak signals: Monte Carlo (Figure 5) and the market equity premium (Table 2, Finance 1), with predictors rebuilt from Shiller, FRED, and CRSP and reconciled against Goyal's posted data.
 
+## Extension
+
+**What we agreed.** We compare Ridge and Lasso on the US equity premium at four frequencies: monthly, quarterly, semi-annual and annual (h = 1, 3, 6 and 12 months). Each frequency uses one-step-ahead forecasts. This applies the paper's method at new frequencies. Sampling every h months removes the overlapping-returns problem by construction, so we don't have to correct for it afterwards. (This is "design B" in our pitch notes, chosen over overlapping h-month targets with HAC corrections.)
+
+**Why it adds something the paper lacks.** In the paper's theory, the winner between shrinkage (Ridge) and selection (Lasso) depends on signal strength. The equity-premium evidence (Table 2, Finance 1) uses a single annual frequency, so signal strength never varies. Moving up the frequency ladder raises the predictable share of each period's return. It also moves the problem along the paper's p/n axis, from 14/204 ≈ 0.07 to 14/17 ≈ 0.82 in the first window. Table 2 also reports no forecast-comparison test and no sensitivity to the random CV folds, so we add both.
+
+**Who would clone it.** A researcher choosing a regularizer for a market-timing model at their own rebalancing frequency, who today has only an annual result to go on. They run `doit` and get Ridge vs. Lasso at that frequency, with proper tests and a diagnostic of whether their problem is in the weak-signal regime. Anyone using the Welch–Goyal predictors can add a predictor or a model and rerun the whole comparison.
+
+**Design.** The code is in `src/run_extension.py`.
+- **Data:** Welch–Goyal panels at the four frequencies, aggregated from monthly data with the same rules at every frequency.
+  - Target: the log equity premium on compounded T-bills (`TARGET`).
+  - Predictors: the 14 monthly Welch–Goyal predictors, with release-lagged inflation (`infl_pit`), so that every forecast uses only published data.
+  - The extension currently runs on Goyal's posted workbook, read by `src/interim_goyal_panels.py`. Its panels equal the data workstream's Panel G to floating-point precision, and a test checks this. Once the data pipeline is merged, the extension reads `src/build_predictors.py` instead, and Panel R (rebuilt from primary sources) runs through the same code.
+- **Forecasts:** expanding window, training targets from 1948, out-of-sample forecasts from 1965 through `END_DATE`.
+  - Every model is refit and retuned at every forecast origin.
+  - To forecast period t, we train on (y_s, x_{s-1}) for s < t, so no training target overlaps the forecast.
+  - Forecast counts: 732, 244, 122 and 61.
+- **Models:**
+  - Ridge and Lasso: glmnet-style, with λ chosen by the paper's random 10-fold CV, and the same folds for both models at each origin.
+  - OLS, for reference.
+  - The prevailing mean, as the benchmark.
+- **Seeds:** the CV folds are random, so every frequency is run under 20 seeds derived from one committed constant. Headline numbers are medians across seeds, the same rule as our Finance 1 replication. Seed ranges are reported.
+- **Inference:**
+  - Out-of-sample R² against the prevailing mean, with 90% moving-block bootstrap bands.
+  - Diebold–Mariano with the Harvey–Leybourne–Newbold correction for Ridge vs. Lasso.
+  - Clark–West for each model vs. the benchmark.
+  - Errors are one-step-ahead and non-overlapping, so no long HAC lag is needed.
+- **Diagnostics from the theory:**
+  - The share of windows in which Lasso keeps no predictor, the real-data counterpart of Table 1's "#Zero".
+  - Ridge's CV-chosen λ̂, which Theorem 3 says falls as signals strengthen.
+
+**Hypotheses and decision rules.** These were fixed before any extension result was computed.
+- **H1: Ridge beats Lasso at every frequency.**
+  - It holds at a frequency if Ridge's median out-of-sample R² exceeds Lasso's.
+  - The difference is significant if the one-sided Diebold–Mariano p-value is below 0.05 (median across seeds).
+  - We report at how many of the four frequencies H1 holds, and how many are significant.
+- **H2: Ridge's advantage narrows as the frequency gets coarser.**
+  - The advantage is the Ridge − Lasso gap in out-of-sample R², in percentage points.
+  - **Supported** if the gap falls at every step from monthly to annual.
+  - **Partly supported** if the gap is smaller at annual than at monthly, but not at every step.
+  - **Not supported** otherwise.
+  - Bootstrap bands on the gap show whether the differences exceed noise.
+- **Caveat we state up front.** Signal per period grows roughly with h, but the number of observations shrinks roughly as n/h, so H2 is not guaranteed. If Ridge's advantage does not depend on frequency, that is a finding, not a failure.
+
+**Tests** (`src/test_extension.py`):
+- the predictors, rung dates and first-window sizes (204, 68, 34, 17);
+- training windows end before each forecast;
+- the monthly target equals the monthly log excess return;
+- the same seed gives identical output;
+- Ridge and Lasso match scikit-learn at fixed λ, and Lasso's λ_max zeroes every coefficient;
+- Diebold–Mariano, Clark–West and Newey–West match hand-computed values;
+- the interim panels follow the data workstream's aggregation rules and equal its Panel G.
+
+**Outputs:**
+- Table C3: R²oos by frequency and model, with the DM and Clark–West tests.
+- Figure C3: R²oos and the Ridge − Lasso gap against p/n, with bootstrap bands.
+- Figure C4: Lasso's active set and Ridge's λ̂ through time, by frequency.
+
 ## Quick Start
 
 The quickest way to run code in this repo is to use the following steps.
