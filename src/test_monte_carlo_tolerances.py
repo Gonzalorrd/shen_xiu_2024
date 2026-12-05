@@ -16,6 +16,15 @@ Input contract with ``run_monte_carlo.py`` (not written yet): a parquet file
     method      str     "ridge" or "lasso"
     replication int     0 ... 999
     delta       float   relative error vs. the zero predictor (equation 8)
+    selected_first_lambda
+                bool    CV picked the first (largest) lambda on the path
+
+Why a flag instead of "delta == 0": with glmnet's path, Lasso at the first lambda
+has exactly zero coefficients, but Ridge never does (its coefficients are tiny,
+not zero), so delta is only approximately 0 there. We believe the paper's Ridge
+#Zero counts (97 and 88) are draws where CV picked the first lambda; the flag
+counts those draws for both methods in the same way. This definition was set
+before any Monte Carlo result existed.
 
 Until that file exists, the tests that need it are skipped.
 """
@@ -62,9 +71,8 @@ LASSO_Q3_WEAK_SIGNAL_TOL = 0.25
 ZERO_COUNT_TOL = {"lasso": 46, "ridge": 28}
 # When the paper reports 0 zeros the binomial formula gives 0, so use a floor.
 ZERO_COUNT_TOL_FLOOR = 5
-# A "zero" means CV shrank the fit all the way to the zero predictor, which gives
-# delta == 0 up to floating point error.
-ZERO_DELTA_ATOL = 1e-12
+# A "zero" is a draw where CV shrank the fit as far as the path allows, i.e. it
+# picked the first (largest) lambda. See the module docstring for why.
 
 
 def quartile_tolerance(method, quartile_index, r2):
@@ -81,10 +89,11 @@ def zero_count_tolerance(method, paper_count):
     return tolerance
 
 
-def summarize_deltas(deltas):
-    """Return (Q1, Q2, Q3, #Zero) for an array of relative errors."""
+def summarize_deltas(deltas, selected_first_lambda):
+    """Return (Q1, Q2, Q3, #Zero): quartiles of the relative errors and the
+    number of draws where CV picked the first lambda on the path."""
     q1, q2, q3 = np.quantile(deltas, [0.25, 0.50, 0.75])
-    n_zero = int(np.sum(np.abs(deltas) <= ZERO_DELTA_ATOL))
+    n_zero = int(np.sum(selected_first_lambda))
     return q1, q2, q3, n_zero
 
 
@@ -100,7 +109,9 @@ def our_table_1():
             f"panel (q={q}, R2={r2}, {method}) has {len(group)} draws, "
             f"expected {N_REPLICATIONS}"
         )
-        table.setdefault((q, r2), {})[method] = summarize_deltas(group["delta"].to_numpy())
+        table.setdefault((q, r2), {})[method] = summarize_deltas(
+            group["delta"].to_numpy(), group["selected_first_lambda"].to_numpy()
+        )
     return table
 
 
@@ -142,7 +153,7 @@ def test_weak_signal_ridge_beats_zero_and_lasso_does_not(our_table_1, q):
     lasso = our_table_1[(q, 0.05)]["lasso"]
     assert ridge[1] < 0, f"Ridge median should be below zero, got {ridge[1]:.3f}"
     assert lasso[1] >= 0, f"Lasso median should be >= 0, got {lasso[1]:.3f}"
-    assert lasso[3] > ridge[3], "Lasso should have more exact zeros than Ridge"
+    assert lasso[3] > ridge[3], "Lasso should have more #Zero draws than Ridge"
 
 
 def test_strong_signal_both_methods_beat_zero(our_table_1):
@@ -174,9 +185,11 @@ def test_tolerance_rules():
     assert zero_count_tolerance("lasso", 0) == ZERO_COUNT_TOL_FLOOR
 
 
-def test_summarize_deltas_counts_exact_zeros():
-    """summarize_deltas counts exact zeros and returns the right quartiles."""
-    deltas = np.array([-1.0, 0.0, 0.0, 0.0, 2.0])
-    q1, q2, q3, n_zero = summarize_deltas(deltas)
+def test_summarize_deltas_counts_first_lambda_draws():
+    """#Zero counts draws that picked the first lambda, even if delta is not
+    exactly 0 (as for Ridge), and the quartiles come from delta alone."""
+    deltas = np.array([-1.0, -0.001, 0.002, 0.0, 2.0])
+    first_lambda = np.array([False, True, True, True, False])
+    q1, q2, q3, n_zero = summarize_deltas(deltas, first_lambda)
     assert n_zero == 3
-    assert (q1, q2, q3) == (0.0, 0.0, 0.0)
+    assert (q1, q2, q3) == (-0.001, 0.0, 0.002)
