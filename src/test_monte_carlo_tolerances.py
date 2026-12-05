@@ -36,7 +36,14 @@ import pytest
 from settings import config
 
 DATA_DIR = config("DATA_DIR")
-DELTAS_PATH = DATA_DIR / "monte_carlo_deltas.parquet"
+# The same tolerances are applied to two runs of the same Monte Carlo (same data, same
+# folds): one fitted with the real glmnet (R), the package the paper used, and one with
+# our Python penalized.py. Both are reported; neither tolerance depends on the run.
+DELTAS_PATHS = {
+    "glmnet": DATA_DIR / "monte_carlo_deltas_glmnet.parquet",
+    "python": DATA_DIR / "monte_carlo_deltas.parquet",
+}
+DELTAS_PATH = DELTAS_PATHS["python"]  # kept for readers of the contract below
 
 N_REPLICATIONS = 1000
 
@@ -97,12 +104,13 @@ def summarize_deltas(deltas, selected_first_lambda):
     return q1, q2, q3, n_zero
 
 
-@pytest.fixture(scope="module")
-def our_table_1():
+@pytest.fixture(scope="module", params=list(DELTAS_PATHS))
+def our_table_1(request):
     """Our Table 1 as {(q, r2): {method: (Q1, Q2, Q3, #Zero)}}, from raw draws."""
-    if not DELTAS_PATH.exists():
-        pytest.skip(f"{DELTAS_PATH} not found: run the Monte Carlo first")
-    draws = pd.read_parquet(DELTAS_PATH)
+    path = DELTAS_PATHS[request.param]
+    if not path.exists():
+        pytest.skip(f"{path} not found: run the Monte Carlo first")
+    draws = pd.read_parquet(path)
     table = {}
     for (q, r2, method), group in draws.groupby(["q", "r2", "method"]):
         assert len(group) == N_REPLICATIONS, (
