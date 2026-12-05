@@ -2,14 +2,14 @@
 
 Each Monte Carlo sample is
 
-    y = X beta0 + eps,   X = Sigma1^(1/2) Z Sigma2^(1/2),   eps = Sigma_eps^(1/2) z
+    y = X beta0 + eps,   X = Sigma1^(1/2) Z Sigma2^(1/2),   eps ~ N(0, I_n)
 
-with Z (n x p) and z (n) filled with independent N(0, 1) draws, n = 500, p = 300.
+with Z (n x p) filled with independent N(0, 1) draws, n = 500, p = 300. As the paper
+states in Section 3.1, the error term is sampled from N(0, 1), so sigma_eps^2 = 1.
 
 Fixed once and shared by every sample and every panel (``make_fixed_design``):
     Sigma1   AR(1) across rows, (Sigma1)_ij = rho^|i-j| with rho = 0.5
     Sigma2   Q diag(l) Q', l ~ U(0.5, 1.5), Q a Haar-random orthogonal matrix
-    Sigma_eps  diagonal, entries ~ U(0.5, 1.5)
 
 Drawn in every sample (``simulate_sample``):
     beta0 = sqrt(tau / p) * b0, with b0_j iid (1 - q) delta_0 + q N(0, sigma_beta^2 / q)
@@ -31,6 +31,7 @@ RHO = 0.5
 SIGMA_BETA2 = 1.0  # variance of the non-zero entries of b0 before scaling by 1/q
 LOWER_BOUND_UNIFORM = 0.5
 UPPER_BOUND_UNIFORM = 1.5
+SIGMA_EPS2 = 1.0  # variance of the error term, which is N(0, 1)
 
 FIXED_DESIGN_KEY = (0,)
 REPLICATION_KEY_PREFIX = 1
@@ -44,9 +45,7 @@ class FixedDesign:
     sigma1_chol:  (n, n) lower Cholesky factor of sigma1 (gives Sigma1^(1/2) Z)
     sigma2:       (p, p) cross-sectional covariance of the predictors
     sigma2_sqrt:  (p, p) symmetric square root of sigma2
-    eps_scale:    (n,) square roots of the diagonal of Sigma_eps
     sigma_x2:     Tr(Sigma2) / p, the realized average predictor variance
-    sigma_eps2:   Tr(Sigma_eps) / n, the realized average noise variance
     """
 
     n_obs: int
@@ -56,9 +55,7 @@ class FixedDesign:
     sigma1_chol: np.ndarray
     sigma2: np.ndarray
     sigma2_sqrt: np.ndarray
-    eps_scale: np.ndarray
     sigma_x2: float
-    sigma_eps2: float
 
 
 @dataclass
@@ -82,13 +79,12 @@ def haar_orthogonal_matrix(n_dim, rng):
 
 
 def make_fixed_design(master_seed, n_obs=N_OBS, n_features=N_FEATURES, rho=RHO):
-    """Draw Sigma1, Sigma2 and Sigma_eps once from the master seed."""
+    """Draw Sigma2 once from the master seed and build Sigma1."""
     rng = np.random.default_rng(
         np.random.SeedSequence(master_seed, spawn_key=FIXED_DESIGN_KEY)
     )
     eigenvalues = rng.uniform(LOWER_BOUND_UNIFORM, UPPER_BOUND_UNIFORM, n_features)
     rotation = haar_orthogonal_matrix(n_features, rng)
-    eps_variances = rng.uniform(LOWER_BOUND_UNIFORM, UPPER_BOUND_UNIFORM, n_obs)
 
     sigma2 = (rotation * eigenvalues) @ rotation.T
     sigma2 = (sigma2 + sigma2.T) / 2  # remove floating point asymmetry
@@ -105,20 +101,18 @@ def make_fixed_design(master_seed, n_obs=N_OBS, n_features=N_FEATURES, rho=RHO):
         sigma1_chol=np.linalg.cholesky(sigma1),
         sigma2=sigma2,
         sigma2_sqrt=sigma2_sqrt,
-        eps_scale=np.sqrt(eps_variances),
         sigma_x2=float(np.trace(sigma2) / n_features),
-        sigma_eps2=float(eps_variances.mean()),
     )
 
 
 def signal_strength_tau(r2, design):
     """tau such that R^2 = tau sx2 sb2 / (tau sx2 sb2 + se2) equals ``r2``.
 
-    Uses the realized Tr(Sigma2)/p and Tr(Sigma_eps)/n of the fixed design.
+    Uses the realized Tr(Sigma2)/p of the fixed design and sigma_eps^2 = 1.
     """
     if not 0 < r2 < 1:
         raise ValueError(f"r2 must be strictly between 0 and 1, got {r2}")
-    return r2 / (1 - r2) * design.sigma_eps2 / (design.sigma_x2 * SIGMA_BETA2)
+    return r2 / (1 - r2) * SIGMA_EPS2 / (design.sigma_x2 * SIGMA_BETA2)
 
 
 def replication_seed(master_seed, panel_index, replication):
@@ -139,13 +133,13 @@ def simulate_sample(design, tau, q, seed):
     rng = np.random.default_rng(seed)
     n_obs, n_features = design.n_obs, design.n_features
     Z = rng.standard_normal((n_obs, n_features))
-    z = rng.standard_normal(n_obs)
+    eps = rng.standard_normal(n_obs)
     is_nonzero = rng.random(n_features) < q
     slab = rng.standard_normal(n_features) * np.sqrt(SIGMA_BETA2 / q)
 
     beta0 = np.sqrt(tau / n_features) * np.where(is_nonzero, slab, 0.0)
     X = design.sigma1_chol @ Z @ design.sigma2_sqrt
-    y = X @ beta0 + design.eps_scale * z
+    y = X @ beta0 + eps
     return Sample(X=X, y=y, beta0=beta0)
 
 

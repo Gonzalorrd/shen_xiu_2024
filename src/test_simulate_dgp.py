@@ -21,6 +21,7 @@ THETA3_TARGET, THETA3_TOL = 5 / 3, 0.01
 NONZERO_SHARE_TOL = 0.01
 BETA_NORM_OVER_TAU_TARGET, BETA_NORM_OVER_TAU_TOL = 1.0, 0.05
 REALIZED_R2_TOL = 0.02
+NOISE_VARIANCE_TARGET, NOISE_VARIANCE_TOL = 1.0, 0.02
 
 PANELS = [(0.05, 0.2), (0.05, 0.8), (0.50, 0.2)]
 
@@ -73,7 +74,7 @@ def test_sigma1_cholesky_factor_reproduces_the_ar1_matrix(design):
 def test_tau_gives_the_target_population_r2(design, r2):
     tau = simulate_dgp.signal_strength_tau(r2, design)
     signal = tau * design.sigma_x2 * simulate_dgp.SIGMA_BETA2
-    assert signal / (signal + design.sigma_eps2) == pytest.approx(r2, abs=1e-12)
+    assert signal / (signal + simulate_dgp.SIGMA_EPS2) == pytest.approx(r2, abs=1e-12)
 
 
 @pytest.mark.parametrize("bad_r2", [0.0, 1.0, -0.1, 1.5])
@@ -85,12 +86,13 @@ def test_tau_rejects_r2_outside_zero_one(design, bad_r2):
 @pytest.mark.parametrize("r2, q", PANELS)
 def test_average_sample_matches_the_targets_r2_sigma_beta_and_q(design, r2, q):
     tau = simulate_dgp.signal_strength_tau(r2, design)
-    shares, norms_over_tau, realized_r2 = [], [], []
+    shares, norms_over_tau, realized_r2, noise_variances = [], [], [], []
     for replication in range(N_REPLICATIONS):
         seed = simulate_dgp.replication_seed(TEST_SEED, 0, replication)
         sample = simulate_dgp.simulate_sample(design, tau, q, seed)
         signal = np.sum((sample.X @ sample.beta0) ** 2)
         noise = np.sum((sample.y - sample.X @ sample.beta0) ** 2)
+        noise_variances.append(noise / design.n_obs)
         shares.append(np.mean(sample.beta0 != 0))
         norms_over_tau.append(np.sum(sample.beta0**2) / tau)
         realized_r2.append(signal / (signal + noise))
@@ -99,6 +101,10 @@ def test_average_sample_matches_the_targets_r2_sigma_beta_and_q(design, r2, q):
         BETA_NORM_OVER_TAU_TARGET, abs=BETA_NORM_OVER_TAU_TOL
     )
     assert np.mean(realized_r2) == pytest.approx(r2, abs=REALIZED_R2_TOL)
+    # The paper samples the error term from N(0, 1): unit variance.
+    assert np.mean(noise_variances) == pytest.approx(
+        NOISE_VARIANCE_TARGET, abs=NOISE_VARIANCE_TOL
+    )
 
 
 def test_same_seed_gives_identical_samples_and_designs():
