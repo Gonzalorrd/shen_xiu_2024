@@ -228,6 +228,37 @@ def task_build_panel_R():
     }
 
 
+###############################################################
+## Finance 1 replication: Table 2 row (Appendix B)
+###############################################################
+
+
+def task_run_finance1():
+    """Run every Finance 1 model on Panels G and R, 1965-2021, under 50 seeds.
+
+    Slow (hours, mostly the random forest). It reruns only when a panel or the
+    model code changes; the replication sample is fixed at the paper's, so
+    changing END_DATE affects it only through the panels.
+    """
+    return {
+        "actions": ["python ./src/run_finance1.py"],
+        "file_dep": [
+            "./src/run_finance1.py",
+            "./src/expanding_window.py",
+            "./src/models.py",
+            "./src/build_predictors.py",
+            DATA_DIR / "finance1_panel_G.parquet",
+            DATA_DIR / "finance1_panel_R.parquet",
+        ],
+        "targets": [
+            OUTPUT_DIR / "finance1_r2oos.csv",
+            OUTPUT_DIR / "finance1_forecasts.parquet",
+            OUTPUT_DIR / "finance1_r2oos_robustness.csv",
+        ],
+        "clean": True,
+    }
+
+
 def task_validate_data():
     """Table C1 and Figure C1: Panel R reconciled with Goyal (Appendix C.3).
 
