@@ -260,6 +260,25 @@ def task_run_finance1():
     }
 
 
+def task_finance1_exhibits():
+    """Table B1 (our Finance 1 row next to the paper's) and Figure B1 (cumulative gains)."""
+    return {
+        "actions": ["python ./src/finance1_exhibits.py"],
+        "file_dep": [
+            "./src/finance1_exhibits.py",
+            OUTPUT_DIR / "finance1_r2oos.csv",
+            OUTPUT_DIR / "finance1_forecasts.parquet",
+        ],
+        "targets": [
+            OUTPUT_DIR / "table_b1.tex",
+            OUTPUT_DIR / "table_b1.csv",
+            OUTPUT_DIR / "figure_b1.html",
+            OUTPUT_DIR / "figure_b1.png",
+        ],
+        "clean": True,
+    }
+
+
 def task_run_finance1_rules():
     """Diagnostics of the two Finance 1 rules fixed in advance (report, Appendix C).
 

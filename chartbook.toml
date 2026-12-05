@@ -6,8 +6,10 @@ contributors = ["Fernando Perez-Millan, Emilio Diaz, Alexander Cruz, Gonzalo Rom
 os_compatibility = ["Windows", "Linux", "macOS"]
 requires_chartbook = ">=0.4.0"
 
+
 [scripts]
 build = "doit"
+
 
 [notebooks]
 
@@ -191,6 +193,23 @@ date_col = "date"
 docs_path = "./docs_src/dataframes/predictor_panels.md"
 
 
+[dataframes.finance1_forecasts]
+name = "Finance 1 Out-of-Sample Forecasts (Table 2 replication)"
+description = "Every out-of-sample forecast behind our Finance 1 row of Table 2: one row per panel (G, R), model, seed and forecast year (1965-2021), with the realized log equity premium, the model's forecast, the prevailing-mean benchmark and the chosen penalty."
+sources = ["Derived from Finance 1 Panels G and R"]
+providers = ["This project (run_finance1.py)"]
+provider_links = ["https://github.com/Gonzalorrd/shen_xiu_2024"]
+tags = ["Equity Premium", "Return Predictability", "Machine Learning", "Replication"]
+access_types = ["Derived"]
+license = "No"
+contact_required = "No"
+restrictions = "Panel R inputs include CRSP data licensed through WRDS; do not redistribute."
+pull_method = "Computed by src/run_finance1.py"
+path = "./_output/finance1_forecasts.parquet"
+date_col = "date"
+docs_path = "./docs_src/dataframes/finance1_forecasts.md"
+
+
 [dataframes.extension_results_G]
 name = "Extension: Ridge vs. Lasso by Frequency (Results)"
 description = "Out-of-sample R2 of Ridge, Lasso and OLS against the prevailing mean at monthly, quarterly, semi-annual and annual frequency, with the Ridge - Lasso gap, bootstrap bands, Diebold-Mariano and Clark-West tests (Panel G)."
@@ -258,6 +277,22 @@ docs_path = "./docs_src/dataframes/validation_exhibits.md"
 
 
 [charts]
+
+
+[charts.figure_b1]
+name = "Figure B1: Cumulative Gain over the Prevailing Mean (Finance 1)"
+description = "For each Finance 1 model on Panel G, the running sum of the benchmark's squared forecast errors minus the model's, as a percent of the benchmark's total, 1965-2021; each line ends at the model's R2oos. Shrinkage methods are drawn next to their sparse counterparts."
+dataframe = "finance1_forecasts"
+tags = ["Equity Premium", "Return Predictability", "Machine Learning", "Replication"]
+start_date = "1965"
+frequency = "Annual"
+observation_period = "Year end"
+release_lag = "N/A"
+release_timing = "N/A"
+seasonal_adjustment = "None"
+units = "Percent of the benchmark's total squared error"
+path = "./_output/figure_b1.html"
+docs_path = "./docs_src/charts/figure_b1.md"
 
 
 [charts.extension_r2_by_frequency]
