@@ -10,6 +10,7 @@ import numpy as np
 import pandas as pd
 import pytest
 from sklearn.ensemble import GradientBoostingRegressor
+from sklearn.tree import DecisionTreeRegressor
 
 import expanding_window as ew
 import models
@@ -71,14 +72,35 @@ def test_gbrt_grid_is_table_b2_in_full():
 
 
 def test_forest_subsamples_without_replacement():
-    """Subbagging: no bootstrap, at least one row per tree, features capped at p."""
-    forest = models.make_subbagged_forest(
-        max_depth=3, max_features=15, sample_share=0.05,
-        n_obs=17, n_predictors=4, n_trees=10, random_state=0,
+    """Subbagging: each tree sees share x n DISTINCT rows; features capped at p."""
+    X = np.arange(40.0).reshape(20, 2)  # row i is identifiable by its first column
+    y = np.arange(20.0)
+    trees = models.fit_subbagged_trees(
+        X, y, max_depth=None, max_features=15, sample_share=0.5, n_trees=30,
+        rng=np.random.default_rng(0),
     )  # fmt: skip
-    assert forest.bootstrap is False
-    assert forest.max_samples == 1  # round(0.05 * 17) = 1
-    assert forest.estimator.max_features == 4
+    for tree in trees:
+        assert tree.max_features == 2
+        # Grown to purity on distinct rows, the tree has one leaf per row it saw.
+        assert tree.tree_.n_node_samples[0] == 10
+        assert tree.get_n_leaves() == 10
+    assert models.subsample_size(0.05, 17) == 1  # at least one row
+
+
+def test_fast_tree_fit_equals_standard_sklearn_fit():
+    """Skipping scikit-learn's input checks leaves every tree exactly as a standard fit."""
+    X, y = _regression_data(n=30, p=5)
+    trees = models.fit_subbagged_trees(
+        X, y, max_depth=4, max_features=3, sample_share=0.6, n_trees=5,
+        rng=np.random.default_rng(1),
+    )  # fmt: skip
+    rng = np.random.default_rng(1)
+    for tree, tree_seed in zip(trees, rng.integers(np.iinfo(np.int32).max, size=5)):
+        rows = rng.permutation(30)[:18]
+        standard = DecisionTreeRegressor(
+            max_depth=4, max_features=3, random_state=int(tree_seed)
+        ).fit(X[rows], y[rows])
+        np.testing.assert_array_equal(tree.predict(X), standard.predict(X))
 
 
 def test_forest_picks_a_grid_candidate_and_is_reproducible():
@@ -94,6 +116,10 @@ def test_forest_picks_a_grid_candidate_and_is_reproducible():
     again.fit(X, y)
     assert first.best_params_ in first.candidates()
     np.testing.assert_array_equal(first.predict(X), again.predict(X))
+    two_workers = models.SubbaggedForest(
+        3, grid=SMALL_RF_GRID, n_trees=20, cv_trees=10, n_jobs=2
+    ).fit(X, y)
+    np.testing.assert_array_equal(first.predict(X), two_workers.predict(X))
 
 
 ###############################################################################

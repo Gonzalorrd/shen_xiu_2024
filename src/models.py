@@ -48,15 +48,15 @@ import itertools
 
 import numpy as np
 from joblib import Parallel, delayed
-from sklearn.ensemble import BaggingRegressor, GradientBoostingRegressor
+from sklearn import config_context
+from sklearn.ensemble import GradientBoostingRegressor
 from sklearn.model_selection import KFold
 from sklearn.tree import DecisionTreeRegressor
 
 CV_FOLDS = 10
 
 ## Random forest (subbagging): coarse grid spanning Table B2's ranges, endpoints
-## included. Fixed from run time alone (about 3 s per window with 50 CV trees,
-## against about 15 s for a 4 x 4 x 4 grid with 100), before any RF result.
+## included. Fixed from run time alone, before any RF result was computed.
 RF_N_TREES = 500
 RF_CV_TREES = 50
 RF_GRID = {
@@ -127,39 +127,56 @@ class MinNormOLS:
 ###############################################################################
 
 
-def make_subbagged_forest(
-    max_depth, max_features, sample_share, n_obs, n_predictors, n_trees, random_state
-):
-    """Bagged regression trees on subsamples drawn WITHOUT replacement.
+def subsample_size(sample_share, n_obs):
+    """Rows per tree: ``sample_share`` of the window, at least one row."""
+    return max(1, round(sample_share * n_obs))
 
-    ``max_features`` is the number of predictors tried at each split (capped at
-    the number available). ``sample_share`` of the ``n_obs`` rows is drawn for
-    each tree, at least one row, so tiny windows still work.
+
+def fit_subbagged_trees(X, y, max_depth, max_features, sample_share, n_trees, rng):
+    """Grow ``n_trees`` regression trees, each on its own subsample drawn WITHOUT replacement.
+
+    Each tree is scikit-learn's ``DecisionTreeRegressor`` (CART) with
+    ``max_depth`` and ``max_features`` predictors tried at each split (capped
+    at the number available), fit on ``subsample_size`` distinct rows. This is
+    what ``BaggingRegressor(bootstrap=False)`` does, written as a plain loop
+    for speed: with 17-73 rows a tree takes microseconds to grow, and almost
+    all of the cost was scikit-learn re-checking the same inputs and settings
+    for every tree. ``X`` is converted once to float32 (what the trees use
+    internally anyway) and the checks are skipped; the trees are identical.
     """
-    tree = DecisionTreeRegressor(
-        max_depth=max_depth, max_features=min(max_features, n_predictors)
-    )
-    return BaggingRegressor(
-        estimator=tree,
-        n_estimators=n_trees,
-        max_samples=max(1, round(sample_share * n_obs)),
-        bootstrap=False,  # subbagging: subsamples without replacement
-        random_state=random_state,
-    )
+    X = np.ascontiguousarray(X, dtype=np.float32)
+    y = np.ascontiguousarray(y, dtype=np.float64)
+    n_obs = len(y)
+    size = subsample_size(sample_share, n_obs)
+    features = min(max_features, X.shape[1])
+    trees = []
+    with config_context(skip_parameter_validation=True, assume_finite=True):
+        for tree_seed in rng.integers(np.iinfo(np.int32).max, size=n_trees):
+            rows = rng.permutation(n_obs)[:size]  # without replacement
+            tree = DecisionTreeRegressor(
+                max_depth=max_depth, max_features=features, random_state=int(tree_seed)
+            )
+            trees.append(tree.fit(X[rows], y[rows], check_input=False))
+    return trees
 
 
-def _forest_cv_error(params, X, y, splits, n_trees, random_state):
+def predict_trees(trees, X):
+    """Average forecast of a list of fitted trees."""
+    X = np.ascontiguousarray(X, dtype=np.float32)
+    # One output per row; reshape because the array's trailing axes vary across
+    # scikit-learn versions.
+    return np.mean([tree.tree_.predict(X).reshape(len(X)) for tree in trees], axis=0)
+
+
+def _forest_cv_error(params, X, y, splits, n_trees, seed):
     """Sum of squared CV errors of one forest candidate over all folds."""
+    rng = np.random.default_rng(seed)
     sse = 0.0
     for train, valid in splits:
-        forest = make_subbagged_forest(
-            **params,
-            n_obs=len(train),
-            n_predictors=X.shape[1],
-            n_trees=n_trees,
-            random_state=random_state,
-        ).fit(X[train], y[train])
-        sse += float(np.sum((y[valid] - forest.predict(X[valid])) ** 2))
+        trees = fit_subbagged_trees(
+            X[train], y[train], **params, n_trees=n_trees, rng=rng
+        )
+        sse += float(np.sum((y[valid] - predict_trees(trees, X[valid])) ** 2))
     return sse
 
 
@@ -199,25 +216,23 @@ class SubbaggedForest:
         X, y = np.asarray(X, dtype=float), np.asarray(y, dtype=float)
         splits = cv_splits(len(y), self.random_state, self.n_folds)
         candidates = self.candidates()
+        # One independent random stream per candidate and one for the refit, so
+        # results do not depend on n_jobs.
+        seeds = np.random.SeedSequence(self.random_state).spawn(len(candidates) + 1)
         errors = Parallel(n_jobs=self.n_jobs)(
-            delayed(_forest_cv_error)(
-                params, X, y, splits, self.cv_trees, self.random_state
-            )
-            for params in candidates
+            delayed(_forest_cv_error)(params, X, y, splits, self.cv_trees, seed)
+            for params, seed in zip(candidates, seeds)
         )
         self.best_params_ = candidates[int(np.argmin(errors))]
-        self.forest_ = make_subbagged_forest(
-            **self.best_params_,
-            n_obs=len(y),
-            n_predictors=X.shape[1],
-            n_trees=self.n_trees,
-            random_state=self.random_state,
-        ).fit(X, y)
+        self.trees_ = fit_subbagged_trees(
+            X, y, **self.best_params_, n_trees=self.n_trees,
+            rng=np.random.default_rng(seeds[-1]),
+        )  # fmt: skip
         return self
 
     def predict(self, X):
         """Average of the trees' forecasts."""
-        return self.forest_.predict(np.asarray(X, dtype=float))
+        return predict_trees(self.trees_, X)
 
 
 ###############################################################################
@@ -231,20 +246,22 @@ def gbrt_cv_errors(X, y, splits, depths, learning_rates, max_trees, random_state
     One boosting fit per (depth, learning rate, fold) scores all 1..max_trees
     trees at once through ``staged_predict``, which is identical to refitting
     with each number of trees. Returns an array indexed [depth, rate, trees - 1].
+    scikit-learn's re-validation of the same settings on every fit is skipped
+    for speed; the fits themselves are unchanged.
     """
     sse = np.zeros((len(depths), len(learning_rates), max_trees))
-    for (i, depth), (j, rate) in itertools.product(
-        enumerate(depths), enumerate(learning_rates)
-    ):
-        for train, valid in splits:
-            booster = GradientBoostingRegressor(
-                n_estimators=max_trees,
-                max_depth=depth,
-                learning_rate=rate,
-                random_state=random_state,
-            ).fit(X[train], y[train])
-            for k, forecast in enumerate(booster.staged_predict(X[valid])):
-                sse[i, j, k] += float(np.sum((y[valid] - forecast) ** 2))
+    grid = itertools.product(enumerate(depths), enumerate(learning_rates))
+    with config_context(skip_parameter_validation=True, assume_finite=True):
+        for (i, depth), (j, rate) in grid:
+            for train, valid in splits:
+                booster = GradientBoostingRegressor(
+                    n_estimators=max_trees,
+                    max_depth=depth,
+                    learning_rate=rate,
+                    random_state=random_state,
+                ).fit(X[train], y[train])
+                for k, forecast in enumerate(booster.staged_predict(X[valid])):
+                    sse[i, j, k] += float(np.sum((y[valid] - forecast) ** 2))
     return sse
 
 
