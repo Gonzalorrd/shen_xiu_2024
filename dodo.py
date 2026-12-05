@@ -611,8 +611,10 @@ def task_run_pytest():
     def run_pytest():
         import subprocess
 
+        # Replication tests compare our results with the paper; they run in
+        # task_replication_check, where a failure is reported, not raised.
         result = subprocess.run(
-            ["pytest", f"--junitxml={test_output}"],
+            ["pytest", "-m", "not replication", f"--junitxml={test_output}"],
         )
         if result.returncode != 0:
             # Remove the XML so doit won't consider the target up-to-date
@@ -624,5 +626,36 @@ def task_run_pytest():
         "targets": [test_output],
         "file_dep": src_py_files,
         "clean": True,
+        "verbosity": 2,
+    }
+
+
+def task_replication_check():
+    """Compare our Monte Carlo results with the paper's Table 1 and report the outcome.
+
+    A cell outside the tolerance fixed before the run is a finding about the
+    replication (it is also marked in Table A1), not an error in the code, so this
+    task never fails the pipeline.
+    """
+    test_output = OUTPUT_DIR / "replication_results.xml"
+
+    def run_replication_tests():
+        import subprocess
+
+        result = subprocess.run(
+            ["pytest", "-m", "replication", f"--junitxml={test_output}"],
+        )
+        if result.returncode == 0:
+            print("Replication check: every cell is within its tolerance (or was skipped).")
+        elif result.returncode == 5:
+            print("Replication check: no replication tests were found.")
+        else:
+            print(
+                "Replication check: some cells are outside the tolerance fixed before "
+                f"the run. Details in {test_output}; they are reported, not an error."
+            )
+
+    return {
+        "actions": [run_replication_tests],
         "verbosity": 2,
     }
