@@ -279,6 +279,54 @@ def task_finance1_exhibits():
     }
 
 
+###############################################################
+## Update: Finance 1 on Panel R through the latest year (Appendix C, Part II)
+###############################################################
+def task_run_update():
+    """Extend the Panel R forecasts from 2021 to the last year in Panel R (END_DATE).
+
+    Changing END_DATE rebuilds Panel R, which reruns this task; the 1965-2021
+    forecasts are reused from run_finance1, so only the new years are computed.
+    """
+    return {
+        "actions": ["python ./src/run_update.py"],
+        "file_dep": [
+            "./src/run_update.py",
+            "./src/run_finance1.py",
+            "./src/expanding_window.py",
+            "./src/models.py",
+            DATA_DIR / "finance1_panel_R.parquet",
+            OUTPUT_DIR / "finance1_forecasts.parquet",
+        ],
+        "targets": [
+            OUTPUT_DIR / "finance1_update_forecasts.parquet",
+            OUTPUT_DIR / "finance1_update_r2oos.csv",
+        ],
+        "clean": True,
+    }
+
+
+def task_update_exhibits():
+    """Table C2 (the Finance 1 row three ways), the verdict and Figure C2."""
+    return {
+        "actions": ["python ./src/finance1_exhibits.py update"],
+        "file_dep": [
+            "./src/finance1_exhibits.py",
+            OUTPUT_DIR / "finance1_r2oos.csv",
+            OUTPUT_DIR / "finance1_update_r2oos.csv",
+            OUTPUT_DIR / "finance1_update_forecasts.parquet",
+        ],
+        "targets": [
+            OUTPUT_DIR / "table_c2.tex",
+            OUTPUT_DIR / "table_c2.csv",
+            OUTPUT_DIR / "update_verdict.txt",
+            OUTPUT_DIR / "figure_c2.html",
+            OUTPUT_DIR / "figure_c2.png",
+        ],
+        "clean": True,
+    }
+
+
 def task_run_finance1_rules():
     """Diagnostics of the two Finance 1 rules fixed in advance (report, Appendix C).
 

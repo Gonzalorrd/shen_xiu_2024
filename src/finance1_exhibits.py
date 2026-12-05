@@ -1,6 +1,13 @@
-"""Table B1 and Figure B1: the Finance 1 replication next to the paper (Appendix B.5).
+"""Finance 1 exhibits: Table B1 and Figure B1 (Appendix B.5); Table C2 and Figure C2 (C.5).
 
-Reads run_finance1.py's outputs and writes, to OUTPUT_DIR:
+``python finance1_exhibits.py update`` builds the update's exhibits from
+run_update.py's outputs: Table C2 (the Finance 1 row three ways: Goyal's data
+1965-2021, our rebuilt data 1965-2021, our rebuilt data 1965-latest), the
+verdict (``update_verdict.txt``: do the B.6(3) signs and rankings still hold
+over 1965-latest?), and Figure C2 (Figure B1 on Panel R through the latest
+year, with the years after 2021 shaded).
+
+The replication's exhibits read run_finance1.py's outputs and write, to OUTPUT_DIR:
 
 - ``table_b1.tex`` and ``table_b1.csv``: our Finance 1 row of Table 2 next to
   the paper's. For each panel, the median R2oos across seeds (the reported
@@ -214,8 +221,15 @@ def _span(paths, series):
     return span or 1.0
 
 
-def figure_b1_html(paths, panel=FIGURE_PANEL):
-    """Interactive 2 x 2 small multiples; the three pair panels share one y scale."""
+B1_TITLE = f"Figure B1. Cumulative gain over the prevailing mean, Panel {FIGURE_PANEL}, 1965-2021"
+SHADE_COLOR = "#efefef"
+
+
+def figure_b1_html(paths, title=B1_TITLE, shade_from=None):
+    """Interactive 2 x 2 small multiples; the three pair panels share one y scale.
+
+    ``shade_from`` (a year) shades that year onward, e.g. the update's new years.
+    """
     panels = _panels(paths)
     fig = make_subplots(rows=2, cols=2, subplot_titles=[title for title, _ in panels])
     pair_series = [s for _, series in panels[:3] for s in series]
@@ -241,6 +255,12 @@ def figure_b1_html(paths, panel=FIGURE_PANEL):
         fig.add_hline(
             y=0, line={"color": BASELINE_COLOR, "width": 1}, row=row + 1, col=col + 1
         )
+        if shade_from is not None and series:
+            last = max(paths[model].index[-1] for model, _ in series)
+            fig.add_vrect(
+                x0=shade_from - 0.5, x1=last + 0.5, fillcolor=SHADE_COLOR, line_width=0,
+                layer="below", row=row + 1, col=col + 1,
+            )  # fmt: skip
     pair_values = [paths[m].values for m, _ in pair_series]
     if pair_values:
         low = min(v.min() for v in pair_values)
@@ -260,7 +280,7 @@ def figure_b1_html(paths, panel=FIGURE_PANEL):
         tickfont={"color": SECONDARY_INK},
     )
     fig.update_layout(
-        title=f"Figure B1. Cumulative gain over the prevailing mean, Panel {panel}, 1965-2021",
+        title=title,
         template="plotly_white", hovermode="x unified", height=700,
         margin={"r": 120}, legend={"orientation": "h", "y": -0.08},
         font={"family": "system-ui, -apple-system, Segoe UI, sans-serif", "color": INK},
@@ -268,7 +288,7 @@ def figure_b1_html(paths, panel=FIGURE_PANEL):
     return fig
 
 
-def figure_b1_png(paths, path, panel=FIGURE_PANEL):
+def figure_b1_png(paths, path, title=B1_TITLE, shade_from=None):
     """Static version for the LaTeX report, same layout."""
     panels = _panels(paths)
     fig, axes = plt.subplots(2, 2, figsize=(10, 7))
@@ -276,8 +296,11 @@ def figure_b1_png(paths, path, panel=FIGURE_PANEL):
     for ax in pair_axes[1:]:
         ax.sharey(pair_axes[0])
     pair_series = [s for _, series in panels[:3] for s in series]
-    for k, (ax, (title, series)) in enumerate(zip(axes.flat, panels)):
+    for k, (ax, (panel_title, series)) in enumerate(zip(axes.flat, panels)):
         ax.axhline(0, color=BASELINE_COLOR, linewidth=1)
+        if shade_from is not None and series:
+            last = max(paths[model].index[-1] for model, _ in series)
+            ax.axvspan(shade_from - 0.5, last + 0.5, color=SHADE_COLOR, zorder=0)
         span = _span(paths, pair_series if k < 3 else series)
         ends = [paths[model].values[-1] for model, _ in series]
         for (model, color), offset in zip(series, label_offsets(ends, span)):
@@ -293,7 +316,7 @@ def figure_b1_png(paths, path, panel=FIGURE_PANEL):
                 f"{LABELS[model]} {values.values[-1]:.2f}", (values.index[-1], values.values[-1]),
                 xytext=(4, offset), textcoords="offset points", va="center", fontsize=8, color=INK,
             )  # fmt: skip
-        ax.set_title(title, fontsize=10, color=INK)
+        ax.set_title(panel_title, fontsize=10, color=INK)
         ax.grid(axis="y", color=GRID_COLOR, linewidth=0.8)
         ax.tick_params(colors=SECONDARY_INK, labelsize=8)
         for side in ("top", "right"):
@@ -303,10 +326,136 @@ def figure_b1_png(paths, path, panel=FIGURE_PANEL):
     fig.supylabel(
         "Cumulative gain over the benchmark (% of its total squared error)", fontsize=9
     )
-    fig.suptitle(f"Figure B1. Panel {panel}, forecasts 1965-2021", fontsize=11)
+    fig.suptitle(title, fontsize=11)
     fig.tight_layout()
     fig.savefig(path, dpi=200)
     plt.close(fig)
+
+
+###############################################################################
+## Update: Table C2, the verdict and Figure C2 (Appendix C.5)
+###############################################################################
+
+UPDATE_RESULTS_FILE = "finance1_update_r2oos.csv"
+UPDATE_FORECASTS_FILE = "finance1_update_forecasts.parquet"
+UPDATE_PANEL = "R"
+NEW_YEARS_START = 2022
+
+
+def table_c2(results, update_results, end_year):
+    """The Finance 1 row three ways: median R2oos across seeds, one column per way.
+
+    1. Goyal's data (Panel G), 1965-2021: the replication;
+    2. our rebuilt data (Panel R), 1965-2021: the effect of rebuilding the data;
+    3. our rebuilt data (Panel R), 1965-end_year: the update.
+    """
+    medians = results.groupby(["panel", "model"])["r2oos"].median()
+    update = update_results.groupby("model")["r2oos"].median()
+    columns = {
+        "Goyal (G), 1965-2021": medians.get("G", pd.Series(dtype=float)),
+        "Rebuilt (R), 1965-2021": medians.get("R", pd.Series(dtype=float)),
+        f"Rebuilt (R), 1965-{end_year}": update,
+    }
+    table = pd.DataFrame(
+        {"model": list(PAPER_R2OOS), "Paper": list(PAPER_R2OOS.values())}
+    )
+    for name, values in columns.items():
+        table[name] = table["model"].map(values)
+    return table
+
+
+def table_c2_latex(table):
+    """LaTeX tabular for the report (booktabs); a dash for models not run yet."""
+    names = [c for c in table.columns if c != "model"]
+    lines = [
+        r"\begin{tabular}{l " + "r " * len(names) + "}",
+        r"\toprule",
+        " & ".join(["Model", *names]) + r" \\",
+        r"\midrule",
+    ]
+    for _, row in table.iterrows():
+        cells = ["--" if pd.isna(row[n]) else f"{row[n]:.2f}" for n in names]
+        lines.append(" & ".join([LATEX_LABELS[row["model"]], *cells]) + r" \\")
+    lines += [r"\bottomrule", r"\end{tabular}"]
+    return "\n".join(lines) + "\n"
+
+
+def verdict_checks(medians):
+    """Appendix B.6(3) on median R2oos: each sign as in the paper, and the three rankings.
+
+    Returns (check, outcome) pairs; the outcome is None when a model was not run.
+    """
+    checks = []
+    for model, paper in PAPER_R2OOS.items():
+        sign = ">" if paper > 0 else "<"
+        value = medians.get(model)
+        outcome = (
+            None
+            if value is None or pd.isna(value)
+            else bool((value > 0) == (paper > 0))
+        )
+        checks.append((f"{LABELS[model]} {sign} 0", outcome))
+    for shrinkage, selection in PAIRS:
+        a, b = medians.get(shrinkage), medians.get(selection)
+        outcome = (
+            None if a is None or b is None or pd.isna(a) or pd.isna(b) else bool(a > b)
+        )
+        checks.append((f"{LABELS[shrinkage]} > {LABELS[selection]}", outcome))
+    return checks
+
+
+def verdict_text(checks, end_year):
+    """The one-paragraph verdict of Appendix C.5, written from the checks."""
+    passed = [name for name, ok in checks if ok is True]
+    failed = [name for name, ok in checks if ok is False]
+    missing = [name for name, ok in checks if ok is None]
+    tested = len(passed) + len(failed)
+    if failed:
+        text = (
+            f"Over 1965-{end_year} on our rebuilt data, the result did not fully hold up: "
+            f"{len(passed)} of {tested} pre-registered checks pass, and these fail: "
+            f"{'; '.join(failed)}."
+        )
+    else:
+        text = (
+            f"Over 1965-{end_year} on our rebuilt data, the result held up: all {tested} "
+            "pre-registered sign and ranking checks pass."
+        )
+    if missing:
+        text += f" Not yet tested (models not run): {'; '.join(missing)}."
+    text += (
+        f" The {end_year - NEW_YEARS_START + 1} years after 2021 are too few to test on their "
+        "own, so we do not read anything into them separately."
+    )
+    return text
+
+
+def main_update(output_dir=OUTPUT_DIR):
+    """Table C2, the verdict and Figure C2 from the replication and update outputs."""
+    output_dir = Path(output_dir)
+    results = pd.read_csv(output_dir / RESULTS_FILE)
+    update_results = pd.read_csv(output_dir / UPDATE_RESULTS_FILE)
+    forecasts = pd.read_parquet(output_dir / UPDATE_FORECASTS_FILE)
+    end_year = int(pd.DatetimeIndex(forecasts["date"]).year.max())
+
+    table = table_c2(results, update_results, end_year)
+    table.to_csv(output_dir / "table_c2.csv", index=False)
+    (output_dir / "table_c2.tex").write_text(table_c2_latex(table), encoding="utf-8")
+    medians = update_results.groupby("model")["r2oos"].median().to_dict()
+    verdict = verdict_text(verdict_checks(medians), end_year)
+    (output_dir / "update_verdict.txt").write_text(verdict + "\n", encoding="utf-8")
+    print(verdict)
+
+    update_results = update_results.assign(panel=UPDATE_PANEL)
+    paths = figure_b1_paths(update_results, forecasts, panel=UPDATE_PANEL)
+    title = (
+        f"Figure C2. Cumulative gain over the prevailing mean, Panel {UPDATE_PANEL}, "
+        f"1965-{end_year} (years after 2021 shaded)"
+    )
+    figure_b1_html(paths, title, NEW_YEARS_START).write_html(
+        output_dir / "figure_c2.html", include_plotlyjs="cdn"
+    )
+    figure_b1_png(paths, output_dir / "figure_c2.png", title, NEW_YEARS_START)
 
 
 ###############################################################################
@@ -331,4 +480,11 @@ def main(output_dir=OUTPUT_DIR):
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+
+    # `python finance1_exhibits.py` builds Table B1 / Figure B1;
+    # `python finance1_exhibits.py update` builds Table C2, the verdict and Figure C2.
+    if "update" in sys.argv[1:]:
+        main_update()
+    else:
+        main()

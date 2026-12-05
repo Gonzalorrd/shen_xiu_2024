@@ -306,6 +306,23 @@ path = "./_output/finance1_nn_centred.csv"
 docs_path = "./docs_src/dataframes/finance1_rules.md"
 
 
+[dataframes.finance1_update_forecasts]
+name = "Finance 1 Update Forecasts (Panel R through the latest year)"
+description = "The update of Table 2's Finance 1 row: Panel R out-of-sample forecasts from 1965 to the last year in the panel (END_DATE, 2025), one row per model, seed and forecast year. The 1965-2021 forecasts are the replication's; later years are new."
+sources = ["Derived from Finance 1 Panel R"]
+providers = ["This project (run_update.py)"]
+provider_links = ["https://github.com/Gonzalorrd/shen_xiu_2024"]
+tags = ["Equity Premium", "Return Predictability", "Machine Learning", "Update"]
+access_types = ["Derived"]
+license = "No"
+contact_required = "No"
+restrictions = "Panel R inputs include CRSP data licensed through WRDS; do not redistribute."
+pull_method = "Computed by src/run_update.py"
+path = "./_output/finance1_update_forecasts.parquet"
+date_col = "date"
+docs_path = "./docs_src/dataframes/finance1_forecasts.md"
+
+
 [dataframes.extension_results_G]
 name = "Extension: Ridge vs. Lasso by Frequency (Results)"
 description = "Out-of-sample R2 of Ridge, Lasso and OLS against the prevailing mean at monthly, quarterly, semi-annual and annual frequency, with the Ridge - Lasso gap, bootstrap bands, Diebold-Mariano and Clark-West tests (Panel G)."
@@ -373,6 +390,22 @@ docs_path = "./docs_src/dataframes/validation_exhibits.md"
 
 
 [charts]
+
+
+[charts.figure_c2]
+name = "Figure C2: Cumulative Gain over the Prevailing Mean, Updated through 2025"
+description = "Figure B1 on our rebuilt Panel R through the latest year, with the years after the paper's sample (2022 onward) shaded; each line ends at the model's 1965-2025 R2oos."
+dataframe = "finance1_update_forecasts"
+tags = ["Equity Premium", "Return Predictability", "Machine Learning", "Update"]
+start_date = "1965"
+frequency = "Annual"
+observation_period = "Year end"
+release_lag = "N/A"
+release_timing = "N/A"
+seasonal_adjustment = "None"
+units = "Percent of the benchmark's total squared error"
+path = "./_output/figure_c2.html"
+docs_path = "./docs_src/charts/figure_c2.md"
 
 
 [charts.figure_b1]

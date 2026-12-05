@@ -97,3 +97,64 @@ def test_main_writes_table_and_figure_files(tmp_path):
     fx.main(tmp_path)
     for name in ["table_b1.csv", "table_b1.tex", "figure_b1.html", "figure_b1.png"]:
         assert (tmp_path / name).stat().st_size > 0
+
+
+###############################################################################
+## Update: Table C2, verdict, Figure C2
+###############################################################################
+
+
+def test_verdict_checks_follow_the_papers_signs_and_rankings():
+    medians = {"OLS": -90.0, "RF": 1.0, "GBRT": -10.0, "NN_l2": 2.0, "NN_l1": -5.0}
+    checks = dict(fx.verdict_checks(medians))
+    assert checks["RF > 0"] is True and checks["GBRT < 0"] is True
+    assert checks["RF > GBRT"] is True and checks["NN(ℓ2) > NN(ℓ1)"] is True
+    assert checks["Ridge > 0"] is None and checks["Ridge > Lasso"] is None  # not run
+    medians["RF"] = -20.0
+    checks = dict(fx.verdict_checks(medians))
+    assert checks["RF > 0"] is False and checks["RF > GBRT"] is False
+
+
+def test_verdict_text_says_held_up_only_when_every_tested_check_passes():
+    ok = fx.verdict_text([("RF > 0", True), ("Ridge > 0", None)], 2025)
+    assert "held up" in ok and "did not" not in ok and "Ridge > 0" in ok
+    assert "4 years after 2021 are too few" in ok
+    bad = fx.verdict_text([("RF > 0", False), ("GBRT < 0", True)], 2025)
+    assert "did not fully hold up" in bad and "1 of 2" in bad and "RF > 0" in bad
+
+
+def test_table_c2_shows_the_three_ways(tmp_path):
+    results, _ = _synthetic_run()
+    update = results[results["panel"] == "R"].drop(columns="panel").assign(r2oos=1.0)
+    table = fx.table_c2(results, update, 2025)
+    assert list(table.columns) == [
+        "model", "Paper", "Goyal (G), 1965-2021", "Rebuilt (R), 1965-2021",
+        "Rebuilt (R), 1965-2025",
+    ]  # fmt: skip
+    rf = table.set_index("model").loc["RF"]
+    g = results[(results["panel"] == "G") & (results["model"] == "RF")]["r2oos"]
+    assert rf["Goyal (G), 1965-2021"] == pytest.approx(g.median())
+    assert rf["Rebuilt (R), 1965-2025"] == 1.0
+    assert "--" in fx.table_c2_latex(table)  # Ridge and Lasso not run
+
+
+def test_main_update_writes_table_verdict_and_figure(tmp_path):
+    results, forecasts = _synthetic_run()
+    results.to_csv(tmp_path / fx.RESULTS_FILE, index=False)
+    update_forecasts = forecasts[forecasts["panel"] == "R"]
+    update_forecasts.to_parquet(tmp_path / fx.UPDATE_FORECASTS_FILE)
+    update = update_forecasts.groupby(["model", "seed"]).apply(
+        ew.r2oos, include_groups=False
+    )
+    update.rename("r2oos").reset_index().to_csv(
+        tmp_path / fx.UPDATE_RESULTS_FILE, index=False
+    )
+    fx.main_update(tmp_path)
+    for name in [
+        "table_c2.csv",
+        "table_c2.tex",
+        "update_verdict.txt",
+        "figure_c2.html",
+        "figure_c2.png",
+    ]:
+        assert (tmp_path / name).stat().st_size > 0
