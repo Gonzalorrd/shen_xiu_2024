@@ -398,6 +398,20 @@ notebook_tasks = {
             OUTPUT_DIR / "rates_relative_to_midpoint.png",
         ],
     },
+    "04_data_tour.ipynb.py": {
+        "path": "./src/04_data_tour.ipynb.py",
+        "file_dep": [
+            "./src/build_predictors.py",
+            "./src/validate_data.py",
+            "./src/test_data_validation.py",
+            *[DATA_DIR / f"panel_{p}_{f}.parquet" for p in ["G", "R"]
+              for f in ["monthly", "quarterly", "semiannual", "annual"]],
+            *[DATA_DIR / f"finance1_panel_{p}.parquet" for p in ["G", "R"]],
+            DATA_DIR / "table_C1.parquet",
+            OUTPUT_DIR / "figure_C1.png",
+        ],  # fmt: skip
+        "targets": [],
+    },
 }
 
 
