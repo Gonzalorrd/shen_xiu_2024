@@ -34,6 +34,11 @@ LAMBDA_MIN_RATIO_N_LE_P = 1e-2
 RIDGE_ALPHA_FOR_LAMBDA_MAX = 1e-3
 LASSO_SOLVER_TOL = 1e-10
 LASSO_SOLVER_MAX_ITER = 100_000
+# A coefficient counts as non-zero only above this fraction of the scale of y (its
+# standardized value, in units of sd(y)). At lambda_max the Lasso solution is zero up
+# to rounding (about 1e-17, which differs by library version), so an exact != 0 test
+# would count that residue. Same "within machine precision" idea as the paper's zeros.
+NONZERO_TOL = 1e-10
 
 METHODS = ("ridge", "lasso")
 
@@ -45,7 +50,8 @@ class PathFit:
     coefs:      (n_lambdas, p) coefficients on the original scale of X
     intercepts: (n_lambdas,) intercepts
     lambdas:    (n_lambdas,) penalty levels, largest first
-    n_nonzero:  (n_lambdas,) number of non-zero coefficients at each lambda
+    n_nonzero:  (n_lambdas,) number of non-zero coefficients at each lambda, where
+                non-zero means above machine precision (see ``NONZERO_TOL``)
     """
 
     coefs: np.ndarray
@@ -152,11 +158,12 @@ def fit_path(X, y, method, lambdas):
 
     coefs = coefs_std / col_scales[None, :]
     intercepts = y_mean - coefs @ col_means
+    nonzero_threshold = NONZERO_TOL * y_centered.std()
     return PathFit(
         coefs=coefs,
         intercepts=intercepts,
         lambdas=lambdas,
-        n_nonzero=(coefs != 0).sum(axis=1),
+        n_nonzero=(np.abs(coefs_std) > nonzero_threshold).sum(axis=1),
     )
 
 

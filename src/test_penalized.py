@@ -107,6 +107,23 @@ def test_lasso_lambda_max_is_the_threshold_for_all_zeros(data):
     assert just_below.n_nonzero[0] >= 1
 
 
+def test_rounding_residue_is_not_counted_as_a_nonzero_coefficient(data, monkeypatch):
+    """Some library versions leave ~1e-17 in a coefficient that is zero in theory
+    (a predictor sitting exactly on the Lasso threshold at lambda_max). That must not
+    count as non-zero, or n_nonzero would depend on the numpy/scikit-learn version."""
+    X, y = data
+
+    def solver_with_residue(X_std, y_centered, lambdas):
+        coefs = np.zeros((len(lambdas), X_std.shape[1]))
+        coefs[:, 0] = 3e-17  # rounding residue
+        coefs[:, 1] = 0.5  # a real coefficient
+        return coefs
+
+    monkeypatch.setattr(penalized, "_lasso_path_standardized", solver_with_residue)
+    fit = penalized.fit_path(X, y, "lasso", [1.0, 0.1])
+    assert list(fit.n_nonzero) == [1, 1]
+
+
 def test_ridge_first_lambda_is_small_but_not_exactly_zero(data):
     """glmnet's Ridge path starts near zero but never at exactly zero. This is why
     #Zero in the Monte Carlo is defined as 'CV picked the first lambda'."""
