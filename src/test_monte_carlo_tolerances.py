@@ -125,7 +125,13 @@ def our_table_1(request):
 
 # ---------------------------------------------------------------------------
 # Tests that need the Monte Carlo results
+#
+# These carry the ``replication`` marker. A failure here is a finding about how well
+# we replicate the paper, not a bug in the code, so the normal test run
+# (``pytest -m "not replication"``) leaves them out and the pipeline reports them
+# separately. The marker changes where the tests run, never what they require.
 # ---------------------------------------------------------------------------
+@pytest.mark.replication
 @pytest.mark.parametrize("panel", list(PAPER_TABLE_1))
 @pytest.mark.parametrize("method", ["lasso", "ridge"])
 def test_quartiles_match_paper_table_1(our_table_1, panel, method):
@@ -141,6 +147,7 @@ def test_quartiles_match_paper_table_1(our_table_1, panel, method):
         )
 
 
+@pytest.mark.replication
 @pytest.mark.parametrize("panel", list(PAPER_TABLE_1))
 @pytest.mark.parametrize("method", ["lasso", "ridge"])
 def test_zero_counts_match_paper_table_1(our_table_1, panel, method):
@@ -154,6 +161,7 @@ def test_zero_counts_match_paper_table_1(our_table_1, panel, method):
     )
 
 
+@pytest.mark.replication
 @pytest.mark.parametrize("q", [0.2, 0.8])
 def test_weak_signal_ridge_beats_zero_and_lasso_does_not(our_table_1, q):
     """The paper's claim: at R2 = 5%, Ridge median < 0, Lasso median >= 0."""
@@ -164,6 +172,7 @@ def test_weak_signal_ridge_beats_zero_and_lasso_does_not(our_table_1, q):
     assert lasso[3] > ridge[3], "Lasso should have more #Zero draws than Ridge"
 
 
+@pytest.mark.replication
 def test_strong_signal_both_methods_beat_zero(our_table_1):
     """Control panel (R2 = 50%): both methods beat zero in at least 75% of draws."""
     for method in ["ridge", "lasso"]:
