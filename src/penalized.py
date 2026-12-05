@@ -13,8 +13,11 @@ X standardized and an unpenalized intercept:
 Coefficients are returned on the ORIGINAL scale of X, so ``intercept + X @ coef``
 predicts y for any new X.
 
-This file covers the path and the fixed-lambda fits. Cross-validation
-(``fit_cv`` and its fold schemes) lives in the next module section.
+Two layers:
+  - ``fit_path``: fits at given lambdas (``lambda_path`` builds glmnet's grid).
+  - ``fit_cv``: picks lambda by K-fold cross-validation (the lambda with the
+    smallest CV error, glmnet's ``lambda.min``) and refits on all the data.
+    ``make_folds`` builds random, blocked, or blocked-with-embargo folds.
 """
 
 from dataclasses import dataclass
@@ -98,6 +101,8 @@ def lambda_path(X, y, method, n_lambdas=N_LAMBDAS, lambda_min_ratio=None):
     if lambda_min_ratio is None:
         lambda_min_ratio = default_lambda_min_ratio(n_obs, n_features)
     top = lambda_max(X, y, method)
+    if top <= 0:
+        raise ValueError("lambda_max is 0: y is constant or uncorrelated with X")
     return np.exp(np.linspace(np.log(top), np.log(top * lambda_min_ratio), n_lambdas))
 
 
@@ -152,4 +157,124 @@ def fit_path(X, y, method, lambdas):
         intercepts=intercepts,
         lambdas=lambdas,
         n_nonzero=(coefs != 0).sum(axis=1),
+    )
+
+
+###########################
+## Cross-validation
+###########################
+FOLD_SCHEMES = ("random", "blocked", "blocked_embargo")
+N_FOLDS = 10
+
+
+@dataclass
+class CVFit:
+    """Result of ``fit_cv``.
+
+    coef:                  (p,) coefficients at lambda_hat, original scale of X
+    intercept:             intercept at lambda_hat
+    lambda_hat:            the lambda chosen by cross-validation
+    lambdas:               (n_lambdas,) the path searched, largest first
+    cv_mean:               (n_lambdas,) cross-validated mean squared error
+    n_nonzero:             number of non-zero coefficients at lambda_hat
+    selected_first_lambda: True if CV chose the first (largest) lambda
+    """
+
+    coef: np.ndarray
+    intercept: float
+    lambda_hat: float
+    lambdas: np.ndarray
+    cv_mean: np.ndarray
+    n_nonzero: int
+    selected_first_lambda: bool
+
+
+def make_folds(n_obs, scheme="random", n_folds=N_FOLDS, seed=None, embargo=0):
+    """Build cross-validation folds as a list of (train_idx, validation_idx).
+
+    random:          shuffled rows split into n_folds near-equal groups (glmnet).
+    blocked:         n_folds contiguous blocks in row (time) order.
+    blocked_embargo: like blocked, but the ``embargo`` rows next to each side of
+                     the validation block are dropped from training, so a target
+                     that overlaps its neighbours cannot leak across the split.
+    """
+    if scheme not in FOLD_SCHEMES:
+        raise ValueError(f"scheme must be one of {FOLD_SCHEMES}, got {scheme!r}")
+    if not 2 <= n_folds <= n_obs:
+        raise ValueError(f"n_folds must be between 2 and n_obs, got {n_folds}")
+    if embargo < 0 or (embargo > 0 and scheme != "blocked_embargo"):
+        raise ValueError("embargo must be 0 unless scheme is 'blocked_embargo'")
+
+    rows = np.arange(n_obs)
+    if scheme == "random":
+        rows = np.random.default_rng(seed).permutation(n_obs)
+    validation_sets = [np.sort(block) for block in np.array_split(rows, n_folds)]
+
+    folds = []
+    for validation in validation_sets:
+        if scheme == "blocked_embargo":
+            too_close = (rows[:, None] >= validation.min() - embargo) & (
+                rows[:, None] <= validation.max() + embargo
+            )
+            train = rows[~too_close.ravel()]
+        else:
+            train = np.setdiff1d(rows, validation)
+        folds.append((train, validation))
+    return folds
+
+
+def _cv_mean_squared_error(X, y, method, lambdas, fold_list):
+    """Pooled validation MSE at each lambda (weights folds by their size)."""
+    squared_error = np.zeros(len(lambdas))
+    n_validated = 0
+    for train, validation in fold_list:
+        fit = fit_path(X[train], y[train], method, lambdas)
+        predictions = fit.intercepts[:, None] + fit.coefs @ X[validation].T
+        squared_error += ((y[validation][None, :] - predictions) ** 2).sum(axis=1)
+        n_validated += len(validation)
+    return squared_error / n_validated
+
+
+def fit_cv(
+    X,
+    y,
+    method,
+    folds="random",
+    n_folds=N_FOLDS,
+    seed=None,
+    embargo=0,
+    lambdas=None,
+    lambda_min_ratio=None,
+):
+    """Choose lambda by cross-validation, then refit on all the data.
+
+    ``folds`` is a scheme name for ``make_folds`` or a ready-made list of
+    (train_idx, validation_idx), so Ridge and Lasso can share one partition.
+    The lambda path comes from the full sample and is reused in every fold, and
+    each fold standardizes with its own training rows, as glmnet does.
+    Ties in CV error go to the largest lambda.
+    """
+    _check_method(method)
+    X = np.asarray(X, dtype=float)
+    y = np.asarray(y, dtype=float)
+    if lambdas is None:
+        lambdas = lambda_path(X, y, method, lambda_min_ratio=lambda_min_ratio)
+    lambdas = np.sort(np.asarray(lambdas, dtype=float))[::-1]
+
+    if isinstance(folds, str):
+        fold_list = make_folds(len(y), folds, n_folds, seed, embargo)
+    else:
+        fold_list = list(folds)
+
+    cv_mean = _cv_mean_squared_error(X, y, method, lambdas, fold_list)
+    best = int(np.argmin(cv_mean))  # first minimum = largest lambda on a tie
+    final = fit_path(X, y, method, [lambdas[best]])
+    return CVFit(
+        coef=final.coefs[0],
+        intercept=float(final.intercepts[0]),
+        lambda_hat=float(lambdas[best]),
+        lambdas=lambdas,
+        cv_mean=cv_mean,
+        n_nonzero=int(final.n_nonzero[0]),
+        selected_first_lambda=best == 0,
     )
