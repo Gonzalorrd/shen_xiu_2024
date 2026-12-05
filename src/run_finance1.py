@@ -18,9 +18,10 @@ Outputs (in OUTPUT_DIR):
   or the compounded risk-free rate; team plan, Section 2.3, item 3). These are
   robustness rows, so they use ``ROBUSTNESS_N_SEEDS`` seeds.
 
-The run takes hours, mostly for the random forest. Work is split into one job
-per (model, seed) and spread over the CPU cores; results do not depend on the
-number of workers. Finished (panel, target, model) blocks are saved under
+The full run takes about an hour on an 8-core machine, mostly for the random
+forest. Every (panel, target, model, seed) is one job in a single queue spread
+over the CPU cores, slowest models first; results do not depend on the number
+of workers. Finished (panel, target, model) blocks are saved under
 ``OUTPUT_DIR/finance1_runs/``, and ``--resume`` reuses them after an
 interruption (only use it if the code has not changed since).
 
@@ -69,9 +70,8 @@ def make_model(name, seed):
     """A fresh, unfitted model; ``seed`` sets all of its randomness."""
     factories = {
         "OLS": lambda: models.MinNormOLS(),
-        "RF": lambda: models.SubbaggedForest(
-            seed, n_jobs=1
-        ),  # parallel over seeds instead
+        # n_jobs=1: the runner already spreads seeds over the cores.
+        "RF": lambda: models.SubbaggedForest(seed, n_jobs=1),
         "GBRT": lambda: models.TunedGBRT(seed),
         "NN_l2": lambda: models.PenalizedNet("l2", seed),
         "NN_l1": lambda: models.PenalizedNet("l1", seed),
@@ -114,43 +114,71 @@ def r2oos_table(forecasts):
     return table.rename("r2oos").reset_index()
 
 
-def run_block(
-    panel_data, panel, target, model, n_seeds, n_jobs, checkpoint_dir, resume
-):
-    """All seeds of one (panel, target, model), from the checkpoint if --resume."""
-    path = checkpoint_dir / f"{panel}_{target}_{model}_{n_seeds}seeds.parquet"
-    if resume and path.exists():
-        print(f"  {panel} {target} {model}: reused {path.name}")
-        return pd.read_parquet(path)
-    started = time.perf_counter()
-    pieces = Parallel(n_jobs=n_jobs)(
-        delayed(run_one)(panel_data, panel, target, model, seed)
-        for seed in seeds_for(model, n_seeds)
-    )
-    block = pd.concat(pieces, ignore_index=True)
+## Slowest first, so the long jobs start early and the short ones fill the gaps.
+MODEL_COST_ORDER = ["RF", "GBRT", "NN_l2", "NN_l1", "OLS"]
+
+
+def checkpoint_path(checkpoint_dir, block):
+    """File holding one finished (panel, target, model, n_seeds) block."""
+    panel, target, model, n_seeds = block
+    return checkpoint_dir / f"{panel}_{target}_{model}_{n_seeds}seeds.parquet"
+
+
+def run_blocks(blocks, n_jobs, output_dir, resume, data_dir=DATA_DIR):
+    """Run every (panel, target, model, n_seeds) block as ONE queue of (block, seed) jobs.
+
+    A single queue keeps every core busy: blocks with few seeds (OLS, the
+    robustness rows) no longer leave cores idle, and the slowest models go
+    first. Each block is saved as soon as all its seeds are back.
+    """
+    checkpoint_dir = output_dir / CHECKPOINT_DIR
     checkpoint_dir.mkdir(parents=True, exist_ok=True)
-    block.to_parquet(path)
-    minutes = (time.perf_counter() - started) / 60
-    print(f"  {panel} {target} {model}: {minutes:.1f} min")
-    return block
+    done, todo = {}, []
+    for block in blocks:
+        path = checkpoint_path(checkpoint_dir, block)
+        if resume and path.exists():
+            print(f"  reused {path.name}")
+            done[block] = pd.read_parquet(path)
+        else:
+            todo.append(block)
+    todo.sort(key=lambda block: MODEL_COST_ORDER.index(block[2]))
+
+    panels = {panel: bp.load_finance1_panel(panel, data_dir) for panel, *_ in todo}
+    jobs = [(block, seed) for block in todo for seed in seeds_for(block[2], block[3])]
+    remaining = {block: len(seeds_for(block[2], block[3])) for block in todo}
+    pieces = {block: [] for block in todo}
+    started = time.perf_counter()
+    results = Parallel(n_jobs=n_jobs, return_as="generator")(
+        delayed(run_one)(panels[block[0]], block[0], block[1], block[2], seed)
+        for block, seed in jobs
+    )
+    for (block, _), piece in zip(jobs, results):
+        pieces[block].append(piece)
+        remaining[block] -= 1
+        if remaining[block] == 0:
+            done[block] = pd.concat(pieces.pop(block), ignore_index=True)
+            done[block].to_parquet(checkpoint_path(checkpoint_dir, block))
+            minutes = (time.perf_counter() - started) / 60
+            print(f"  {' '.join(map(str, block[:3]))} done after {minutes:.1f} min")
+    return pd.concat([done[block] for block in blocks], ignore_index=True)
+
+
+def make_blocks(panels, targets, model_names, n_seeds):
+    """Every (panel, target, model, n_seeds) combination."""
+    return [
+        (panel, target, model, n_seeds)
+        for panel in panels
+        for target in targets
+        for model in model_names
+    ]
 
 
 def run_all(
     panels, targets, model_names, n_seeds, n_jobs, output_dir, resume, data_dir=DATA_DIR
 ):
     """Every block for the given panels, targets and models, stacked."""
-    blocks = []
-    for panel in panels:
-        panel_data = bp.load_finance1_panel(panel, data_dir)
-        for target in targets:
-            for model in model_names:
-                blocks.append(
-                    run_block(
-                        panel_data, panel, target, model, n_seeds, n_jobs,
-                        output_dir / CHECKPOINT_DIR, resume,
-                    )
-                )  # fmt: skip
-    return pd.concat(blocks, ignore_index=True)
+    blocks = make_blocks(panels, targets, model_names, n_seeds)
+    return run_blocks(blocks, n_jobs, output_dir, resume, data_dir)
 
 
 def main(argv=None):
@@ -168,25 +196,25 @@ def main(argv=None):
     args, _ = parser.parse_known_args(argv)
 
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    blocks = make_blocks(args.panels, [bp.TARGET], args.models, args.n_seeds)
     print(f"Main target {bp.TARGET}: panels {args.panels}, {args.n_seeds} seeds")
-    main_run = run_all(
-        args.panels, [bp.TARGET], args.models, args.n_seeds, args.n_jobs,
-        OUTPUT_DIR, args.resume, DATA_DIR,
-    )  # fmt: skip
-    main_run.drop(columns="target").to_parquet(OUTPUT_DIR / FORECASTS_FILE)
-    results = r2oos_table(main_run).drop(columns="target")
+    if not args.skip_robustness:
+        blocks += make_blocks(
+            args.panels, ROBUSTNESS_TARGETS, args.models, args.robustness_n_seeds
+        )
+        print(f"Robustness {ROBUSTNESS_TARGETS}: {args.robustness_n_seeds} seeds")
+    forecasts = run_blocks(blocks, args.n_jobs, OUTPUT_DIR, args.resume, DATA_DIR)
+
+    is_main = forecasts["target"] == bp.TARGET
+    main_run = forecasts[is_main].drop(columns="target").reset_index(drop=True)
+    main_run.to_parquet(OUTPUT_DIR / FORECASTS_FILE)
+    table = r2oos_table(forecasts)
+    results = table[table["target"] == bp.TARGET].drop(columns="target")
     results.to_csv(OUTPUT_DIR / RESULTS_FILE, index=False)
     print(results.groupby(["panel", "model"], sort=False)["r2oos"].median().round(2))
-
     if not args.skip_robustness:
-        print(
-            f"Robustness targets {ROBUSTNESS_TARGETS}: {args.robustness_n_seeds} seeds"
-        )
-        robustness = run_all(
-            args.panels, ROBUSTNESS_TARGETS, args.models, args.robustness_n_seeds,
-            args.n_jobs, OUTPUT_DIR, args.resume, DATA_DIR,
-        )  # fmt: skip
-        r2oos_table(robustness).to_csv(OUTPUT_DIR / ROBUSTNESS_FILE, index=False)
+        robustness = table[table["target"] != bp.TARGET]
+        robustness.to_csv(OUTPUT_DIR / ROBUSTNESS_FILE, index=False)
 
 
 if __name__ == "__main__":
