@@ -185,8 +185,22 @@ def test_lasso_lambda_max_is_the_smallest_lambda_that_zeroes_every_coefficient(r
     Xs, _, _ = ic._standardize(X)
     path = ic.glmnet_lambda_path(Xs, y - y.mean(), "lasso")
     coefs, _ = ic._fit_path(X, y, "lasso", path[:2])
-    assert np.all(coefs[:, 0] == 0) and np.any(coefs[:, 1] != 0)
+    _, _, scale = ic._standardize(X)
+    # Zero up to rounding at lambda_max (exact zeros depend on library versions).
+    assert ic.count_nonzero(coefs[:, 0], scale, y) == 0
+    assert ic.count_nonzero(coefs[:, 1], scale, y) >= 1
     assert path[-1] / path[0] == pytest.approx(1e-4)  # n > p
+
+
+def test_rounding_residue_is_not_counted_as_a_selected_predictor(regression_data, monkeypatch):
+    """A Lasso fit that is zero up to rounding counts as selecting nothing."""
+    X, y = regression_data
+
+    def solver_with_residue(Xs, yc, method, lambdas):
+        return np.full((Xs.shape[1], len(lambdas)), 1e-17)
+
+    monkeypatch.setattr(ic, "_coef_path", solver_with_residue)
+    assert ic.fit_cv(X, y, "lasso", seed=0).n_nonzero == 0
 
 
 def test_fit_cv_picks_the_cv_minimizing_lambda_and_lasso_can_select_nothing():

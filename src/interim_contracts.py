@@ -45,6 +45,11 @@ from sklearn.linear_model import lasso_path
 N_LAMBDA = 100
 N_FOLDS = 10
 RIDGE_ALPHA_FLOOR = 1e-3  # glmnet computes Ridge's lambda_max as if alpha = 1e-3
+# A coefficient counts as non-zero only above this fraction of sd(y), on the
+# standardized scale. At lambda_max the Lasso solution is zero only up to rounding
+# (about 1e-17, depending on the library versions), so an exact != 0 count would
+# differ across machines. Same rule as penalized.NONZERO_TOL (#15).
+NONZERO_TOL = 1e-10
 
 
 @dataclass
@@ -123,6 +128,15 @@ def random_folds(n, n_folds=N_FOLDS, rng=None):
     return rng.permutation(np.resize(np.arange(n_folds), n))
 
 
+def count_nonzero(coef, x_scale, y):
+    """Number of coefficients above rounding noise: |coef * x_scale| > NONZERO_TOL * sd(y).
+
+    >>> count_nonzero(np.array([1e-17, 0.0, 0.3]), np.ones(3), np.array([0.0, 2.0]))
+    1
+    """
+    return int(np.sum(np.abs(coef * x_scale) > NONZERO_TOL * np.std(y)))
+
+
 def fit_cv(X, y, method, folds=None, seed=None):
     """Fit Ridge or Lasso with lambda chosen by K-fold cross-validation (lambda.min).
 
@@ -145,7 +159,7 @@ def fit_cv(X, y, method, folds=None, seed=None):
     """
     X = np.asarray(X, dtype=float)
     y = np.asarray(y, dtype=float)
-    Xs, _, _ = _standardize(X)
+    Xs, _, x_scale = _standardize(X)
     lambdas = glmnet_lambda_path(Xs, y - y.mean(), method)
     if folds is None:
         folds = random_folds(len(y), rng=seed)
@@ -166,7 +180,7 @@ def fit_cv(X, y, method, folds=None, seed=None):
         intercept=float(intercepts[0]),
         lambda_=float(lambdas[best]),
         lambda_path=lambdas,
-        n_nonzero=int(np.sum(np.abs(coef) > 0)),
+        n_nonzero=count_nonzero(coef, x_scale, y),
     )
 
 
