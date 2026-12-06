@@ -113,3 +113,25 @@ def test_report_numbers_are_valid_latex_names_and_carry_the_verdicts(tmp_path):
     assert numbers["extHTwoVerdict"] == "not supported"  # 1.66 -> 15.35 widens
     assert numbers["extRidgeFloorMonthly"] == "14.0"
     assert numbers["extLastForecastYear"] == "2025"
+
+
+def test_interactive_charts_have_one_hoverable_trace_per_series(tmp_path):
+    """The ChartBook versions of Figures C3 and C4: valid plotly HTML, every series labelled."""
+    import json
+    import re
+
+    yearly = pd.DataFrame({"freq": ["monthly", "monthly", "annual", "annual"],
+                           "year": [2000, 2001, 2000, 2001], "lasso_empty": [0.1, 0.2, 0.0, 0.3],
+                           "ridge_penalty": [0.5, 0.6, 1.0, 1.1]})  # fmt: skip
+    ex.chart_c3_html(_fake_results(), tmp_path / "c3.html")
+    ex.chart_c4_html(yearly, tmp_path / "c4.html")
+
+    def traces(path):
+        html = path.read_text()
+        pattern = r'Plotly\.newPlot\(\s*"[^"]+",\s*(\[.*?\]),\s*\{.*?\},\s*\{"responsive"'
+        return json.loads(re.search(pattern, html, re.DOTALL)[1])
+
+    c3, c4 = traces(tmp_path / "c3.html"), traces(tmp_path / "c4.html")
+    assert [t["name"] for t in c3] == ["Ridge", "Lasso", "Ridge − Lasso"]
+    assert len(c4) == 4 and {t["name"] for t in c4} == {"Monthly", "Annual"}  # 2 panels x 2 rungs
+    assert all(t.get("hovertemplate") for t in c3 + c4)

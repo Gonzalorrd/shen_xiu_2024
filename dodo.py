@@ -279,6 +279,11 @@ def task_build_chartbook_site():
         "./README.md",
         "./chartbook.toml",
         *notebook_scripts,
+        *sorted(Path("./docs_src").rglob("*.md")),
+        # The charts the site shows (chartbook.toml); listing them makes doit
+        # build them first and rebuild the site when they change.
+        OUTPUT_DIR / "figure_c3_extension.html",
+        OUTPUT_DIR / "figure_c4_extension.html",
     ]
 
     return {
@@ -373,7 +378,40 @@ def task_extension_exhibits():
                 OUTPUT_DIR / f"table_c3_extension{suffix}.tex",
                 OUTPUT_DIR / f"figure_c3_extension{suffix}.png",
                 OUTPUT_DIR / f"figure_c4_extension{suffix}.png",
+                OUTPUT_DIR / f"figure_c3_extension{suffix}.html",
+                OUTPUT_DIR / f"figure_c4_extension{suffix}.html",
                 OUTPUT_DIR / f"extension_numbers{suffix}.tex",
             ],
             "clean": True,
         }
+
+
+###############################################################
+## Report
+###############################################################
+
+## Generated files the report includes. Each owner adds theirs when the task
+## that writes them is in dodo.py, so the report recompiles when they change.
+REPORT_INPUTS = [
+    OUTPUT_DIR / "extension_numbers.tex",
+    OUTPUT_DIR / "table_c3_extension.tex",
+    OUTPUT_DIR / "figure_c3_extension.png",
+    OUTPUT_DIR / "figure_c4_extension.png",
+]
+
+
+def task_compile_report():
+    """Compile reports/report.tex to reports/report.pdf with latexmk and XeLaTeX.
+
+    The report reads generated files from _output/ (relative to reports/). A file
+    not generated yet prints a placeholder instead of failing the build.
+    """
+    return {
+        "actions": [
+            "latexmk -xelatex -halt-on-error -interaction=nonstopmode -cd ./reports/report.tex",
+            "latexmk -c -cd ./reports/report.tex",  # remove auxiliary files, keep the PDF
+        ],
+        "file_dep": ["./reports/report.tex", *REPORT_INPUTS],
+        "targets": ["./reports/report.pdf"],
+        "clean": True,
+    }
