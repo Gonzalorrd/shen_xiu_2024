@@ -632,32 +632,9 @@ def task_run_pytest():
 ## Extension workstream (README, Extension; design B)
 ###############################################################
 
-EXTENSION_FREQUENCIES = ["monthly", "quarterly", "semiannual", "annual"]
-
-
-def _sample_dates():
-    """START_DATE and END_DATE as strings, so doit reruns a task when either changes."""
-    return {"START_DATE": str(config("START_DATE")), "END_DATE": str(config("END_DATE"))}
-
-
-def task_interim_goyal_panels():
-    """Interim: the extension's frequency panels straight from Goyal's online workbook.
-
-    Replaced by the data workstream's pull_goyal / build_panel_G tasks once
-    those pull requests are merged.
-    """
-    from doit.tools import config_changed
-
-    return {
-        "actions": ["python ./src/interim_goyal_panels.py"],
-        "uptodate": [config_changed(_sample_dates())],
-        "file_dep": ["./src/settings.py", "./src/interim_goyal_panels.py"],
-        "targets": [
-            DATA_DIR / "interim_goyal_monthly.parquet",
-            *[DATA_DIR / f"interim_panel_G_{f}.parquet" for f in EXTENSION_FREQUENCIES],
-        ],
-        "clean": True,
-    }
+## Panels the extension runs on. Add "R" to run it on the rebuilt data too
+## (needs the WRDS pulls); the extension code is the same for both panels.
+EXTENSION_PANELS = ["G"]
 
 
 def task_run_extension():
@@ -666,21 +643,22 @@ def task_run_extension():
     Reruns when the extension code or a panel it reads changes. A new END_DATE
     rebuilds the panels, which reruns this task; config_changed makes that explicit.
     """
-    from doit.tools import config_changed
-
-    return {
-        "actions": ["python ./src/run_extension.py G"],
-        "uptodate": [config_changed(_sample_dates())],
-        "file_dep": [
-            "./src/settings.py",
-            "./src/interim_contracts.py",
-            "./src/interim_goyal_panels.py",
-            "./src/run_extension.py",
-            *[DATA_DIR / f"interim_panel_G_{f}.parquet" for f in EXTENSION_FREQUENCIES],
-        ],
-        "targets": [
-            OUTPUT_DIR / f"extension_{kind}_G.parquet"
-            for kind in ("forecasts", "results", "diagnostics")
-        ],
-        "clean": True,
-    }
+    sample = {"START_DATE": str(config("START_DATE")), "END_DATE": str(config("END_DATE"))}
+    for panel in EXTENSION_PANELS:
+        yield {
+            "name": panel,
+            "actions": [f"python ./src/run_extension.py {panel}"],
+            "uptodate": [config_changed(sample)],
+            "file_dep": [
+                "./src/settings.py",
+                "./src/build_predictors.py",
+                "./src/interim_contracts.py",
+                "./src/run_extension.py",
+                *[DATA_DIR / f"panel_{panel}_{freq}.parquet" for freq in PANEL_FREQUENCIES],
+            ],
+            "targets": [
+                OUTPUT_DIR / f"extension_{kind}_{panel}.parquet"
+                for kind in ("forecasts", "results", "diagnostics")
+            ],
+            "clean": True,
+        }

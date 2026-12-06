@@ -13,8 +13,8 @@ import pandas as pd
 import pytest
 from sklearn.linear_model import Lasso, Ridge
 
+import build_predictors as bp
 import interim_contracts as ic
-import interim_goyal_panels as bp  # build_predictors once the data PRs merge
 import run_extension as rx
 
 # ---------------------------------------------------------------------------
@@ -264,7 +264,7 @@ def _panel_or_skip(freq):
     try:
         return bp.load_panel("G", freq)
     except FileNotFoundError:
-        pytest.skip("Interim panels not built; run `doit interim_goyal_panels`")
+        pytest.skip("Panel G not built; run `doit build_panel_G`")
 
 
 @pytest.mark.parametrize("freq, n_first, n_forecasts", [
@@ -283,59 +283,3 @@ def test_monthly_target_is_the_monthly_log_excess_return():
     panel = _panel_or_skip("monthly")
     expected = np.log1p(panel["ret"]) - np.log1p(panel["rf_comp"])
     np.testing.assert_allclose(panel[bp.TARGET], expected, atol=1e-12)
-
-
-# ---------------------------------------------------------------------------
-# Interim data (interim_goyal_panels.py), removed with it once the data PRs merge
-# ---------------------------------------------------------------------------
-
-
-def _toy_monthly_sheet():
-    """Six months of Goyal-coded inputs with hand-checkable values."""
-    idx = pd.date_range("2000-01-31", periods=6, freq="ME", name="date")
-    sheet = pd.DataFrame(
-        {
-            "Index": [100.0, 101, 102, 103, 104, 105],
-            "D12": 2.0, "E12": 5.0, "b/m": [0.5, 0.5, 0.6, 0.6, 0.7, 0.7],
-            "tbl": [0.01, 0.02, 0.03, 0.04, 0.05, 0.06], "AAA": 0.05, "BAA": 0.06,
-            "lty": 0.04, "ntis": 0.01, "Rfree": 0.001,
-            "infl": [0.01, 0.02, 0.03, 0.04, 0.05, 0.06],
-            "ltr": 0.0, "corpr": 0.0, "svar": [1.0, 2, 3, 4, 5, 6],
-            "CRSP_SPvw": [0.01, -0.02, 0.03, 0.0, 0.01, 0.02],
-        },
-        index=idx,
-    )  # fmt: skip
-    return sheet
-
-
-def test_interim_quarterly_aggregation_follows_the_data_workstream_rules():
-    sheet = _toy_monthly_sheet()
-    q = bp.build_frequency_panel(sheet, "quarterly", "2000-04-01", "2000-06-30")
-    assert list(q.index) == [pd.Timestamp("2000-06-30")]
-    row = q.iloc[0]
-    assert row["tbl"] == 0.06  # end of period
-    assert row["svar"] == 15.0  # sum
-    assert row["ret"] == pytest.approx(1.0 * 1.01 * 1.02 - 1)  # compounded
-    assert row["infl_pit"] == pytest.approx(1.03 * 1.04 * 1.05 - 1)  # Mar..May: published by June
-    assert row["d/y"] == pytest.approx(np.log(2.0) - np.log(102.0))  # previous quarter's price
-    assert row[bp.TARGET] == pytest.approx(np.log1p(row["ret"]) - np.log1p(1.001**3 - 1))
-
-
-def test_interim_panel_refuses_gaps_or_missing_values():
-    sheet = _toy_monthly_sheet()
-    sheet.loc["2000-05-31", "svar"] = np.nan
-    with pytest.raises(ValueError, match="missing values"):
-        bp.build_frequency_panel(sheet, "quarterly", "2000-04-01", "2000-06-30")
-    with pytest.raises(ValueError, match="does not cover"):
-        bp.build_frequency_panel(_toy_monthly_sheet(), "monthly", "1999-01-01", "2000-06-30")
-
-
-@pytest.mark.parametrize("freq", list(bp.FREQUENCIES))
-def test_interim_panels_equal_the_data_workstreams_panel_g(freq):
-    """Same source, same rules: switching to build_predictors must not move any number."""
-    path = bp.DATA_DIR / f"panel_G_{freq}.parquet"
-    if not path.exists():
-        pytest.skip("The data workstream's Panel G is not built here.")
-    ours, theirs = _panel_or_skip(freq), pd.read_parquet(path)
-    pd.testing.assert_index_equal(ours.index, theirs.index)
-    pd.testing.assert_frame_equal(ours, theirs[ours.columns], check_exact=False, atol=1e-12)

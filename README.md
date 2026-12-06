@@ -17,7 +17,7 @@ Replication and extension of Shen and Xiu (2024), Can Machines Learn Weak Signal
 - **Data:** Welch–Goyal panels at the four frequencies, aggregated from monthly data with the same rules at every frequency.
   - Target: the log equity premium on compounded T-bills (`TARGET`).
   - Predictors: the 14 monthly Welch–Goyal predictors, with release-lagged inflation (`infl_pit`), so that every forecast uses only published data.
-  - The extension currently runs on Goyal's posted workbook, read by `src/interim_goyal_panels.py`. Its panels equal the data workstream's Panel G to floating-point precision, and a test checks this. Once the data pipeline is merged, the extension reads `src/build_predictors.py` instead, and Panel R (rebuilt from primary sources) runs through the same code.
+  - The panels come from `src/build_predictors.py`: Panel G (Goyal's posted workbook) runs by default, and Panel R (rebuilt from primary sources) runs through the same code.
 - **Forecasts:** expanding window, training targets from 1948, out-of-sample forecasts from 1965 through `END_DATE`.
   - Every model is refit and retuned at every forecast origin.
   - To forecast period t, we train on (y_s, x_{s-1}) for s < t, so no training target overlaps the forecast.
@@ -55,8 +55,7 @@ Replication and extension of Shen and Xiu (2024), Can Machines Learn Weak Signal
 - the monthly target equals the monthly log excess return;
 - the same seed gives identical output;
 - Ridge and Lasso match scikit-learn at fixed λ, and Lasso's λ_max zeroes every coefficient;
-- Diebold–Mariano, Clark–West and Newey–West match hand-computed values;
-- the interim panels follow the data workstream's aggregation rules and equal its Panel G.
+- Diebold–Mariano, Clark–West and Newey–West match hand-computed values.
 
 **Outputs:**
 - Table C3: R²oos by frequency and model, with the DM and Clark–West tests.

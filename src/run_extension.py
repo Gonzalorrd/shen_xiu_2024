@@ -14,11 +14,9 @@ frequency; H2, Ridge's advantage narrows as the frequency gets coarser.
 
 Design (README, Extension; issues brief, Section 5)
 ---------------------------------------------------
-- Data: the four frequency panels of Goyal's workbook. Until the data
-  workstream's pull requests are merged, they come from
-  ``interim_goyal_panels.py``, which reproduces the panel contract of
-  ``build_predictors.py`` exactly; then the import below switches to
-  ``build_predictors`` and Panel R runs through the same code. The target is
+- Data: ``panel_{P}_{freq}.parquet`` from ``build_predictors.py``: Panel G
+  (Goyal's workbook) or Panel R (rebuilt from primary sources), through the
+  same code. The target is
   ``TARGET`` (log premium on compounded T-bills). The predictors are the 14
   monthly predictors, with ``infl_pit`` in place of ``infl`` so that every
   forecast uses only inflation published by the forecast date.
@@ -44,7 +42,7 @@ Outputs (in OUTPUT_DIR)
   Lasso's active-set size, whether it selected nothing, and both lambda-hats,
   as medians across seeds.
 
-Run ``python src/run_extension.py`` (Panel G).
+Run ``python src/run_extension.py`` (Panel G) or ``python src/run_extension.py R``.
 """
 
 import sys
@@ -55,8 +53,7 @@ import pandas as pd
 from joblib import Parallel, delayed
 
 import interim_contracts as ic
-# Switch to ``build_predictors`` (same names) once the data pull requests are merged.
-from interim_goyal_panels import FREQUENCIES, MONTHLY_PREDICTORS, TARGET, load_panel
+from build_predictors import FREQUENCIES, MONTHLY_PREDICTORS, PANELS, TARGET, load_panel
 from settings import config
 
 OUTPUT_DIR = Path(config("OUTPUT_DIR"))
@@ -272,4 +269,4 @@ def main(panel_name="G"):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1] if len(sys.argv) > 1 else "G")
+    main(sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] in PANELS else "G")
