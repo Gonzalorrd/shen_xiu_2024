@@ -1,0 +1,110 @@
+"""Write every in-text number of the Monte Carlo section of the report as LaTeX commands.
+
+Reads the raw draws of each run that exists (glmnet and Python), compares them with the
+paper's Table 1 through ``monte_carlo_exhibits.comparison_table``, and writes
+``OUTPUT_DIR / "monte_carlo_numbers.tex"`` with write_latex_numbers.
+
+Command names (letters only), built from these parts:
+    run     Glmnet | Python
+    method  Ridge | Lasso
+    panel   A = (q 0.2, R2 5%)   B = (q 0.8, R2 5%)   C = (q 0.2, R2 50%)
+    stat    QOne | QTwo | QThree | Zero
+
+    mc<Run><Method><Panel><Stat>        our value
+    mc<Run><Method><Panel><Stat>Diff    ours minus the paper's
+    mcPaper<Method><Panel><Stat>        the paper's value (Table 1)
+    mc<Run>CellsWithin / CellsOutside / CellsTotal
+                                        cells inside / outside the tolerance fixed
+                                        before the run
+    mc<Run>OutsideList                  the cells outside the tolerance, as a sentence
+                                        fragment ("none" if there are none)
+    mcQ<Panel>, mcRSq<Panel>            q and R^2 (as "5\\%") of each panel
+    mcReplications, mcFolds, mcSeed, mcNObs, mcNFeatures, mcQuartileTol, ...
+                                        constants of the design and the tolerances
+
+The report prints them with \\stat{name}, so its text stays true if results change.
+From the project root:  python src/make_monte_carlo_numbers.py
+"""
+
+import monte_carlo_exhibits as exhibits
+import run_monte_carlo as rmc
+import simulate_dgp
+import test_monte_carlo_tolerances as tolerances
+from settings import MC_SEED, config
+from test_monte_carlo_tolerances import DELTAS_PATHS
+from write_latex_numbers import format_number, format_percent, latex_text, write_numbers
+
+OUTPUT_DIR = config("OUTPUT_DIR")
+OUTPUT_FILE = OUTPUT_DIR / "monte_carlo_numbers.tex"
+
+RUN_NAMES = {"glmnet": "Glmnet", "python": "Python"}
+# Panels in the order of the paper's Table 1, keyed by (q, R2).
+PANEL_LETTERS = {panel: letter for panel, letter in zip(tolerances.PAPER_TABLE_1, "ABC")}
+STAT_NAMES = {"Q1": "QOne", "Q2": "QTwo", "Q3": "QThree", "#Zero": "Zero"}
+DECIMALS = {"Q1": 3, "Q2": 3, "Q3": 3, "#Zero": 0}
+
+
+def describe_cell(row):
+    """A cell outside the tolerance, as text: 'Lasso Q1 at $q = 0.2$, $R^2 = 5\\%$'."""
+    statistic = "\\#Zero" if row["statistic"] == "#Zero" else row["statistic"]
+    r2 = f"{row['r2'] * 100:g}\\%"
+    return f"{row['method'].capitalize()} {statistic} at $q = {row['q']:g}$, $R^2 = {r2}$"
+
+
+def numbers_for_run(run_name, table):
+    """Commands for one run, from its comparison table."""
+    numbers = {}
+    for row in table.to_dict("records"):
+        panel = PANEL_LETTERS[(row["q"], row["r2"])]
+        stat = STAT_NAMES[row["statistic"]]
+        method = row["method"].capitalize()
+        decimals = DECIMALS[row["statistic"]]
+        numbers[f"mc{run_name}{method}{panel}{stat}"] = format_number(row["ours"], decimals)
+        numbers[f"mc{run_name}{method}{panel}{stat}Diff"] = format_number(row["difference"], decimals)
+        numbers[f"mcPaper{method}{panel}{stat}"] = format_number(row["paper"], decimals)
+    outside = table[~table["within_tolerance"]]
+    numbers[f"mc{run_name}CellsTotal"] = format_number(len(table), 0)
+    numbers[f"mc{run_name}CellsOutside"] = format_number(len(outside), 0)
+    numbers[f"mc{run_name}CellsWithin"] = format_number(len(table) - len(outside), 0)
+    numbers[f"mc{run_name}OutsideList"] = latex_text(
+        "; ".join(describe_cell(row) for row in outside.to_dict("records")) or "none"
+    )
+    return numbers
+
+
+def design_constants():
+    """Constants of the design and the tolerances fixed before the run."""
+    panels = {}
+    for (q, r2), letter in PANEL_LETTERS.items():
+        panels[f"mcQ{letter}"] = format_number(q, 1)
+        panels[f"mcRSq{letter}"] = format_percent(r2)
+    return {
+        **panels,
+        "mcReplications": format_number(rmc.N_REPLICATIONS, 0),
+        "mcFolds": format_number(rmc.N_FOLDS, 0),
+        "mcSeed": format_number(MC_SEED, 0),
+        "mcNObs": format_number(simulate_dgp.N_OBS, 0),
+        "mcNFeatures": format_number(simulate_dgp.N_FEATURES, 0),
+        "mcQuartileTol": format_number(tolerances.QUARTILE_TOL, 2),
+        "mcLassoQThreeTol": format_number(tolerances.LASSO_Q3_WEAK_SIGNAL_TOL, 2),
+        "mcZeroTolLasso": format_number(tolerances.ZERO_COUNT_TOL["lasso"], 0),
+        "mcZeroTolRidge": format_number(tolerances.ZERO_COUNT_TOL["ridge"], 0),
+        "mcZeroTolFloor": format_number(tolerances.ZERO_COUNT_TOL_FLOOR, 0),
+    }
+
+
+def main():
+    """Write the numbers file for every run whose draws exist."""
+    numbers = design_constants()
+    for run, path in DELTAS_PATHS.items():
+        if not path.exists():
+            print(f"skipping {run}: {path} not found")
+            continue
+        table = exhibits.comparison_table(exhibits.load_draws(path))
+        numbers.update(numbers_for_run(RUN_NAMES[run], table))
+    write_numbers(OUTPUT_FILE, numbers)
+    print(f"wrote {len(numbers)} commands to {OUTPUT_FILE}")
+
+
+if __name__ == "__main__":
+    main()

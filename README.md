@@ -38,6 +38,32 @@ The `environment.yml` file includes R packages. After creating the conda environ
 Make sure to uncomment the RMarkdown task from the `dodo.py` file, then run `doit` as before.
 
 
+### Monte Carlo of Figure 5 and Table 1
+
+The Monte Carlo (Ridge against Lasso under weak signals, 1,000 samples for each of three
+panels) has two runs that share the same draws and the same folds:
+
+```bash
+python src/run_monte_carlo.py           # our Python solver (penalized.py); about 90 minutes on 10 cores
+python src/run_monte_carlo_glmnet.py    # the real glmnet through R; needs r-glmnet (in environment.yml)
+python src/make_table_a1.py             # Table A1: ours against the paper's Table 1, with tolerances
+python src/make_figure_a1.py            # Figure A1: the paper's Figure 5
+python src/make_monte_carlo_numbers.py  # the in-text numbers of the report (\stat{...})
+```
+
+Each script reads or writes only `_data` and `_output`, and skips a run whose draws do not
+exist yet. The seed is the constant `MC_SEED` in `settings.py`; it cannot be changed from
+`.env`, the environment or the command line, so two people building the same commit get
+the same draws, whatever the number of worker processes.
+
+The tolerances against the paper are fixed in `src/test_monte_carlo_tolerances.py`, which
+was committed before any result existed. Tests that compare our results with the paper carry
+the `replication` marker: `pytest -m "not replication"` runs the code tests, and
+`doit replication_check` reports how our results compare, without failing the pipeline when a
+cell is outside its tolerance. The verdict of Table 1 is the glmnet run; the Python run is
+reported next to it.
+
+
 ### Other commands
 
 #### Unit Tests and Doc Tests
