@@ -348,6 +348,27 @@ def task_update_exhibits():
     }
 
 
+def task_finance1_numbers():
+    """The numbers Section 3 of the report prints, and a check of its statements."""
+    return {
+        "actions": ["python ./src/finance1_numbers.py"],
+        "file_dep": [
+            "./src/finance1_numbers.py",
+            "./src/finance1_exhibits.py",
+            "./src/write_latex_numbers.py",
+            "./src/run_finance1.py",
+            "./src/models.py",
+            OUTPUT_DIR / "finance1_r2oos.csv",
+            OUTPUT_DIR / "finance1_r2oos_robustness.csv",
+            OUTPUT_DIR / "finance1_forecasts.parquet",
+            OUTPUT_DIR / "finance1_update_r2oos.csv",
+            OUTPUT_DIR / "finance1_update_forecasts.parquet",
+        ],
+        "targets": [OUTPUT_DIR / "finance1_numbers.tex"],
+        "clean": True,
+    }
+
+
 def task_run_finance1_rules():
     """Diagnostics of the two Finance 1 rules fixed in advance (report, Appendix C).
 
