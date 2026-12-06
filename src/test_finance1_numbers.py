@@ -6,6 +6,7 @@ import pytest
 
 import finance1_exhibits as fx
 import finance1_numbers as fn
+import run_finance1_rules as rr
 
 ## Shifts from the paper's values that mimic what we found: NN(l2) far below the
 ## paper and below NN(l1) on both panels, but with one lucky seed on Panel G, so
@@ -74,7 +75,7 @@ def _rules(results, gap=-1.0, l2_below=1):
     centred grid NN(l1) loses 4 points, so it stays within its tolerance.
     """
     forest = results[(results["panel"] == "G") & (results["model"] == "RF")]
-    first = forest[forest["seed"] < fn.RULE_RF_SEEDS]
+    first = forest[forest["seed"] < rr.RF_SEEDS]
     rf_cv_trees = pd.concat(
         [
             first.assign(cv_trees=50),
@@ -87,7 +88,7 @@ def _rules(results, gap=-1.0, l2_below=1):
         "NN_l1": [-3.0] * 3 + [-2.5] * 4 + [-2.0] * 6 + [-1.5] * 4 + [0.5] * 3,
     }
     windows = range(17, 74)
-    runs = [(s, n) for s in range(fn.RULE_WIDE_SEEDS) for n in windows]
+    runs = [(s, n) for s in range(rr.WIDE_SEEDS) for n in windows]
     nn_wide_grid = pd.concat(
         [
             pd.DataFrame(runs, columns=["seed", "n_train"]).assign(
@@ -99,7 +100,7 @@ def _rules(results, gap=-1.0, l2_below=1):
         ignore_index=True,
     )[["panel", "model", "seed", "n_train", "log_lambda"]]
     l1 = results[results["model"] == "NN_l1"]
-    nn_l1_centred = l1.assign(
+    nn_centred = l1.assign(
         r2oos=l1["r2oos"] - 4.0,
         grid_low=-3.5,
         grid_high=-0.5,
@@ -110,7 +111,7 @@ def _rules(results, gap=-1.0, l2_below=1):
     return {
         "rf_cv_trees": rf_cv_trees,
         "nn_wide_grid": nn_wide_grid,
-        "nn_l1_centred": nn_l1_centred.reset_index(drop=True),
+        "nn_centred": nn_centred.reset_index(drop=True),
     }
 
 
@@ -211,17 +212,28 @@ def test_rule_statements_fail_when_the_outcomes_differ():
     results, _, forecasts, *_ = _inputs(OUR_FINDINGS, **TEN_SEEDS)
     rules = _rules(results, gap=-2.0, l2_below=3)
     rules["rf_cv_trees"].loc[0, "r2oos"] += 0.1  # no longer the main run's forest
-    rules["nn_l1_centred"]["r2oos"] += 10.0  # NN(l1) gains on its robustness grid
+    l1 = rules["nn_centred"].assign(r2oos=rules["nn_centred"]["r2oos"] + 10.0)
+    rules["nn_centred"] = pd.concat([l1, l1.assign(model="NN_l2")])  # both get a run
     _, claims = fn.rules_numbers(results, forecasts, rules)
     stale = {claim for claim, holds in claims.items() if not holds}
     assert stale == {
         "With 50 CV trees the diagnostic reproduces Table B1's forest on those seeds",
         "The forest's medians with 50 and 500 CV trees differ by no more than its tolerance",
         "Fewer than 10% of NN(l2)'s choices fall below Table B2's range, on both panels",
+        fn.ONLY_L1_CENTRED,
         "On its robustness grid NN(l1)'s median is lower than on Table B2's, on both panels",
         "NN(l2) ranks above NN(l1) on its robustness grid, on both panels",
         "With NN(l1) on its robustness grid, only NN(l2) > 0 fails on Panel G",
     }
+
+
+def test_a_rule_4_run_without_nn_l1_counts_as_a_stale_statement():
+    results, _, forecasts, *_ = _inputs(OUR_FINDINGS, **TEN_SEEDS)
+    rules = _rules(results)
+    rules["nn_centred"] = rules["nn_centred"].iloc[0:0]  # rule 4 selected no network
+    numbers, claims = fn.rules_numbers(results, forecasts, rules)
+    assert claims[fn.ONLY_L1_CENTRED] is False
+    assert "finRuleNnOneCentredG" not in numbers
 
 
 def test_missing_rule_outputs_count_as_a_stale_statement():

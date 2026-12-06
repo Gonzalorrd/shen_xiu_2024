@@ -349,7 +349,7 @@ def task_update_exhibits():
 
 
 def task_finance1_numbers():
-    """The numbers Section 3 of the report prints, and a check of its statements."""
+    """The numbers of Section 3 and Appendix C, and a check of their statements."""
     return {
         "actions": ["python ./src/finance1_numbers.py"],
         "file_dep": [
@@ -357,12 +357,16 @@ def task_finance1_numbers():
             "./src/finance1_exhibits.py",
             "./src/write_latex_numbers.py",
             "./src/run_finance1.py",
+            "./src/run_finance1_rules.py",
             "./src/models.py",
             OUTPUT_DIR / "finance1_r2oos.csv",
             OUTPUT_DIR / "finance1_r2oos_robustness.csv",
             OUTPUT_DIR / "finance1_forecasts.parquet",
             OUTPUT_DIR / "finance1_update_r2oos.csv",
             OUTPUT_DIR / "finance1_update_forecasts.parquet",
+            OUTPUT_DIR / "finance1_rf_cv_trees.csv",
+            OUTPUT_DIR / "finance1_nn_wide_grid.csv",
+            OUTPUT_DIR / "finance1_nn_centred.csv",
         ],
         "targets": [OUTPUT_DIR / "finance1_numbers.tex"],
         "clean": True,
