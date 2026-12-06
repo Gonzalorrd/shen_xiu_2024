@@ -126,14 +126,31 @@ def our_table_1(request):
     draws = pd.read_parquet(path)
     table = {}
     for (q, r2, method), group in draws.groupby(["q", "r2", "method"]):
-        assert len(group) == N_REPLICATIONS, (
-            f"panel (q={q}, R2={r2}, {method}) has {len(group)} draws, "
-            f"expected {N_REPLICATIONS}"
-        )
         table.setdefault((q, r2), {})[method] = summarize_deltas(
             group["delta"].to_numpy(), group["selected_first_lambda"].to_numpy()
         )
     return table
+
+
+# ---------------------------------------------------------------------------
+# Check of the output files themselves (not marked ``replication``)
+#
+# A file with the wrong number of draws is a bug in the Monte Carlo code, not a
+# finding about the paper, so this runs in ``run_pytest`` (when the file exists)
+# and a failure is an error there, not a report in ``replication_check``.
+# ---------------------------------------------------------------------------
+@pytest.mark.parametrize("run", list(DELTAS_PATHS))
+def test_each_run_has_every_panel_and_method_with_the_expected_number_of_draws(run):
+    path = DELTAS_PATHS[run]
+    if not path.exists():
+        pytest.skip(f"{path} not found: run the Monte Carlo first")
+    draws = pd.read_parquet(path)
+    counts = draws.groupby(["q", "r2", "method"]).size()
+    expected_cells = {
+        (q, r2, method) for (q, r2), methods in PAPER_TABLE_1.items() for method in methods
+    }
+    assert set(counts.index) == expected_cells
+    assert (counts == N_REPLICATIONS).all(), counts[counts != N_REPLICATIONS].to_dict()
 
 
 # ---------------------------------------------------------------------------
