@@ -93,6 +93,55 @@ def test_figure_paths_use_each_models_median_seed():
     )
 
 
+def _synthetic_robustness(results, n_seeds=3):
+    """Fake robustness rows: the first seeds of every run, shifted, for each other target."""
+    first = results[results["seed"] < n_seeds]
+    targets = [t for t, _, _ in fx.ROBUSTNESS_COLUMNS if t != fx.MAIN_TARGET]
+    return pd.concat(
+        [
+            first.assign(target=t, r2oos=first["r2oos"] + k)
+            for k, t in enumerate(targets)
+        ],
+        ignore_index=True,
+    )
+
+
+def test_table_numbers_use_a_minus_sign():
+    assert fx._number(-1.5) == "$-$1.50"
+    assert fx._number(-0.004) == "0.00"  # no sign on a rounded zero
+    assert fx._number(2.345) == "2.35"
+
+
+def test_robustness_targets_are_the_runners():
+    rf = pytest.importorskip("run_finance1")
+    targets = [t for t, _, _ in fx.ROBUSTNESS_COLUMNS]
+    assert fx.MAIN_TARGET == rf.bp.FINANCE1_TARGET
+    assert fx.RFCOMP_TARGET == rf.bp.FINANCE1_TARGET_RFCOMP
+    assert sorted(targets) == sorted([rf.bp.FINANCE1_TARGET, *rf.ROBUSTNESS_TARGETS])
+
+
+def test_robustness_table_compares_targets_on_the_same_seeds():
+    results, _ = _synthetic_run()
+    robustness = _synthetic_robustness(results)
+    table = fx.table_b1_robustness(results, robustness)
+    assert list(table.columns) == ["panel", "model"] + [
+        t for t, _, _ in fx.ROBUSTNESS_COLUMNS
+    ]
+    assert list(table["model"]) == 2 * list(fx.PAPER_R2OOS)  # G block, then R
+    rf = table.set_index(["panel", "model"]).loc[("G", "RF")]
+    g = results[(results["panel"] == "G") & (results["model"] == "RF")]
+    first = g[g["seed"] < 3]["r2oos"]  # the robustness rows' seeds, not all five
+    assert rf[fx.MAIN_TARGET] == pytest.approx(first.median())
+    assert rf[fx.RFCOMP_TARGET] == pytest.approx(first.median() + 0)
+    assert rf["eq_prem"] == pytest.approx(first.median() + 1)
+    latex = fx.table_b1_robustness_latex(table)
+    assert r"\textit{Panel G}" in latex and r"\textit{Panel R}" in latex
+    assert r"\multicolumn{2}{c}{GLP's premium}" in latex
+    assert r"\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}" in latex
+    ridge = next(line for line in latex.splitlines() if line.startswith("Ridge"))
+    assert ridge.count("--") == 6  # Ridge not run
+
+
 @pytest.fixture
 def committed(tmp_path, monkeypatch):
     """Point finance1_files at temporary folders; returns the committed-results one."""
@@ -110,6 +159,8 @@ def _commit(results, forecasts):
         results[results["panel"] == panel].to_csv(files.results(panel), index=False)
         on_panel = forecasts[forecasts["panel"] == panel]
         on_panel.to_parquet(files.forecasts(panel))
+        robustness = _synthetic_robustness(results[results["panel"] == panel])
+        robustness.to_csv(files.robustness(panel), index=False)
 
 
 def test_main_writes_table_and_figure_files_from_the_committed_results(
@@ -120,7 +171,14 @@ def test_main_writes_table_and_figure_files_from_the_committed_results(
     _commit(results, forecasts)
     files.forecasts("R").unlink()  # never committed: a clean clone has no copy
     fx.main(tmp_path)
-    for name in ["table_b1.csv", "table_b1.tex", "figure_b1.html", "figure_b1.png"]:
+    for name in [
+        "table_b1.csv",
+        "table_b1.tex",
+        "table_b1_robustness.csv",
+        "table_b1_robustness.tex",
+        "figure_b1.html",
+        "figure_b1.png",
+    ]:
         assert (tmp_path / name).stat().st_size > 0
     table = pd.read_csv(tmp_path / "table_b1.csv").set_index("model")
     run = ["OLS", "RF", "GBRT"]  # the synthetic run's models

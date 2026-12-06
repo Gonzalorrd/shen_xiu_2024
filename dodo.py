@@ -262,7 +262,7 @@ def task_run_finance1():
 
 
 def task_finance1_exhibits():
-    """Table B1 (our Finance 1 row next to the paper's) and Figure B1 (cumulative gains).
+    """Table B1 (our row next to the paper's), its robustness rows, and Figure B1.
 
     Built from the committed results, so a clean clone needs neither the long runs
     nor WRDS.
@@ -273,11 +273,14 @@ def task_finance1_exhibits():
             "./src/finance1_exhibits.py",
             "./src/finance1_files.py",
             *[finance1_files.results(panel) for panel in finance1_files.PANELS],
+            *[finance1_files.robustness(panel) for panel in finance1_files.PANELS],
             finance1_files.forecasts("G"),  # Figure B1 is drawn on Panel G
         ],
         "targets": [
             OUTPUT_DIR / "table_b1.tex",
             OUTPUT_DIR / "table_b1.csv",
+            OUTPUT_DIR / "table_b1_robustness.tex",
+            OUTPUT_DIR / "table_b1_robustness.csv",
             OUTPUT_DIR / "figure_b1.html",
             OUTPUT_DIR / "figure_b1.png",
         ],
