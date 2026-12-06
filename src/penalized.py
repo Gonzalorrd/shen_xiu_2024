@@ -73,8 +73,9 @@ def standardize_columns(X):
 
 
 def default_lambda_min_ratio(n_obs, n_features):
-    """glmnet's rule: 1e-4 when there are more observations than predictors."""
-    return LAMBDA_MIN_RATIO_N_GT_P if n_obs > n_features else LAMBDA_MIN_RATIO_N_LE_P
+    """glmnet's rule: 1e-2 only when there are fewer observations than predictors
+    (``ifelse(nobs < nvars, 0.01, 1e-04)``), so n == p gets 1e-4."""
+    return LAMBDA_MIN_RATIO_N_LE_P if n_obs < n_features else LAMBDA_MIN_RATIO_N_GT_P
 
 
 def lambda_max(X, y, method):
@@ -104,12 +105,18 @@ def lambda_path(X, y, method, n_lambdas=N_LAMBDAS, lambda_min_ratio=None):
 def _ridge_path_standardized(X_std, y_centered, lambdas):
     """Exact Ridge solutions on standardized data, all lambdas from one SVD.
 
-    With X = U S V', the solution is b = V diag(s / (s^2 + n * lam)) U' y.
+    With X = U S V', the solution is b = V diag(s / (s^2 + n * lam / sd_y)) U' y.
+    glmnet standardizes y by its 1/n standard deviation and reports lambda on the
+    original scale, so for Ridge the effective penalty is lam / sd_y. Lasso is
+    unaffected, because its soft-threshold rescales together with y.
     """
     n_obs = X_std.shape[0]
+    y_scale = np.sqrt(np.mean(y_centered**2))
     U, singular, Vt = np.linalg.svd(X_std, full_matrices=False)
     projected = U.T @ y_centered
-    shrink = singular[None, :] / (singular[None, :] ** 2 + n_obs * lambdas[:, None])
+    shrink = singular[None, :] / (
+        singular[None, :] ** 2 + n_obs * lambdas[:, None] / y_scale
+    )
     return (shrink * projected[None, :]) @ Vt
 
 
@@ -133,17 +140,22 @@ def _lasso_path_standardized(X_std, y_centered, lambdas):
 def fit_path(X, y, method, lambdas):
     """Fit Ridge or Lasso at every lambda in ``lambdas`` (any order).
 
-    Returns a PathFit with coefficients on the original scale of X.
+    Returns a PathFit with coefficients on the original scale of X, in the same
+    order as ``lambdas``.
     """
     _check_method(method)
     lambdas = np.atleast_1d(np.asarray(lambdas, dtype=float))
+    # The Lasso solver (scikit-learn) sorts lambdas from largest to smallest, so solve
+    # in that order and put the rows back in the caller's order.
+    order = np.argsort(-lambdas, kind="stable")
     y = np.asarray(y, dtype=float)
     X_std, col_means, col_scales = standardize_columns(X)
     y_mean = y.mean()
     y_centered = y - y_mean
 
     solver = _ridge_path_standardized if method == "ridge" else _lasso_path_standardized
-    coefs_std = solver(X_std, y_centered, lambdas)
+    coefs_std = np.empty((len(lambdas), X_std.shape[1]))
+    coefs_std[order] = solver(X_std, y_centered, lambdas[order])
 
     coefs = coefs_std / col_scales[None, :]
     intercepts = y_mean - coefs @ col_means

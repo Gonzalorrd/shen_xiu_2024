@@ -60,15 +60,41 @@ def test_predictions_do_not_depend_on_the_scale_of_a_column(data, method):
 
 def test_ridge_matches_scikit_learn_at_fixed_lambda(data):
     """Our objective has 1/2n in front, scikit-learn's Ridge has no 1/n, so
-    scikit-learn's alpha equals n * lam. Compare predictions on the same data."""
+    scikit-learn's alpha equals n * lam / sd(y), because glmnet standardizes y and
+    reports lambda on the original scale (see _ridge_path_standardized). Compare predictions on the same data."""
     X, y = data
     n_obs = X.shape[0]
     lam = 0.05
     ours = penalized.fit_path(X, y, "ridge", [lam])
     X_std, means, scales = penalized.standardize_columns(X)
-    reference = Ridge(alpha=n_obs * lam).fit(X_std, y)
+    reference = Ridge(alpha=n_obs * lam / y.std()).fit(X_std, y)
     ours_pred = ours.intercepts[0] + X @ ours.coefs[0]
     assert np.allclose(ours_pred, reference.predict(X_std), atol=1e-8)
+
+
+def test_ridge_lambda_is_relative_to_the_scale_of_y(data):
+    """glmnet's penalty is lam / sd(y), so multiplying y by c and lam by c gives
+    the same fit times c. A penalty that ignored sd(y) would shrink the small-y
+    fit far more and fail this."""
+    X, y = data
+    scale = 0.05
+    lambdas = np.array([0.05, 0.5])
+    base = penalized.fit_path(X, y, "ridge", lambdas)
+    small = penalized.fit_path(X, scale * y, "ridge", scale * lambdas)
+    assert np.allclose(small.coefs, scale * base.coefs, rtol=1e-8)
+    assert np.allclose(small.intercepts, scale * base.intercepts, rtol=1e-8)
+
+
+@pytest.mark.parametrize("method", ["ridge", "lasso"])
+def test_fit_path_returns_rows_in_the_order_of_the_lambdas_given(data, method):
+    """An ascending input must give the same coefficients per lambda as a descending
+    one, with each row labelled by its own lambda."""
+    X, y = data
+    descending = penalized.fit_path(X, y, method, [0.5, 0.1, 0.02])
+    ascending = penalized.fit_path(X, y, method, [0.02, 0.1, 0.5])
+    assert np.array_equal(ascending.lambdas, [0.02, 0.1, 0.5])
+    assert np.allclose(ascending.coefs, descending.coefs[::-1], atol=1e-8)
+    assert np.allclose(ascending.intercepts, descending.intercepts[::-1], atol=1e-8)
 
 
 def test_ridge_with_tiny_lambda_equals_ols(data):
@@ -132,4 +158,4 @@ def test_lambda_path_is_100_log_spaced_values_from_lambda_max(data, method):
 def test_default_min_ratio_follows_glmnet_rule():
     assert penalized.default_lambda_min_ratio(500, 300) == 1e-4
     assert penalized.default_lambda_min_ratio(100, 300) == 1e-2
-    assert penalized.default_lambda_min_ratio(100, 100) == 1e-2
+    assert penalized.default_lambda_min_ratio(100, 100) == 1e-4  # n == p: not "n < p"
