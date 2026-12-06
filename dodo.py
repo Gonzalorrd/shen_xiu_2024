@@ -259,6 +259,34 @@ def task_run_finance1():
     }
 
 
+def task_run_finance1_rules():
+    """Diagnostics of the two Finance 1 rules fixed in advance (report, Appendix C).
+
+    The forest scored with 500 CV trees instead of 50, and the networks' CV
+    choices on a wider lambda grid, with the robustness run that rule 4 calls
+    for. Slow (about an hour, almost all of it the forest). Like run_finance1, it
+    reruns only when a panel or the model code changes.
+    """
+    return {
+        "actions": ["python ./src/run_finance1_rules.py"],
+        "file_dep": [
+            "./src/run_finance1_rules.py",
+            "./src/run_finance1.py",
+            "./src/expanding_window.py",
+            "./src/models.py",
+            "./src/build_predictors.py",
+            DATA_DIR / "finance1_panel_G.parquet",
+            DATA_DIR / "finance1_panel_R.parquet",
+        ],
+        "targets": [
+            OUTPUT_DIR / "finance1_rf_cv_trees.csv",
+            OUTPUT_DIR / "finance1_nn_wide_grid.csv",
+            OUTPUT_DIR / "finance1_nn_centred.csv",
+        ],
+        "clean": True,
+    }
+
+
 def task_validate_data():
     """Table C1 and Figure C1: Panel R reconciled with Goyal (Appendix C.3).
 
