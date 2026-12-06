@@ -194,6 +194,22 @@ def test_robustness_counts_compare_each_target_with_the_main_one():
     assert claims["Ridge beats Lasso in every robustness row"]
 
 
+def test_the_text_names_the_median_the_risk_free_convention_moves_most():
+    results, robustness, *_ = _inputs(OUR_FINDINGS)
+    claim = (
+        "With the compounded risk-free rate, GBRT's median on Panel G moves the most"
+    )
+    rfcomp = robustness["target"] == fx.RFCOMP_TARGET
+    gbrt_g = rfcomp & (robustness["model"] == "GBRT") & (robustness["panel"] == "G")
+    robustness.loc[gbrt_g, "r2oos"] += 4.71
+    numbers, claims = fn.robustness_numbers(results, robustness)
+    assert numbers["finRfcompMaxShift"] == "4.71" and claims[claim]
+    nn_r = rfcomp & (robustness["model"] == "NN_l1") & (robustness["panel"] == "R")
+    robustness.loc[nn_r, "r2oos"] -= 6.0  # now NN(l1) on Panel R moves the most
+    _, claims = fn.robustness_numbers(results, robustness)
+    assert not claims[claim]
+
+
 def test_rule_statements_hold_for_outcomes_like_ours():
     results, _, forecasts, *_ = _inputs(OUR_FINDINGS, **TEN_SEEDS)
     numbers, claims = fn.rules_numbers(results, forecasts, _rules(results))

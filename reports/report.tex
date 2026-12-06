@@ -368,9 +368,9 @@ The other four are the simple and log premia on CRSP's S\&P~500 total return, ea
 risk-free rate. Every column uses the same seeds, the main target's included, so the columns
 differ only in the target.
 
-The risk-free convention does not matter. No median moves by more than \stat{finRfcompMaxShift}
-points, and all \stat{finRfcompCells} signs and \stat{finRfcompPairCells} rankings stay as they
-are. The CRSP premia matter more: \stat{finCrspSameSigns} of their \stat{finCrspCells} signs and
+The risk-free convention changes no sign and no ranking. The medians move by up to
+\stat{finRfcompMaxShift} points, most for GBRT on Panel~G.
+The CRSP premia matter more: \stat{finCrspSameSigns} of their \stat{finCrspCells} signs and
 \stat{finCrspSamePairs} of their \stat{finCrspPairCells} rankings agree with the main target's.
 Ridge ranges from \stat{finRidgeRobustMin} to \stat{finRidgeRobustMax} and is slightly negative
 in \stat{finRidgeNegativeRows} of the \stat{finRobustRows} rows, but it beats Lasso in all of

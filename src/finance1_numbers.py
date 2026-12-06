@@ -312,6 +312,7 @@ def robustness_numbers(results, robustness):
 
     n_signs, n_pairs = len(main), len(panels) * len(fx.PAIRS)
     rfcomp_signs, rfcomp_pairs = agreement(fx.RFCOMP_TARGET)
+    rfcomp_shift = (table[fx.RFCOMP_TARGET] - main).abs()
     crsp_agreement = [agreement(t) for t in crsp]
     ridge = table.xs("Ridge", level="model")[others].to_numpy()
     lasso = table.xs("Lasso", level="model")[others].to_numpy()
@@ -326,7 +327,7 @@ def robustness_numbers(results, robustness):
 
     numbers = {
         "finRobustRows": _int(len(others) * len(panels)),
-        "finRfcompMaxShift": _r2((table[fx.RFCOMP_TARGET] - main).abs().max()),
+        "finRfcompMaxShift": _r2(rfcomp_shift.max()),
         "finRfcompSameSigns": _int(rfcomp_signs),
         "finRfcompCells": _int(n_signs),
         "finRfcompSamePairs": _int(rfcomp_pairs),
@@ -346,6 +347,9 @@ def robustness_numbers(results, robustness):
     claims = {
         "With the compounded risk-free rate every sign and ranking is unchanged": (
             rfcomp_signs == n_signs and rfcomp_pairs == n_pairs
+        ),
+        "With the compounded risk-free rate, GBRT's median on Panel G moves the most": (
+            rfcomp_shift.idxmax() == (REPLICATION_PANEL, "GBRT")
         ),
         "The CRSP premia change at least one sign or ranking": (
             sum(s for s, _ in crsp_agreement) < n_signs * len(crsp)
