@@ -4,6 +4,8 @@ The expected numbers below were worked out with plain arithmetic, independently 
 module (see the comments), so a wrong formula cannot pass by agreeing with itself.
 """
 
+import math
+
 import numpy as np
 import pytest
 from scipy import stats
@@ -18,8 +20,11 @@ E2 = np.ones(5)
 #   lags = 0: variance 74.8;   lags = 1: 74.8 + 2 * (1/2) * 28.8 = 103.6.
 # DM = mean / sqrt(variance / T), times the HLN factor sqrt((T + 1 - 2h + h(h-1)/T) / T):
 #   lags = 0 (h = 1): 10 / sqrt(74.8 / 5)  * sqrt(4/5)    = 2.31249
-#   lags = 1 (h = 2): 10 / sqrt(103.6 / 5) * sqrt(2.4/5)  = 1.52204
-DM_BY_LAGS = {0: 2.3124864503, 1: 1.5220388683}
+# DM uses the RECTANGULAR kernel (the one HLN derived their factor for), so for
+# lags = 1 the variance is 74.8 + 2 * 28.8 = 132.4:
+#   lags = 1 (h = 2): 10 / sqrt(132.4 / 5) * sqrt(2.4/5)  = 1.34636
+# (with Bartlett weights it would be 103.6 and 1.52204.)
+DM_BY_LAGS = {0: 2.3124864503, 1: 1.3463613266}
 # Clark-West: f = e1^2 - e2^2 + (e1 - e2)^2 = [0, 4, 12, 24, 40], mean 16, so
 #   lags = 0: variance 211.2 -> 16 / sqrt(211.2 / 5) = 2.46183
 #   lags = 1: variance 291.2 -> 16 / sqrt(291.2 / 5) = 2.09657
@@ -42,6 +47,42 @@ def test_diebold_mariano_matches_hand_computed_statistic_and_pvalue(lags):
     assert result.statistic == pytest.approx(DM_BY_LAGS[lags], abs=1e-9)
     # Student t with T - 1 = 4 degrees of freedom, two-sided.
     assert result.pvalue == pytest.approx(2 * stats.t.sf(DM_BY_LAGS[lags], 4))
+
+
+def test_newey_west_variance_rectangular_kernel_gives_every_lag_full_weight():
+    # Same x = 1..5, gamma = (2, 0.8, -0.2): lags 1 -> 2 + 2 * 0.8 = 3.6;
+    # lags 2 -> 2 + 2 * (0.8 - 0.2) = 3.2.
+    x = [1, 2, 3, 4, 5]
+    assert inference.newey_west_variance(x, 1, kernel="rectangular") == pytest.approx(3.6)
+    assert inference.newey_west_variance(x, 2, kernel="rectangular") == pytest.approx(3.2)
+    assert inference.newey_west_variance(x, 0, kernel="rectangular") == pytest.approx(2.0)
+    with pytest.raises(ValueError, match="kernel"):
+        inference.newey_west_variance(x, 1, kernel="parzen")
+
+
+def test_diebold_mariano_falls_back_to_bartlett_when_the_rectangular_variance_is_not_positive():
+    # d alternates 1, 3, ...(T = 8): mean 2, deviations +-1, gamma_0 = 1, gamma_1 = -7/8.
+    # lags = 1: rectangular 1 + 2 * (-7/8) = -0.75 (not usable); Bartlett 1 - 7/8 = 0.125.
+    d = np.tile([1.0, 3.0], 4)
+    e1, e2 = np.sqrt(d), np.zeros(8)
+    expected = math.sqrt((8 + 1 - 4 + 2 / 8) / 8) * 2 / math.sqrt(0.125 / 8)
+    result = inference.diebold_mariano(e1, e2, lags=1)
+    assert result.statistic == pytest.approx(expected)
+
+
+def test_horizon_defaults_to_lags_plus_one_and_can_be_set_apart_from_lags():
+    default = inference.diebold_mariano(E1, E2, lags=1)
+    explicit = inference.diebold_mariano(E1, E2, lags=1, horizon=2)
+    assert default == explicit
+    # Same variance (lags = 1), but the HLN factor uses h = 1: sqrt(4/5) instead of sqrt(2.4/5).
+    apart = inference.diebold_mariano(E1, E2, lags=1, horizon=1)
+    assert apart.statistic == pytest.approx(DM_BY_LAGS[1] * math.sqrt(4 / 2.4))
+
+
+def test_identical_forecasts_give_no_difference_instead_of_an_error():
+    for result in (inference.diebold_mariano(E1, E1, lags=1), inference.clark_west(E1, E1)):
+        assert result.statistic == 0.0
+        assert result.pvalue == 1.0
 
 
 def test_diebold_mariano_flips_sign_when_the_model_is_worse_and_alternatives_agree():
@@ -112,12 +153,38 @@ def test_bootstrap_interval_contains_the_estimate_and_is_reproducible():
         lambda: inference.diebold_mariano([1, 2, np.nan], [1, 2, 3]),  # missing value
         lambda: inference.diebold_mariano(E1, E2, lags=5),  # lags >= T
         lambda: inference.diebold_mariano(E1, E2, alternative="both"),
-        lambda: inference.diebold_mariano(E1, E1),  # identical errors: constant differential
+        lambda: inference.diebold_mariano(np.full(5, 2.0), np.ones(5)),  # constant, nonzero differential
+        lambda: inference.diebold_mariano(E1, E2, lags=1, horizon=0),  # horizon below 1
         lambda: inference.newey_west_variance(E1, -1),  # negative lags
-        lambda: inference.block_bootstrap(E1, E2, inference.r2_oos, block_length=9),  # block > T
-        lambda: inference.block_bootstrap(E1, E2, inference.r2_oos, block_length=2, level=1.0),
+        lambda: inference.block_bootstrap(E1, E2, inference.r2_oos, block_length=2),  # no seed
+        lambda: inference.block_bootstrap(E1, E2, inference.r2_oos, block_length=9, seed=1),  # block > T
+        lambda: inference.block_bootstrap(E1, E2, inference.r2_oos, block_length=2, level=1.0, seed=1),
     ],
 )
 def test_invalid_inputs_raise_a_clear_error(call):
     with pytest.raises(ValueError):
         call()
+
+
+def test_bootstrap_many_resamples_all_series_with_the_same_indices():
+    """With e2 = 0.5 e1 and e3 = 0.25 e1 the ratios of sums of squares are fixed in
+    every resample only if the three series share their indices."""
+    e1 = np.random.default_rng(7).normal(size=80)
+
+    def gap(a, b, c):
+        return r2(a, b) - r2(a, c)
+
+    def r2(a, b):
+        return inference.r2_oos(a, b)
+
+    result = inference.block_bootstrap_many([e1, 0.5 * e1, 0.25 * e1], gap, block_length=4, n_boot=100, seed=8)
+    assert np.allclose(result.draws, 0.75 - 0.9375)
+
+
+def test_bootstrap_many_with_two_series_equals_block_bootstrap():
+    rng = np.random.default_rng(9)
+    e1 = rng.normal(size=70)
+    e2 = 0.8 * e1 + 0.2 * rng.normal(size=70)
+    many = inference.block_bootstrap_many([e1, e2], inference.r2_oos, block_length=3, n_boot=50, seed=1)
+    two = inference.block_bootstrap(e1, e2, inference.r2_oos, block_length=3, n_boot=50, seed=1)
+    assert np.array_equal(many.draws, two.draws)
