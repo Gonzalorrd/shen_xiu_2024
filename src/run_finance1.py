@@ -24,11 +24,11 @@ Outputs (in OUTPUT_DIR):
   - Four premium definitions built from CRSP's S&P 500 return (simple or log
     premium, each with Goyal's or the compounded risk-free rate).
 
-The full run takes about an hour on an 8-core machine, mostly for the random
-forest. Every (panel, target, model, seed) is one job in a single queue spread
-over the CPU cores, slowest models first; results do not depend on the number
-of workers. Finished (panel, target, model) blocks are saved under
-``OUTPUT_DIR/finance1_runs/``, and ``--resume`` reuses them after an
+The full run takes about an hour and a half on an 8-core, 16-thread machine,
+mostly for the random forest. Every (panel, target, model, seed) is one job in
+a single queue spread over the CPU cores, slowest models first; results do not
+depend on the number of workers. Finished (panel, target, model) blocks are
+saved under ``OUTPUT_DIR/finance1_runs/``, and ``--resume`` reuses them after an
 interruption (only use it if the code has not changed since).
 
 Usage::
