@@ -117,9 +117,7 @@ def get_os():
     os_name = system()
     if os_name == "Windows":
         return "windows"
-    elif os_name == "Darwin":
-        return "nix"
-    elif os_name == "Linux":
+    elif os_name == "Darwin" or os_name == "Linux":
         return "nix"
     else:
         return "unknown"
@@ -149,8 +147,14 @@ else:
 
 ## Dates
 ## Sample: 1947-01 through the last month every source covers (Appendix C.3).
-defaults["START_DATE"] = datetime.strptime("1947-01-01", "%Y-%m-%d")
-defaults["END_DATE"] = datetime.strptime("2025-12-31", "%Y-%m-%d")
+## Committed constants: config() returns these and refuses an override from the
+## command line, an environment variable or .env, so the same commit always
+## produces the same output. To change the sample, edit these two lines.
+START_DATE = datetime.strptime("1947-01-01", "%Y-%m-%d")
+END_DATE = datetime.strptime("2025-12-31", "%Y-%m-%d")
+COMMITTED_CONSTANTS = ("START_DATE", "END_DATE")
+defaults["START_DATE"] = START_DATE
+defaults["END_DATE"] = END_DATE
 
 
 ## File paths
@@ -199,7 +203,20 @@ def config(
     3. Settings.py file
     4. Defaults defined in-line in the local file
     5. Error
+
+    Exception: START_DATE and END_DATE (``COMMITTED_CONSTANTS``) always come from
+    this file. Setting either one on the command line, in the environment or in
+    .env raises ValueError instead of silently changing the sample.
     """
+
+    # 0. Committed constants: never overridable
+    if var_name in COMMITTED_CONSTANTS:
+        if var_name in cli_vars or _config(var_name, default=None) is not None:
+            raise ValueError(
+                f"{var_name} is a committed constant: change it in src/settings.py, "
+                "not on the command line, in the environment or in .env."
+            )
+        return defaults[var_name]
 
     # 1. Command line arguments (highest priority)
     if var_name in cli_vars and cli_vars[var_name] is not None:
