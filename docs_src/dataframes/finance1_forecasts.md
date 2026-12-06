@@ -5,4 +5,7 @@
 
 **How it is built:** `src/run_finance1.py`, using the engine in `src/expanding_window.py` and the models in `src/models.py`. The out-of-sample R² is `1 - sum((y - y_hat)^2) / sum((y - benchmark)^2)`.
 
-**Robustness rows** for four other premium definitions, built from CRSP's S&P 500 return (simple or log premium, each with Goyal's or the compounded risk-free rate), are in `finance1_r2oos_robustness.csv` (R² only).
+**Robustness rows** are in `finance1_r2oos_robustness.csv` (R² only):
+
+- `eq_prem_glp_rfcomp`: the same premium with the compounded monthly risk-free rate. It differs from the main target only in the risk-free convention.
+- Four premium definitions built from CRSP's S&P 500 return: simple or log premium, each with Goyal's or the compounded risk-free rate.
