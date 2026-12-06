@@ -320,9 +320,13 @@ def train_nets(
 
     Each network minimizes, batch by batch, the mean squared error plus
     ``lambda * sum(w**2)`` (l2) or ``lambda * sum(|w|)`` (l1) over the weights
-    of both layers; biases are not penalized, so the intercept stays free. All
-    networks share the same initial weights and batch order, so they differ
-    only in lambda. Written in NumPy rather than PyTorch: for a 16-4-1 network
+    of both layers; biases are not penalized, so the intercept stays free. The
+    paper does not write this loss. PyTorch's ``weight_decay=lambda`` would
+    amount to ``(lambda / 2) * sum(w**2)``, half our l2 penalty for the same
+    lambda (a shift of ln 2 in log(lambda)); PyTorch has no l1 weight decay, so
+    only NN(l2) is concerned. We keep the loss as first written and document
+    the choice (Appendix B.8; the report's Appendix C). All networks share the
+    same initial weights and batch order, so they differ only in lambda. Written in NumPy rather than PyTorch: for a 16-4-1 network
     and plain SGD the arithmetic is the same, and training every lambda at once
     is much faster than PyTorch's per-step overhead.
     """
@@ -371,7 +375,10 @@ class PenalizedNet:
 
     In each window, 10-fold CV chooses the (lr, epochs) pair and lambda; the
     chosen network is then retrained on the whole window. A network whose
-    training diverges gets an infinite CV error, so it is never chosen. Under
+    training diverges gets an infinite CV error, so it is never chosen. The
+    retraining uses a different batch order, so it is checked too: if it
+    diverges, ``fit`` raises rather than leave ``predict`` returning NaN, which
+    ``expanding_window.r2oos`` would skip without a word. Under
     the paper's theory, NN(l2) behaves like Ridge (dense shrinkage) and NN(l1)
     like Lasso (sparse selection), so NN(l2) should win under weak signals.
     """
@@ -414,6 +421,11 @@ class PenalizedNet:
         }
         self.lambda_ = float(lambdas[j])
         self.params_ = train_nets(X, y, [self.lambda_], lr, epochs, self.penalty, rng)
+        if not all(np.isfinite(value).all() for value in self.params_.values()):
+            raise FloatingPointError(
+                f"NN({self.penalty}) diverged when retrained on the whole window "
+                f"(lr={lr}, epochs={epochs}, log(lambda)={np.log(self.lambda_):.2f})."
+            )
         return self
 
     def predict(self, X):

@@ -217,6 +217,15 @@ def test_nn_picks_a_grid_candidate_and_is_reproducible(penalty):
     np.testing.assert_array_equal(first.predict(X), again.predict(X))
 
 
+@pytest.mark.parametrize("penalty", ["l2", "l1"])
+def test_nn_raises_when_the_retrained_network_diverges(penalty):
+    """A network that diverges when retrained on the window raises; it does not forecast NaN."""
+    X, y = _regression_data()
+    diverging = {"lr_epochs": ((1e3, 5),), "log_lambda": (0.0,)}
+    with pytest.raises(FloatingPointError, match="diverged"):
+        models.PenalizedNet(penalty, 0, grid=diverging).fit(X, y)
+
+
 ###############################################################################
 ## Every nonlinear model learns a strong signal through the engine
 ###############################################################################
