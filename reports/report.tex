@@ -342,8 +342,9 @@ the initial weights follow PyTorch's default; its (learning rate, epochs) pairs 
 $\lambda$ range are Table~B2's; and its result depends heavily on the seed, which the paper does
 not report. What we do not know is which of the choices the paper leaves open (the number of
 seeds and which run is reported, the initialization, the points of the $\lambda$ grid inside
-Table~B2's range) explains the gap. A diagnostic fixed in advance checks whether that range binds
-(Appendix~\ref{app:finance1}).
+Table~B2's range, and whether the $\ell_2$ penalty is ours or PyTorch's weight decay, which is half
+as large for the same $\lambda$) explains the gap. A diagnostic fixed in advance checks whether
+that range binds (Appendix~\ref{app:finance1}).
 
 \paragraph{RF and OLS on our rebuilt data.} The tests use the authors' data, but the update runs
 on ours (Panel~R), so the differences between the two panels matter. The two largest are RF's,
@@ -797,8 +798,16 @@ or early stopping; the penalty applies to the weights of both layers. The (learn
 epochs) pairs are Table~B2's: $\{(0.1, 5), (0.01, 50), (0.0025, 200)\}$ for NN($\ell_2$) and
 $\{(0.4, 1), (0.08, 5), (0.02, 20)\}$ for NN($\ell_1$). Table~B2 gives $\log\lambda \in [-2, 1]$
 as a range; we use \stat{finNnLambdas} evenly spaced points in natural logarithms, a choice fixed
-before any result. We wrote the networks in NumPy, with PyTorch's default initialization, so that
-every $\lambda$ trains in one vectorized pass.
+before any result. The paper does not write the networks' loss either. Ours is the mean squared
+error plus $\lambda\sum w^2$, or $\lambda\sum|w|$, over the weights but not the biases. PyTorch's
+weight decay, a common way to add an $\ell_2$ penalty, amounts to $(\lambda/2)\sum w^2$ instead.
+With it, every point of the same grid penalizes half as much as ours: a shift of
+$\ln 2 \approx 0.69$ in $\log\lambda$, more than the spacing of our grid, towards the smaller
+penalties that rule~4 below examines.
+PyTorch has weight decay only for the $\ell_2$ penalty, so the question concerns NN($\ell_2$)
+alone. We have not changed the loss since the networks were first committed. We wrote the
+networks in NumPy, with PyTorch's default initialization, so that every $\lambda$ trains in one
+vectorized pass.
 \end{itemize}
 
 \paragraph{Rules fixed before seeing results.} Four questions came up after the first results

@@ -18,6 +18,8 @@ Usage (doit runs it after the Finance 1 exhibits and the update)::
     python src/finance1_numbers.py
 """
 
+import itertools
+import math
 from pathlib import Path
 
 import pandas as pd
@@ -139,6 +141,7 @@ def design_numbers(results, robustness, forecasts):
         "finTolSparse": format_number(MEDIAN_ABS_TOL["Lasso"], 1),
     }
     tol = MEDIAN_ABS_TOL
+    lams = models.NN_LOG_LAMBDAS
     claims = {
         "Every stochastic model ran under the same number of seeds": (
             seeds.min() == seeds.max()
@@ -169,6 +172,9 @@ def design_numbers(results, robustness, forecasts):
             models.NN_L2_GRID["lr_epochs"] == ((0.1, 5), (0.01, 50), (0.0025, 200))
             and models.NN_L1_GRID["lr_epochs"] == ((0.4, 1), (0.08, 5), (0.02, 20))
             and (models.NN_LOG_LAMBDAS[0], models.NN_LOG_LAMBDAS[-1]) == (-2.0, 1.0)
+        ),
+        "Halving the l2 penalty moves log(lambda) by more than our grid's spacing": (
+            math.log(2) > max(b - a for a, b in itertools.pairwise(lams))
         ),
     }
     return numbers, claims
