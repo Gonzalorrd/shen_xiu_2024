@@ -223,6 +223,39 @@ date_col = "date"
 docs_path = "./docs_src/dataframes/predictor_panels.md"
 
 
+[dataframes.table_C1]
+name = "Table C1: Reconciliation of Panel R with Goyal"
+description = "One row per series: correlation of our rebuilt series with Goyal's, mean and maximum absolute gap, date of the largest gap, and PASS/FAIL against the pre-registered threshold (Appendix C.3). b/m, eqis and dfr are taken from Goyal and marked as such."
+sources = ["CRSP (WRDS)", "FRED", "Robert Shiller, ie_data.xls", "Amit Goyal"]
+providers = ["Wharton Research Data Services", "Federal Reserve Bank of St. Louis", "Robert Shiller", "Amit Goyal"]
+provider_links = ["https://wrds-www.wharton.upenn.edu/", "https://fred.stlouisfed.org/", "https://shillerdata.com/", "https://sites.google.com/view/agoyal145"]
+tags = ["Data Validation", "Welch-Goyal"]
+access_types = ["WRDS subscription", "Public", "Public", "Public"]
+license = "Yes"
+contact_required = "No"
+restrictions = "Derived from CRSP data licensed through WRDS; do not redistribute."
+pull_method = "Computed by src/validate_data.py from Panels G and R"
+path = "./_data/table_C1.parquet"
+docs_path = "./docs_src/dataframes/validation_exhibits.md"
+
+
+[dataframes.figure_C1_data]
+name = "Figure C1 data: rebuilt vs. Goyal for d/p, ntis, svar, dfy"
+description = "Monthly Panel R and Panel G values of d/p, ntis, svar and dfy, and their difference, in long format: the data behind Figure C1."
+sources = ["CRSP (WRDS)", "FRED", "Robert Shiller, ie_data.xls", "Amit Goyal"]
+providers = ["Wharton Research Data Services", "Federal Reserve Bank of St. Louis", "Robert Shiller", "Amit Goyal"]
+provider_links = ["https://wrds-www.wharton.upenn.edu/", "https://fred.stlouisfed.org/", "https://shillerdata.com/", "https://sites.google.com/view/agoyal145"]
+tags = ["Data Validation", "Welch-Goyal"]
+access_types = ["WRDS subscription", "Public", "Public", "Public"]
+license = "Yes"
+contact_required = "No"
+restrictions = "Derived from CRSP data licensed through WRDS; do not redistribute."
+pull_method = "Computed by src/validate_data.py from Panels G and R"
+path = "./_data/figure_C1_data.parquet"
+date_col = "date"
+docs_path = "./docs_src/dataframes/validation_exhibits.md"
+
+
 [charts]
 
 
@@ -242,3 +275,18 @@ path = "./_output/repo_rates.html"
 excel_path = "./src/repo_rates.xlsx"
 docs_path = "./docs_src/charts/repo_rates.md"
 
+
+[charts.figure_C1]
+name = "Figure C1: Rebuilt predictors against Goyal's"
+description = "Our rebuilt d/p, ntis, svar and dfy (Panel R) overlaid on Goyal's (Panel G), with the difference underneath. d/p, svar and dfy are nearly indistinguishable from Goyal's; ntis, built from NYSE stock-level issuance, is the loosest of the four."
+dataframe = "figure_C1_data"
+tags = ["Data Validation", "Welch-Goyal"]
+start_date = "1/31/1947"
+frequency = "Monthly"
+observation_period = "Month end"
+release_lag = "None (historical reconciliation)"
+release_timing = "Rebuilt with the pipeline"
+seasonal_adjustment = "None"
+units = "Log ratio (d/p); decimals (ntis, svar, dfy)"
+path = "./_output/figure_C1.html"
+docs_path = "./docs_src/charts/figure_C1.md"
