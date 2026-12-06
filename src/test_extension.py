@@ -152,11 +152,32 @@ def test_fixed_lambda_fit_matches_sklearn_on_standardized_data(regression_data, 
     lam = 0.07
     coefs, _ = ic._fit_path(X, y, method, np.array([lam]))
     Xs, _, scale = ic._standardize(X)
-    if method == "ridge":  # glmnet's (1/2n)||e||^2 + lam/2 ||b||^2 is sklearn's alpha = n * lam
-        ref = Ridge(alpha=lam * len(y)).fit(Xs, y).coef_
+    if method == "ridge":  # glmnet's effective penalty lam / s_y is sklearn's alpha = n * lam / s_y
+        ref = Ridge(alpha=lam * len(y) / y.std()).fit(Xs, y).coef_
     else:
         ref = Lasso(alpha=lam, tol=1e-12, max_iter=10**6).fit(Xs, y).coef_
     np.testing.assert_allclose(coefs[:, 0] * scale, ref, atol=1e-8)
+
+
+@pytest.mark.parametrize("method", ["ridge", "lasso"])
+def test_path_fits_scale_with_y_as_in_glmnet(regression_data, method):
+    """glmnet standardizes y, so rescaling y by c rescales the path and every fit by c.
+
+    Our returns have sd(y) of 0.04-0.16, far from 1. Ridge with penalty lambda
+    instead of glmnet's lambda / sd(y) fails this test (#15 review).
+    """
+    X, y = regression_data
+    c = 0.05 / y.std()
+
+    def path_fit(target):
+        Xs, _, _ = ic._standardize(X)
+        lambdas = ic.glmnet_lambda_path(Xs, target - target.mean(), method)
+        return lambdas, ic._fit_path(X, target, method, lambdas)[0]
+
+    lambdas, coefs = path_fit(y)
+    lambdas_c, coefs_c = path_fit(c * y)
+    np.testing.assert_allclose(lambdas_c, c * lambdas)
+    np.testing.assert_allclose(coefs_c, c * coefs, rtol=1e-6, atol=1e-12)
 
 
 def test_lasso_lambda_max_is_the_smallest_lambda_that_zeroes_every_coefficient(regression_data):

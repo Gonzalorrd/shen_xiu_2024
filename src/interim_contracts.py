@@ -18,8 +18,14 @@ glmnet conventions reproduced (Appendix A.7; R's ``glmnet`` defaults)
 ------------------------------------------------------------------------
 - Predictors standardized with the training sample's mean and population standard
   deviation; the intercept is unpenalized (y is centered).
-- Objective ``(1/2n)||y - Xb||^2 + lambda * P(b)`` with ``P = ||b||_1`` (Lasso) or
-  ``||b||^2 / 2`` (Ridge).
+- Lasso minimizes ``(1/2n)||y - Xb||^2 + lambda * ||b||_1``.
+- Ridge minimizes ``(1/2n)||y - Xb||^2 + (lambda / s_y) * ||b||^2 / 2``, where s_y is
+  the 1/n standard deviation of the fitting sample's y. glmnet standardizes y
+  internally and reports lambda on the original scale. That leaves the Lasso
+  objective unchanged but divides Ridge's effective penalty by s_y. Checked
+  against glmnet 4.1.8: with s_y = 0.05, Ridge coefficients are 65% off without
+  the 1/s_y and within 0.3% with it. Our returns have s_y of about 0.04 (monthly)
+  to 0.16 (annual).
 - A 100-point log-spaced lambda path from ``lambda_max`` down to
   ``lambda_min_ratio * lambda_max``, where the ratio is 1e-4 if n > p and 1e-2
   otherwise. ``lambda_max`` is the smallest lambda that zeroes every Lasso
@@ -86,10 +92,14 @@ def _coef_path(Xs, yc, method, lambdas):
     """Coefficients on standardized X for every lambda: array of shape (p, n_lambda)."""
     n = Xs.shape[0]
     if method == "ridge":
-        # b(l) = (X'X/n + l I)^{-1} X'y/n, for every l at once through the SVD of X.
+        # glmnet's effective Ridge penalty is lambda / s_y (module docstring), so
+        # b(l) = (X'X/n + (l / s_y) I)^{-1} X'y/n, for every l at once through the SVD of X.
+        y_scale = np.sqrt(np.mean(yc**2))
+        if y_scale == 0:  # constant y: every fit is the zero fit
+            return np.zeros((Xs.shape[1], len(lambdas)))
         U, s, Vt = np.linalg.svd(Xs, full_matrices=False)
         Uty = U.T @ yc
-        shrink = s[:, None] / (s[:, None] ** 2 + n * lambdas[None, :])
+        shrink = s[:, None] / (s[:, None] ** 2 + n * lambdas[None, :] / y_scale)
         return Vt.T @ (shrink * Uty[:, None])
     if method == "lasso":
         _, coefs, _ = lasso_path(Xs, yc, alphas=lambdas, max_iter=100_000, tol=1e-8)
