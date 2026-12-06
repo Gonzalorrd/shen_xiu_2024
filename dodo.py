@@ -634,26 +634,25 @@ def task_replication_check():
     """Compare our Monte Carlo results with the paper's Table 1 and report the outcome.
 
     A cell outside the tolerance fixed before the run is a finding about the
-    replication (it is also marked in Table A1), not an error in the code, so this
-    task never fails the pipeline.
+    replication (it is also marked in Table A1), not an error in the code, so it is
+    reported and does not fail the pipeline. The task does fail if the replication
+    tests themselves break (collection error, errored test), and it says "NOT
+    CHECKED" when the Monte Carlo output is missing and every test was skipped.
     """
     test_output = OUTPUT_DIR / "replication_results.xml"
 
     def run_replication_tests():
         import subprocess
 
+        from replication_report import summarize_replication_run
+
         result = subprocess.run(
             ["pytest", "-m", "replication", f"--junitxml={test_output}"],
         )
-        if result.returncode == 0:
-            print("Replication check: every cell is within its tolerance (or was skipped).")
-        elif result.returncode == 5:
-            print("Replication check: no replication tests were found.")
-        else:
-            print(
-                "Replication check: some cells are outside the tolerance fixed before "
-                f"the run. Details in {test_output}; they are reported, not an error."
-            )
+        # Raises if the run itself broke (collection error, errored test); a cell
+        # outside the tolerance and a run where everything was skipped are
+        # reported apart (see src/replication_report.py).
+        print(summarize_replication_run(result.returncode, test_output))
 
     return {
         "actions": [run_replication_tests],
