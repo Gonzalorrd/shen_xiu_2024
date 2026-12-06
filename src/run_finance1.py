@@ -15,10 +15,14 @@ Outputs (in OUTPUT_DIR):
 - ``finance1_forecasts.parquet``: every forecast behind it (y, y_hat, the
   prevailing-mean benchmark, the chosen lambda), for Table B1 and Figure B1.
 - ``finance1_r2oos_robustness.csv``: the same with a ``target`` column, for
-  four other premium definitions built from CRSP's S&P 500 return (simple or
-  log premium, each with Goyal's or the compounded risk-free rate; team plan,
-  Section 2.3, item 3). These are robustness rows, so they use
-  ``ROBUSTNESS_N_SEEDS`` seeds.
+  the robustness rows, which use ``ROBUSTNESS_N_SEEDS`` seeds:
+
+  - ``build_predictors.FINANCE1_TARGET_RFCOMP``: GLP's premium with the
+    compounded monthly risk-free rate. The team plan (Section 2.3, item 3) runs
+    Finance 1 under both annual risk-free conventions, and this row differs
+    from the main target only in the risk-free rate.
+  - Four premium definitions built from CRSP's S&P 500 return (simple or log
+    premium, each with Goyal's or the compounded risk-free rate).
 
 The full run takes about an hour on an 8-core machine, mostly for the random
 forest. Every (panel, target, model, seed) is one job in a single queue spread
@@ -56,10 +60,12 @@ REPLICATION_END = "2021"
 
 N_SEEDS = 50
 ROBUSTNESS_N_SEEDS = 5
-## The main target is GLP's premium (bp.FINANCE1_TARGET). The four premia built
-## from CRSP's return (simple or log; Goyal's or compounded rf) are robustness rows.
+## The main target is GLP's premium with Goyal's Rfree (bp.FINANCE1_TARGET).
+## Robustness rows: the same premium with the compounded rf, which isolates the
+## risk-free convention, and the four premia built from CRSP's return (simple or
+## log; Goyal's or compounded rf).
 PREMIA = ["eq_prem", "eq_prem_log", "eq_prem_rfcomp", "eq_prem_log_rfcomp"]
-ROBUSTNESS_TARGETS = [t for t in PREMIA if t != bp.FINANCE1_TARGET]
+ROBUSTNESS_TARGETS = [bp.FINANCE1_TARGET_RFCOMP, *PREMIA]
 
 RESULTS_FILE = "finance1_r2oos.csv"
 FORECASTS_FILE = "finance1_forecasts.parquet"

@@ -40,11 +40,13 @@ def test_every_model_has_a_factory_with_fresh_instances():
         assert rf.make_model(name, 1) is not rf.make_model(name, 1)
 
 
-def test_robustness_targets_are_the_four_crsp_premia():
-    """GLP's premium is the main target; the four CRSP premia are robustness rows."""
+def test_robustness_targets_are_glp_with_rf_comp_and_the_four_crsp_premia():
+    """GLP's premium is the main target. The robustness rows are the same premium
+    with the compounded risk-free rate, then the four CRSP premia."""
     assert set(rf.PREMIA) <= set(bp.TARGET_COLUMNS)
-    assert bp.FINANCE1_TARGET not in rf.PREMIA
-    assert rf.ROBUSTNESS_TARGETS == rf.PREMIA
+    assert bp.FINANCE1_TARGET_RFCOMP in bp.FINANCE1_TARGET_COLUMNS
+    assert rf.ROBUSTNESS_TARGETS == [bp.FINANCE1_TARGET_RFCOMP, *rf.PREMIA]
+    assert bp.FINANCE1_TARGET not in rf.ROBUSTNESS_TARGETS
 
 
 def test_run_all_gives_57_forecasts_per_model_and_seed(data_dir, tmp_path):
@@ -93,4 +95,4 @@ def test_main_writes_the_results_contract(data_dir, tmp_path, monkeypatch):
     robustness = pd.read_csv(output_dir / rf.ROBUSTNESS_FILE)
     assert list(robustness.columns) == ["panel", "target", "model", "seed", "r2oos"]
     assert set(robustness["target"]) == set(rf.ROBUSTNESS_TARGETS)
-    assert len(robustness) == 4 * 2  # four targets x (OLS + one NN_l1 seed)
+    assert len(robustness) == 5 * 2  # five targets x (OLS + one NN_l1 seed)
