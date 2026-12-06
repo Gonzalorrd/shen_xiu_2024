@@ -216,7 +216,8 @@ def run_expanding_window(X_lagged, y, first_train, first_forecast, last_forecast
     Returns
     -------
     DataFrame indexed by forecast date: ``y``, ``benchmark`` (prevailing mean),
-    ``n_train``, and for each model ``yhat_<m>``, ``lambda_<m>``, ``nsel_<m>``.
+    ``n_train``, and for each model ``yhat_<m>``, ``lambda_<m>``, ``nsel_<m>`` and
+    ``floor_<m>`` (CV chose the smallest lambda on the path; False for OLS).
     """
     data = pd.concat([X_lagged, y.rename("__y__")], axis=1).dropna()
     data = data.loc[pd.Timestamp(first_train) :]
@@ -238,6 +239,10 @@ def run_expanding_window(X_lagged, y, first_train, first_forecast, last_forecast
             row[f"yhat_{name}"] = float(fit.predict(x_t)[0])
             row[f"lambda_{name}"] = fit.lambda_
             row[f"nsel_{name}"] = fit.n_nonzero
+            # CV chose the smallest lambda on the path: the grid floor bound the fit.
+            row[f"floor_{name}"] = bool(
+                len(fit.lambda_path) and np.isclose(fit.lambda_, fit.lambda_path[-1])
+            )
         rows.append(row)
     return pd.DataFrame(rows).set_index("date")
 
