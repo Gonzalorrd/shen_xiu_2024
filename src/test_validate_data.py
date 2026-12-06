@@ -97,6 +97,7 @@ def test_table_caption_names_the_failures_and_counts_the_passes():
     assert f"{n_tested - 1} of {n_tested} rebuilt series pass" in caption
     assert f"Failing: {NOISY} (" in caption
     assert "The closest pass is tbl" in caption
+    assert "Table C2 reports the Finance 1 results on both panels" in caption
 
 
 def test_figure_data_holds_both_panels_and_their_difference():

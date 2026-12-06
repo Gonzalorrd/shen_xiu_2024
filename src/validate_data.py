@@ -178,6 +178,10 @@ def table_c1_caption(table, start, end):
             f"same FRED series, so these rows check units and dates only."
         )
     text += (
+        " OLS amplifies even gaps this small: Table C2 reports the Finance 1 "
+        "results on both panels."
+    )
+    text += (
         f" Thresholds: {CORR_MIN_PRIMARY} for Shiller, "
         f"FRED and CRSP-index series, {CORR_MIN_CONSTRUCTED} for series built from "
         f"stock-level or daily data, {CORR_MIN_PROXY} for proxies. b/m, eqis and "
