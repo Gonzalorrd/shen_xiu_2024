@@ -195,7 +195,7 @@ docs_path = "./docs_src/dataframes/predictor_panels.md"
 
 [dataframes.finance1_forecasts]
 name = "Finance 1 Out-of-Sample Forecasts (Table 2 replication)"
-description = "Every out-of-sample forecast behind our Finance 1 row of Table 2: one row per panel (G, R), model, seed and forecast year (1965-2021), with the realized log equity premium, the model's forecast, the prevailing-mean benchmark and the chosen penalty."
+description = "Every out-of-sample forecast behind our Finance 1 row of Table 2: one row per panel (G, R), model, seed and forecast year (1965-2021), with the realized log equity premium (GLP's definition, footnote 16), the model's forecast, the prevailing-mean benchmark and the chosen penalty."
 sources = ["Derived from Finance 1 Panels G and R"]
 providers = ["This project (run_finance1.py)"]
 provider_links = ["https://github.com/Gonzalorrd/shen_xiu_2024"]
