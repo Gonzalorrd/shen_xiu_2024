@@ -155,29 +155,29 @@ def _finance1_panel_or_skip():
 def test_finance1_panel_has_74_complete_rows():
     """The replication sample: 74 targets 1948-2021, with all 16 lagged predictors."""
     panel = _finance1_panel_or_skip()
-    design = ew.make_design(panel, bp.TARGET, bp.FINANCE1_PREDICTORS)
+    design = ew.make_design(panel, bp.FINANCE1_TARGET, bp.FINANCE1_PREDICTORS)
     sample = design.loc[FIRST_TRAIN:LAST_FORECAST]
     assert len(sample) == N_FINANCE1_ROWS
     assert sample.notna().all().all()
 
 
 def test_engine_matches_the_data_review_ols_number():
-    """Engine OLS on Panel G reproduces the R2oos found in the data review (#11).
+    """Engine OLS on Panel G reproduces the R2oos found in the data review (#31).
 
-    The data review computed -82.67 with an independent implementation in
-    test_build_predictors.py; agreeing to 0.01 shows the two implement the
-    same design. The paper anchor itself (-81.08 +/- 2) is tested on the
-    pipeline's results in test_finance1.py.
+    The data review computed -81.63 on GLP's premium (bp.FINANCE1_TARGET) with
+    an independent implementation in test_build_predictors.py; agreeing to 0.01
+    shows the two implement the same design. The paper anchor itself
+    (-81.08 +/- 2) is tested on the pipeline's results in test_finance1.py.
     """
     panel = _finance1_panel_or_skip()
     out = ew.run(
         panel,
         MinNormOLS(),
         FIRST_FORECAST,
-        target=bp.TARGET,
+        target=bp.FINANCE1_TARGET,
         predictors=bp.FINANCE1_PREDICTORS,
         first_train=FIRST_TRAIN,
         end=LAST_FORECAST,
     )
     assert len(out) == N_FINANCE1_FORECASTS
-    assert ew.r2oos(out) == pytest.approx(-82.67, abs=0.01)
+    assert ew.r2oos(out) == pytest.approx(-81.63, abs=0.01)

@@ -91,7 +91,7 @@ def run(
     purge : int
         Number of most recent training pairs dropped before each origin.
     target : str
-        Column holding y_t, e.g. ``build_predictors.TARGET``.
+        Column holding y_t, e.g. ``build_predictors.FINANCE1_TARGET``.
     predictors : list of str
         Predictor columns; they are lagged one period inside ``make_design``.
     first_train : str or Timestamp, optional
