@@ -207,7 +207,7 @@ uses the same penalty, and a test checks it against \texttt{scikit-learn} and ag
 
 % src/finance1_numbers.py rechecks every result this section states in words. This box
 % appears only if a rerun has made one of those statements false.
-\ifcsname finStaleClaims\endcsname\ifnum\finStaleClaims>0
+\ifcsname stat@finStaleClaims\endcsname\ifnum\csname stat@finStaleClaims\endcsname>0
 \todobox{Alexander}{\stat{finStaleClaims} statements in this section no longer match the
 results; \texttt{src/finance1\_numbers.py} prints which ones.}
 \fi\fi
@@ -343,8 +343,13 @@ $\lambda$ range are Table~B2's; and its result depends heavily on the seed, whic
 not report. What we do not know is which of the choices the paper leaves open (the number of
 seeds and which run is reported, the initialization, the points of the $\lambda$ grid inside
 Table~B2's range, and whether the $\ell_2$ penalty is ours or PyTorch's weight decay, which is half
-as large for the same $\lambda$) explains the gap. A diagnostic fixed in advance checks whether
-that range binds (Appendix~\ref{app:finance1}).
+as large for the same $\lambda$) explains the gap. For NN($\ell_2$), a diagnostic fixed in advance
+(Appendix~\ref{app:finance1}) finds that Table~B2's range rarely stops cross-validation from
+choosing a smaller penalty: on a wider grid, only \stat{finRuleNnTwoBelowG} of its choices on
+Panel~G fall below the range. For NN($\ell_1$), \stat{finRuleNnOneBelowG} do. On the robustness
+grid this calls for, its median falls to \stat{finRuleNnOneCentredG}, below NN($\ell_2$)'s, so
+the reversed ranking depends on NN($\ell_1$)'s grid. Table~\ref{tab:b1} keeps Table~B2's range,
+as fixed in advance.
 
 \paragraph{RF and OLS on our rebuilt data.} The tests use the authors' data, but the update runs
 on ours (Panel~R), so the differences between the two panels matter. The two largest are RF's,
@@ -829,17 +834,35 @@ already follows the current convention, so the authors' data, which run to
 forest's median $R^2_{oos}$ when candidates are scored with \stat{finRfCvTrees} and with
 \stat{finRfTrees} trees. If the two differ by more than the forest's tolerance
 ($\stat{finTolRfNnTwo}$ points) in either direction, \stat{finRfTrees} trees become the main
-specification; otherwise they are a robustness check.
+specification; otherwise they are a robustness check. Outcome: with \stat{finRfCvTrees} trees the
+diagnostic reproduces Table~\ref{tab:b1}'s forest on its first ten seeds exactly, and their median
+is \stat{finRuleRfFewTrees}; with \stat{finRfTrees} trees it is \stat{finRuleRfAllTrees}. The
+difference, \stat{finRuleRfGap} points, is within the tolerance, so we kept \stat{finRfCvTrees}
+trees.
 \item \emph{The networks' $\lambda$ grid.} Table~B2's range, $\log\lambda \in [-2, 1]$, is
 explicit, so it is always the main specification. To test the paper's statement that the
 cross-validated optima fall in the middle of each grid, we record the choices on a wider grid,
 $[-5, 2]$ in steps of 0.5, with twenty seeds on both panels. If at least 10\% of the choices fall
 below $-2$ for a network, we add a robustness row with a grid of the same width centred on the
 median choice, run with \stat{finNSeeds} seeds. The 10\% threshold is ours, not the authors'.
-\end{enumerate}
 
-\todobox{Alexander}{The outcomes of rules 3 and 4 on GLP's premium, from the robustness pull
-request.}
+Outcome: \stat{finRuleNnTwoBelowG} of NN($\ell_2$)'s choices fall below $-2$ on Panel~G and
+\stat{finRuleNnTwoBelowR} on Panel~R, so it needs no robustness row, and few of its windows call
+for the penalties below the range that PyTorch's convention would add. In the main runs
+NN($\ell_2$) picks $-2$, the lowest point of the range, in \stat{finNnTwoAtLowG} of the windows
+on Panel~G, but on the wider grid only \stat{finRuleNnTwoBelowG} of its choices go lower.
+
+For NN($\ell_1$) the shares are \stat{finRuleNnOneBelowG} and \stat{finRuleNnOneBelowR}, so it gets
+the robustness row. Its median choice is \stat{finRuleNnOneMedianChoice} on both panels, so its
+robustness grid is $[\stat{finRuleCentredLow}, \stat{finRuleCentredHigh}]$. In the main runs it
+picks the lowest point of Table~B2's range in \stat{finNnOneAtLowG} of the windows on Panel~G;
+on the robustness grid, at most \stat{finRuleCentredEdgeMax} of its choices fall on either edge,
+on either panel. Its median $R^2_{oos}$ falls from \stat{finNnOneG} to \stat{finRuleNnOneCentredG}
+on Panel~G and from \stat{finNnOneR} to \stat{finRuleNnOneCentredR} on Panel~R. With this grid,
+NN($\ell_2$) would rank above NN($\ell_1$) on both panels, as in the paper, and
+\stat{finRuleCentredTestsPassed} of the \stat{finTestsTotal} tests would pass on Panel~G: all but
+NN($\ell_2$) $> 0$. Table~\ref{tab:b1} keeps Table~B2's range, as the rule requires.
+\end{enumerate}
 
 \section{Forecast-comparison tests}
 \label{app:inference}

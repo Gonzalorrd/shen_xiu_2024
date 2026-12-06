@@ -13,6 +13,11 @@ warning at the top of Section 3 when it is not zero, and the statements are
 printed. A rerun with different results therefore cannot leave the text
 silently wrong.
 
+Appendix C also reports the outcomes of rules 3 and 4, which were fixed before
+their diagnostics ran: the forest's trees in cross-validation and the networks'
+lambda grid. Their numbers come from the files in RULE_FILES. Until all of them
+are in OUTPUT_DIR, those numbers are missing and one statement counts as stale.
+
 Usage (doit runs it after the Finance 1 exhibits and the update)::
 
     python src/finance1_numbers.py
@@ -22,6 +27,7 @@ import itertools
 import math
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 import build_predictors as bp
@@ -29,7 +35,7 @@ import finance1_exhibits as fx
 import models
 import run_finance1 as rf
 from settings import config
-from write_latex_numbers import format_number, write_numbers
+from write_latex_numbers import format_number, format_percent, write_numbers
 
 OUTPUT_DIR = Path(config("OUTPUT_DIR"))
 NUMBERS_FILE = "finance1_numbers.tex"
@@ -47,6 +53,27 @@ MEDIAN_ABS_TOL = {
 }
 REPLICATION_PANEL = "G"
 PANELS = ("G", "R")
+
+## Rules 3 and 4 of Appendix C, fixed on 2026-12-05 before their diagnostics ran.
+## Rule 3 runs the forest on Panel G with RULE_RF_SEEDS seeds, scoring the
+## candidates with RF_CV_TREES and with RF_N_TREES trees. Rule 4 records the
+## networks' CV choices on a wider grid; a network for which at least
+## RULE_SHARE_BELOW of them fall below Table B2's range gets a robustness grid of
+## the same width, centred on its median choice.
+RULE_RF_SEEDS = 10
+RULE_WIDE_SEEDS = 20
+RULE_WIDE_LOG_LAMBDAS = tuple(float(v) for v in np.arange(-5.0, 2.0001, 0.5))
+RULE_SHARE_BELOW = 0.10
+RULE_FILES = {
+    ## panel, model, cv_trees, seed, r2oos
+    "rf_cv_trees": "finance1_rf_cv_trees.csv",
+    ## panel, model, seed, n_train, log_lambda: one CV choice per window
+    "nn_wide_grid": "finance1_nn_wide_grid.csv",
+    ## panel, model, seed, r2oos, the grid (grid_low, grid_high, grid_points) and
+    ## the share of windows at each of its edges (at_low_edge, at_high_edge)
+    "nn_l1_centred": "finance1_nn_l1_centred.csv",
+}
+RULES_MISSING = "The outcomes of rules 3 and 4 are in the output folder"
 
 ## How each model is written inside a command name (LaTeX allows letters only).
 TOKENS = {
@@ -397,18 +424,155 @@ def update_numbers(results, update_results, update_forecasts):
     return numbers, claims
 
 
-def section_numbers(results, robustness, forecasts, update_results, update_forecasts):
-    """Section 3's numbers and statements: (numbers, claims).
+def rules_numbers(results, forecasts, rules):
+    """Appendix C's rules 3 and 4: what their diagnostics found and what follows.
+
+    ``rules`` maps each key of RULE_FILES to that file's contents.
+    """
+    g = results[results["panel"] == REPLICATION_PANEL]
+    medians = results.groupby(["panel", "model"])["r2oos"].median()
+
+    ## Rule 3: the forest scored with RF_CV_TREES (the main runs) or RF_N_TREES trees.
+    forest = rules["rf_cv_trees"]
+    few = forest[forest["cv_trees"] == models.RF_CV_TREES].set_index("seed")["r2oos"]
+    full = forest[forest["cv_trees"] == models.RF_N_TREES].set_index("seed")["r2oos"]
+    main_rf = g[g["model"] == "RF"].set_index("seed")["r2oos"]
+    rf_gap = full.median() - few.median()
+
+    ## Rule 4: the CV choices on the wider grid, against Table B2's range.
+    lams = models.NN_LOG_LAMBDAS
+    low, high = lams[0], lams[-1]
+    wide = rules["nn_wide_grid"]
+    groups = wide.groupby(["model", "panel"])
+    below = groups["log_lambda"].apply(lambda x: (x < low).mean())
+    wide_seeds = groups["seed"].nunique()
+    l1_choice = wide[wide["model"] == "NN_l1"].groupby("panel")["log_lambda"].median()
+    nets = forecasts[
+        (forecasts["panel"] == REPLICATION_PANEL)
+        & forecasts["model"].isin(["NN_l2", "NN_l1"])
+    ]
+    at_low = nets.groupby("model")["lambda_"].apply(
+        lambda x: np.isclose(np.log(x), low).mean()
+    )
+
+    ## NN(l1) on its robustness grid, and the B.6 tests with it in place of Table B2's.
+    centred = rules["nn_l1_centred"]
+    grid = centred[["grid_low", "grid_high", "grid_points"]].drop_duplicates()
+    grid_low, grid_high, grid_points = grid.iloc[0]
+    centred_median = centred.groupby("panel")["r2oos"].median()
+    edges = centred.groupby("panel")[["at_low_edge", "at_high_edge"]].mean()
+    seeds_main = results[results["model"] == "NN_l1"].groupby("panel")["seed"]
+    seeds_centred = centred.groupby("panel")["seed"]
+    replaced = (results["panel"] == REPLICATION_PANEL) & (results["model"] == "NN_l1")
+    centred_g = centred[centred["panel"] == REPLICATION_PANEL]
+    swapped = pd.concat(
+        [results[~replaced], centred_g[["panel", "model", "seed", "r2oos"]]],
+        ignore_index=True,
+    )
+    tests = b6_tests(swapped)
+    outcomes = {name: ok for kind in tests.values() for name, ok in kind.items()}
+    failed = sorted(name for name, ok in outcomes.items() if not ok)
+
+    numbers = {
+        "finRuleRfFewTrees": _r2(few.median()),
+        "finRuleRfAllTrees": _r2(full.median()),
+        "finRuleRfGap": _r2(abs(rf_gap)),
+        "finNnTwoAtLowG": format_percent(at_low["NN_l2"]),
+        "finNnOneAtLowG": format_percent(at_low["NN_l1"]),
+        "finRuleNnOneMedianChoice": format_number(l1_choice[REPLICATION_PANEL], 1),
+        "finRuleCentredLow": format_number(grid_low, 1),
+        "finRuleCentredHigh": format_number(grid_high, 1),
+        "finRuleCentredEdgeMax": format_percent(edges.to_numpy().max()),
+        "finRuleCentredTestsPassed": _int(len(outcomes) - len(failed)),
+    }
+    for panel in PANELS:
+        for model in ("NN_l2", "NN_l1"):
+            share = below[(model, panel)]
+            numbers[f"finRule{TOKENS[model]}Below{panel}"] = format_percent(share)
+        numbers[f"finRuleNnOneCentred{panel}"] = _r2(centred_median[panel])
+
+    networks = {(m, p) for m in ("NN_l2", "NN_l1") for p in PANELS}
+    claims = {
+        "The forest diagnostic ran ten seeds on Panel G, with 50 and with 500 CV trees": (
+            set(forest["panel"]) == {REPLICATION_PANEL}
+            and set(forest["cv_trees"]) == {models.RF_CV_TREES, models.RF_N_TREES}
+            and sorted(few.index) == sorted(full.index) == list(range(RULE_RF_SEEDS))
+        ),
+        "With 50 CV trees the diagnostic reproduces Table B1's forest on those seeds": (
+            bool(few.index.isin(main_rf.index).all())
+            and np.allclose(few, main_rf.reindex(few.index), rtol=0, atol=1e-9)
+        ),
+        "The forest's medians with 50 and 500 CV trees differ by no more than its tolerance": (
+            abs(rf_gap) <= MEDIAN_ABS_TOL["RF"]
+        ),
+        "The wider grid ran twenty seeds per network and panel, on [-5, 2] in steps of 0.5": (
+            set(wide_seeds.index) == networks
+            and bool((wide_seeds == RULE_WIDE_SEEDS).all())
+            and bool(wide["log_lambda"].isin(RULE_WIDE_LOG_LAMBDAS).all())
+        ),
+        "Fewer than 10% of NN(l2)'s choices fall below Table B2's range, on both panels": all(
+            below[("NN_l2", p)] < RULE_SHARE_BELOW for p in PANELS
+        ),
+        "NN(l2) picks -2 in more of the main runs' windows than go below it on the wider grid": (
+            at_low["NN_l2"] > below[("NN_l2", REPLICATION_PANEL)]
+        ),
+        "At least 10% of NN(l1)'s choices fall below Table B2's range, on both panels": all(
+            below[("NN_l1", p)] >= RULE_SHARE_BELOW for p in PANELS
+        ),
+        "NN(l1)'s robustness grid is Table B2's, centred on its median choice on both panels": (
+            len(grid) == 1
+            and math.isclose(grid_high - grid_low, high - low)
+            and grid_points == len(lams)
+            and all(
+                math.isclose(l1_choice[p], (grid_low + grid_high) / 2) for p in PANELS
+            )
+        ),
+        "NN(l1)'s robustness grid ran the main runs' seeds on both panels": (
+            seeds_centred.apply(frozenset).to_dict()
+            == seeds_main.apply(frozenset).to_dict()
+        ),
+        "On its robustness grid NN(l1)'s median is lower than on Table B2's, on both panels": all(
+            centred_median[p] < medians[(p, "NN_l1")] for p in PANELS
+        ),
+        "NN(l2) ranks above NN(l1) on its robustness grid, on both panels": all(
+            medians[(p, "NN_l2")] > centred_median[p] for p in PANELS
+        ),
+        "With NN(l1) on its robustness grid, only NN(l2) > 0 fails on Panel G": (
+            failed == [f"{fx.LABELS['NN_l2']} > 0"]
+        ),
+    }
+    return numbers, claims
+
+
+def read_rules(output_dir=OUTPUT_DIR):
+    """The files of RULE_FILES as {key: DataFrame}, or None unless all exist."""
+    paths = {key: Path(output_dir) / name for key, name in RULE_FILES.items()}
+    if not all(path.exists() for path in paths.values()):
+        return None
+    return {key: pd.read_csv(path) for key, path in paths.items()}
+
+
+def section_numbers(
+    results, robustness, forecasts, update_results, update_forecasts, rules=None
+):
+    """Section 3's and Appendix C's numbers and statements: (numbers, claims).
 
     ``numbers`` maps a command name to its formatted value; ``claims`` maps each
     statement the text makes in words to whether the results still support it.
+    ``rules`` is what read_rules returns; without it, the rules' numbers are
+    missing and RULES_MISSING counts as a stale statement.
     """
+    if rules is None:
+        rule_part = ({}, {RULES_MISSING: False})
+    else:
+        rule_part = rules_numbers(results, forecasts, rules)
     numbers, claims = {}, {}
     for part_numbers, part_claims in (
         design_numbers(results, robustness, forecasts),
         replication_numbers(results, forecasts),
         robustness_numbers(results, robustness),
         update_numbers(results, update_results, update_forecasts),
+        rule_part,
     ):
         repeated = numbers.keys() & part_numbers.keys()
         if repeated:
@@ -427,6 +591,7 @@ def main(output_dir=OUTPUT_DIR):
         pd.read_parquet(output_dir / fx.FORECASTS_FILE),
         pd.read_csv(output_dir / fx.UPDATE_RESULTS_FILE),
         pd.read_parquet(output_dir / fx.UPDATE_FORECASTS_FILE),
+        read_rules(output_dir),
     )
     write_numbers(output_dir / NUMBERS_FILE, numbers)
     stale = [claim for claim, holds in claims.items() if not holds]

@@ -12,6 +12,15 @@ import finance1_numbers as fn
 ## the paper's value is inside its seed band; RF below zero on Panel R.
 OUR_FINDINGS = {("G", "NN_l2"): -13.0, ("R", "NN_l2"): -13.0, ("R", "RF"): -6.0}
 LUCKY_SEED = {("G", "NN_l2", 0): 8.0}
+## Rule 3 needs the forest's first ten seeds; with ten seeds, two lucky NN(l2) runs
+## keep the paper's value inside its seed band.
+TEN_SEEDS = {
+    "n_seeds": 10,
+    "overrides": {("G", "NN_l2", 0): 8.0, ("G", "NN_l2", 1): 8.0},
+}
+## log(lambda) of the networks' fake forecasts, in turn: one in four windows (15 of
+## 57) at Table B2's lowest point.
+MAIN_CHOICES = [-2.0, -1.5, -1.0, -0.5]
 
 
 def _results(shifts, overrides=None, n_seeds=5, seed=0):
@@ -38,6 +47,7 @@ def _forecasts(results, last_year=2021, seed=0):
     rng = np.random.default_rng(seed)
     dates = pd.date_range("1965-12-31", f"{last_year}-12-31", freq="YE")
     y = rng.standard_normal(len(dates))
+    lambdas = np.exp(np.resize(MAIN_CHOICES, len(dates)))
     runs = results[["panel", "model", "seed"]].drop_duplicates()
     return pd.concat(
         [
@@ -46,6 +56,7 @@ def _forecasts(results, last_year=2021, seed=0):
                     "panel": run.panel, "model": run.model, "seed": run.seed,
                     "date": dates, "y": y, "benchmark": 0.0,
                     "y_hat": 0.5 * y + rng.standard_normal(len(dates)),
+                    "lambda_": lambdas if run.model.startswith("NN") else np.nan,
                 }
             )
             for run in runs.itertuples()
@@ -54,9 +65,58 @@ def _forecasts(results, last_year=2021, seed=0):
     )  # fmt: skip
 
 
-def _inputs(shifts, overrides=None):
+def _rules(results, gap=-1.0, l2_below=1):
+    """Outputs of the rule 3 and 4 diagnostics that agree with ``results``.
+
+    The forest's 50-tree runs are the main runs on the first ten seeds, and its
+    500-tree median differs by ``gap``. Of every 20 wide-grid choices, ``l2_below``
+    of NN(l2)'s and 7 of NN(l1)'s fall below -2, and NN(l1)'s median is -2. On the
+    centred grid NN(l1) loses 4 points, so it stays within its tolerance.
+    """
+    forest = results[(results["panel"] == "G") & (results["model"] == "RF")]
+    first = forest[forest["seed"] < fn.RULE_RF_SEEDS]
+    rf_cv_trees = pd.concat(
+        [
+            first.assign(cv_trees=50),
+            first.assign(cv_trees=500, r2oos=first["r2oos"] + gap),
+        ],
+        ignore_index=True,
+    )[["panel", "model", "cv_trees", "seed", "r2oos"]]
+    patterns = {
+        "NN_l2": [-2.5] * l2_below + [-1.5] * (12 - l2_below) + [-1.0] * 8,
+        "NN_l1": [-3.0] * 3 + [-2.5] * 4 + [-2.0] * 6 + [-1.5] * 4 + [0.5] * 3,
+    }
+    windows = range(17, 74)
+    runs = [(s, n) for s in range(fn.RULE_WIDE_SEEDS) for n in windows]
+    nn_wide_grid = pd.concat(
+        [
+            pd.DataFrame(runs, columns=["seed", "n_train"]).assign(
+                panel=panel, model=model, log_lambda=np.resize(pattern, len(runs))
+            )
+            for panel in fn.PANELS
+            for model, pattern in patterns.items()
+        ],
+        ignore_index=True,
+    )[["panel", "model", "seed", "n_train", "log_lambda"]]
+    l1 = results[results["model"] == "NN_l1"]
+    nn_l1_centred = l1.assign(
+        r2oos=l1["r2oos"] - 4.0,
+        grid_low=-3.5,
+        grid_high=-0.5,
+        grid_points=7,
+        at_low_edge=0.05,
+        at_high_edge=0.10,
+    )
+    return {
+        "rf_cv_trees": rf_cv_trees,
+        "nn_wide_grid": nn_wide_grid,
+        "nn_l1_centred": nn_l1_centred.reset_index(drop=True),
+    }
+
+
+def _inputs(shifts, overrides=None, n_seeds=5):
     """Everything section_numbers reads, in the runners' formats."""
-    results = _results(shifts, overrides)
+    results = _results(shifts, overrides, n_seeds)
     first = results[results["seed"] < 3]
     targets = [t for t, _, _ in fx.ROBUSTNESS_COLUMNS if t != fx.MAIN_TARGET]
     robustness = pd.concat([first.assign(target=t) for t in targets], ignore_index=True)
@@ -133,16 +193,71 @@ def test_robustness_counts_compare_each_target_with_the_main_one():
     assert claims["Ridge beats Lasso in every robustness row"]
 
 
+def test_rule_statements_hold_for_outcomes_like_ours():
+    results, _, forecasts, *_ = _inputs(OUR_FINDINGS, **TEN_SEEDS)
+    numbers, claims = fn.rules_numbers(results, forecasts, _rules(results))
+    assert [claim for claim, holds in claims.items() if not holds] == []
+    assert numbers["finRuleRfGap"] == "1.00"
+    assert numbers["finRuleNnTwoBelowG"] == r"5\%"
+    assert numbers["finRuleNnOneBelowR"] == r"35\%"
+    assert numbers["finNnTwoAtLowG"] == r"26\%"  # 15 of the 57 windows
+    assert numbers["finRuleNnOneMedianChoice"] == r"\ensuremath{-}2.0"
+    assert numbers["finRuleCentredLow"] == r"\ensuremath{-}3.5"
+    assert numbers["finRuleCentredEdgeMax"] == r"10\%"
+    assert numbers["finRuleCentredTestsPassed"] == "16"
+
+
+def test_rule_statements_fail_when_the_outcomes_differ():
+    results, _, forecasts, *_ = _inputs(OUR_FINDINGS, **TEN_SEEDS)
+    rules = _rules(results, gap=-2.0, l2_below=3)
+    rules["rf_cv_trees"].loc[0, "r2oos"] += 0.1  # no longer the main run's forest
+    rules["nn_l1_centred"]["r2oos"] += 10.0  # NN(l1) gains on its robustness grid
+    _, claims = fn.rules_numbers(results, forecasts, rules)
+    stale = {claim for claim, holds in claims.items() if not holds}
+    assert stale == {
+        "With 50 CV trees the diagnostic reproduces Table B1's forest on those seeds",
+        "The forest's medians with 50 and 500 CV trees differ by no more than its tolerance",
+        "Fewer than 10% of NN(l2)'s choices fall below Table B2's range, on both panels",
+        "On its robustness grid NN(l1)'s median is lower than on Table B2's, on both panels",
+        "NN(l2) ranks above NN(l1) on its robustness grid, on both panels",
+        "With NN(l1) on its robustness grid, only NN(l2) > 0 fails on Panel G",
+    }
+
+
+def test_missing_rule_outputs_count_as_a_stale_statement():
+    numbers, claims = fn.section_numbers(*_inputs(OUR_FINDINGS))
+    assert claims[fn.RULES_MISSING] is False
+    assert not any(name.startswith("finRule") for name in numbers)
+
+
+def _write_inputs(directory, inputs, rules=None):
+    results, robustness, forecasts, update_results, update_forecasts = inputs
+    results.to_csv(directory / fx.RESULTS_FILE, index=False)
+    robustness.to_csv(directory / fx.ROBUSTNESS_FILE, index=False)
+    forecasts.to_parquet(directory / fx.FORECASTS_FILE)
+    update_results.to_csv(directory / fx.UPDATE_RESULTS_FILE, index=False)
+    update_forecasts.to_parquet(directory / fx.UPDATE_FORECASTS_FILE)
+    for key, frame in (rules or {}).items():
+        frame.to_csv(directory / fn.RULE_FILES[key], index=False)
+
+
 def test_main_writes_the_numbers_file(tmp_path):
-    results, robustness, forecasts, update_results, update_forecasts = _inputs(
-        OUR_FINDINGS
-    )
-    results.to_csv(tmp_path / fx.RESULTS_FILE, index=False)
-    robustness.to_csv(tmp_path / fx.ROBUSTNESS_FILE, index=False)
-    forecasts.to_parquet(tmp_path / fx.FORECASTS_FILE)
-    update_results.to_csv(tmp_path / fx.UPDATE_RESULTS_FILE, index=False)
-    update_forecasts.to_parquet(tmp_path / fx.UPDATE_FORECASTS_FILE)
+    _write_inputs(tmp_path, _inputs(OUR_FINDINGS))
     fn.main(tmp_path)
-    text = (tmp_path / fn.NUMBERS_FILE).read_text()
-    assert r"\newcommand{\finNSeeds}{5}" in text
-    assert r"\newcommand{\finStaleClaims}{" in text
+    text = (tmp_path / fn.NUMBERS_FILE).read_text(encoding="utf-8")
+    assert r"\csname stat@finNSeeds\endcsname{5}" in text
+    assert r"\csname stat@finStaleClaims\endcsname{" in text
+    assert "finRule" not in text
+
+
+def test_main_reads_the_rule_outputs_when_all_exist(tmp_path):
+    inputs = _inputs(OUR_FINDINGS, **TEN_SEEDS)
+    rules = _rules(inputs[0])
+    _write_inputs(
+        tmp_path, inputs, {k: v for k, v in rules.items() if k != "nn_wide_grid"}
+    )
+    assert fn.read_rules(tmp_path) is None  # one file missing: none is used
+    _write_inputs(tmp_path, inputs, rules)
+    fn.main(tmp_path)
+    text = (tmp_path / fn.NUMBERS_FILE).read_text(encoding="utf-8")
+    assert r"\csname stat@finRuleRfGap\endcsname{1.00}" in text
