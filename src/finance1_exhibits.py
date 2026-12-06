@@ -482,6 +482,9 @@ def main(output_dir=OUTPUT_DIR):
 if __name__ == "__main__":
     import sys
 
+    # The verdict prints "ℓ". On Windows a redirected stdout (as under doit)
+    # defaults to cp1252, which cannot encode it.
+    sys.stdout.reconfigure(encoding="utf-8")
     # `python finance1_exhibits.py` builds Table B1 / Figure B1;
     # `python finance1_exhibits.py update` builds Table C2, the verdict and Figure C2.
     if "update" in sys.argv[1:]:

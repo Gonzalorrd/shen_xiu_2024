@@ -47,7 +47,7 @@ def new_year_forecasts(panel_data, model_seeds, end, n_jobs=-1):
     """Forecasts for NEW_YEARS_START..end, for every (model, seed)."""
     pieces = Parallel(n_jobs=n_jobs)(
         delayed(rf.run_one)(
-            panel_data, UPDATE_PANEL, bp.TARGET, model, seed, end=end,
+            panel_data, UPDATE_PANEL, bp.FINANCE1_TARGET, model, seed, end=end,
             start=NEW_YEARS_START,
         )
         for model, seed in model_seeds
@@ -83,7 +83,8 @@ def main(argv=None):
     new_years = new_year_forecasts(panel_data, model_seeds, end, args.n_jobs)
     forecasts = extend(replication, new_years)
     forecasts.to_parquet(OUTPUT_DIR / FORECASTS_FILE)
-    table = rf.r2oos_table(forecasts.assign(target=bp.TARGET)).drop(columns="target")
+    labelled = forecasts.assign(target=bp.FINANCE1_TARGET)
+    table = rf.r2oos_table(labelled).drop(columns="target")
     table.to_csv(OUTPUT_DIR / RESULTS_FILE, index=False)
     print(table.groupby("model", sort=False)["r2oos"].median().round(2))
 
