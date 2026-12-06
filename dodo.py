@@ -626,3 +626,39 @@ def task_run_pytest():
         "clean": True,
         "verbosity": 2,
     }
+
+
+###############################################################
+## Extension workstream (README, Extension; design B)
+###############################################################
+
+## Panels the extension runs on. Add "R" to run it on the rebuilt data too
+## (needs the WRDS pulls); the extension code is the same for both panels.
+EXTENSION_PANELS = ["G"]
+
+
+def task_run_extension():
+    """Extension: Ridge vs. Lasso at monthly, quarterly, semi-annual and annual frequency.
+
+    Reruns when the extension code or a panel it reads changes. A new END_DATE
+    rebuilds the panels, which reruns this task; config_changed makes that explicit.
+    """
+    sample = {"START_DATE": str(config("START_DATE")), "END_DATE": str(config("END_DATE"))}
+    for panel in EXTENSION_PANELS:
+        yield {
+            "name": panel,
+            "actions": [f"python ./src/run_extension.py {panel}"],
+            "uptodate": [config_changed(sample)],
+            "file_dep": [
+                "./src/settings.py",
+                "./src/build_predictors.py",
+                "./src/interim_contracts.py",
+                "./src/run_extension.py",
+                *[DATA_DIR / f"panel_{panel}_{freq}.parquet" for freq in PANEL_FREQUENCIES],
+            ],
+            "targets": [
+                OUTPUT_DIR / f"extension_{kind}_{panel}.parquet"
+                for kind in ("forecasts", "results", "diagnostics")
+            ],
+            "clean": True,
+        }
