@@ -135,7 +135,9 @@ $\lambda$ on the path, which is the zero predictor.}
 \stat{mcGlmnetCellsWithin} of \stat{mcGlmnetCellsTotal} cells are within the tolerance, which
 was fixed and committed before any result existed. The cells outside it are:
 \stat{mcGlmnetOutsideList}. We report them as they came out: after seeing results we changed
-neither a tolerance nor the seed.
+neither a tolerance nor the seed. (We did briefly change the noise distribution after seeing
+results, to $\varepsilon \sim N(0,1)$, because we misread the paper; that run was discarded and
+the reported run uses the pre-registered design.)
 
 We have no tested explanation for the Lasso cells of panel A that fall outside. For the first
 quartile ours is \stat{mcGlmnetLassoAQOne} and the paper's is \stat{mcPaperLassoAQOne}, a
