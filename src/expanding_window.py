@@ -29,7 +29,9 @@ Model interface. ``model`` is any object with ``fit(X, y)`` and
 ``n_selected_`` attribute, the engine records them (Ridge/Lasso report the
 CV-chosen penalty and the number of non-zero coefficients). ``run`` clones the
 model at each origin with ``copy.deepcopy``, so no state carries over between
-windows.
+windows. A non-finite forecast (a model that diverged) raises at once:
+``r2oos`` sums with pandas, which skips NaN, so it would otherwise drop that
+year from the model's errors only and overstate R2oos.
 
 Output contract (team plan, Section 3): ``run`` returns one row per forecast
 origin, indexed by the origin's period-end ``date``, with columns
@@ -131,11 +133,17 @@ def run(
         )
         y_train = y_all[:last_train]
         fitted = copy.deepcopy(model).fit(x_train, y_train)
+        y_hat = float(np.asarray(fitted.predict(x_test)).ravel()[0])
+        if not np.isfinite(y_hat):
+            raise FloatingPointError(
+                f"{type(model).__name__} gave a non-finite forecast for "
+                f"{origin.date()}; r2oos would skip it and overstate R2oos."
+            )
         rows.append(
             {
                 "date": origin,
                 "y": y_all[t],
-                "y_hat": float(np.asarray(fitted.predict(x_test)).ravel()[0]),
+                "y_hat": y_hat,
                 "benchmark": y_train.mean(),
                 "n_train": last_train,
                 "lambda_": getattr(fitted, "lambda_", np.nan),

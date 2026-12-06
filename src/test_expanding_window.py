@@ -84,6 +84,19 @@ def test_r2oos_is_zero_when_the_forecast_equals_the_benchmark():
     assert ew.r2oos(out) == pytest.approx(0.0, abs=1e-10)
 
 
+class DivergedModel(InterceptOnly):
+    """A model whose training diverged: it forecasts NaN."""
+
+    def predict(self, X):
+        return np.full(len(X), np.nan)
+
+
+def test_a_non_finite_forecast_raises_instead_of_being_skipped():
+    """A NaN forecast stops the run; r2oos would skip it and overstate R2oos."""
+    with pytest.raises(FloatingPointError, match="non-finite forecast for 1965"):
+        _run(_annual_panel(), DivergedModel())
+
+
 def test_forecast_uses_last_years_predictors():
     """y_t = 2 x1_{t-1} + 1 is forecast exactly by OLS, which pins the lag direction."""
     panel = _annual_panel()
