@@ -797,9 +797,10 @@ before any forest result existed. Each candidate is scored with \stat{finRfCvTre
 the chosen one is refit with \stat{finRfTrees}.
 \item \emph{GBRT}: Table~B2's grid in full, that is, depth 1--5, 1--10 trees and a learning rate
 in $\{0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1\}$.
-\item \emph{Networks}: as in Table~B2, one hidden layer of \stat{finNnHidden} ReLU units, batches
-of \stat{finNnBatch} and plain stochastic gradient descent, with no dropout, batch normalization
-or early stopping; the penalty applies to the weights of both layers. The (learning rate,
+\item \emph{Networks}: as in Table~B2, one hidden layer of \stat{finNnHidden} units and batches
+of \stat{finNnBatch}; as in the paper's simulations, plain stochastic gradient descent with no
+dropout, batch normalization or early stopping. The paper does not name the activation function;
+we use ReLU. The penalty applies to the weights of both layers. The (learning rate,
 epochs) pairs are Table~B2's: $\{(0.1, 5), (0.01, 50), (0.0025, 200)\}$ for NN($\ell_2$) and
 $\{(0.4, 1), (0.08, 5), (0.02, 20)\}$ for NN($\ell_1$). Table~B2 gives $\log\lambda \in [-2, 1]$
 as a range; we use \stat{finNnLambdas} evenly spaced points in natural logarithms, a choice fixed
@@ -835,8 +836,9 @@ forest's median $R^2_{oos}$ when candidates are scored with \stat{finRfCvTrees} 
 \stat{finRfTrees} trees. If the two differ by more than the forest's tolerance
 ($\stat{finTolRfNnTwo}$ points) in either direction, \stat{finRfTrees} trees become the main
 specification; otherwise they are a robustness check. Outcome: with \stat{finRfCvTrees} trees the
-diagnostic reproduces Table~\ref{tab:b1}'s forest on its first ten seeds exactly, and their median
-is \stat{finRuleRfFewTrees}; with \stat{finRfTrees} trees it is \stat{finRuleRfAllTrees}. The
+diagnostic reproduces Table~\ref{tab:b1}'s forest on its first ten seeds exactly, and the median of
+those ten seeds is \stat{finRuleRfFewTrees} (over all \stat{finNSeeds} seeds it is \stat{finRfG},
+as in Table~\ref{tab:b1}); with \stat{finRfTrees} trees it is \stat{finRuleRfAllTrees}. The
 difference, \stat{finRuleRfGap} points, is within the tolerance, so we kept \stat{finRfCvTrees}
 trees.
 \item \emph{The networks' $\lambda$ grid.} Table~B2's range, $\log\lambda \in [-2, 1]$, is
