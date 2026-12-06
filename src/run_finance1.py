@@ -9,14 +9,16 @@ and runs once.
 Outputs (in OUTPUT_DIR):
 
 - ``finance1_r2oos.csv``: one row per panel, model and seed, with R2oos in
-  percent, for the main target ``build_predictors.TARGET``. This is the file
-  the pre-registered tests in ``test_finance1.py`` read.
+  percent, for the Finance 1 target ``build_predictors.FINANCE1_TARGET``
+  (GLP's premium, the paper's footnote 16). This is the file the
+  pre-registered tests in ``test_finance1.py`` read.
 - ``finance1_forecasts.parquet``: every forecast behind it (y, y_hat, the
   prevailing-mean benchmark, the chosen lambda), for Table B1 and Figure B1.
-- ``finance1_r2oos_robustness.csv``: the same with a ``target`` column, for the
-  other three premium definitions (simple or log premium, each with Goyal's
-  or the compounded risk-free rate; team plan, Section 2.3, item 3). These are
-  robustness rows, so they use ``ROBUSTNESS_N_SEEDS`` seeds.
+- ``finance1_r2oos_robustness.csv``: the same with a ``target`` column, for
+  four other premium definitions built from CRSP's S&P 500 return (simple or
+  log premium, each with Goyal's or the compounded risk-free rate; team plan,
+  Section 2.3, item 3). These are robustness rows, so they use
+  ``ROBUSTNESS_N_SEEDS`` seeds.
 
 The full run takes about an hour on an 8-core machine, mostly for the random
 forest. Every (panel, target, model, seed) is one job in a single queue spread
@@ -54,10 +56,10 @@ REPLICATION_END = "2021"
 
 N_SEEDS = 50
 ROBUSTNESS_N_SEEDS = 5
-## The four equity premia (simple or log; Goyal's or compounded rf); the main
-## target is one of them, the other three are robustness rows.
+## The main target is GLP's premium (bp.FINANCE1_TARGET). The four premia built
+## from CRSP's return (simple or log; Goyal's or compounded rf) are robustness rows.
 PREMIA = ["eq_prem", "eq_prem_log", "eq_prem_rfcomp", "eq_prem_log_rfcomp"]
-ROBUSTNESS_TARGETS = [t for t in PREMIA if t != bp.TARGET]
+ROBUSTNESS_TARGETS = [t for t in PREMIA if t != bp.FINANCE1_TARGET]
 
 RESULTS_FILE = "finance1_r2oos.csv"
 FORECASTS_FILE = "finance1_forecasts.parquet"
@@ -196,8 +198,9 @@ def main(argv=None):
     args, _ = parser.parse_known_args(argv)
 
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-    blocks = make_blocks(args.panels, [bp.TARGET], args.models, args.n_seeds)
-    print(f"Main target {bp.TARGET}: panels {args.panels}, {args.n_seeds} seeds")
+    target = bp.FINANCE1_TARGET
+    blocks = make_blocks(args.panels, [target], args.models, args.n_seeds)
+    print(f"Main target {target}: panels {args.panels}, {args.n_seeds} seeds")
     if not args.skip_robustness:
         blocks += make_blocks(
             args.panels, ROBUSTNESS_TARGETS, args.models, args.robustness_n_seeds
@@ -205,15 +208,15 @@ def main(argv=None):
         print(f"Robustness {ROBUSTNESS_TARGETS}: {args.robustness_n_seeds} seeds")
     forecasts = run_blocks(blocks, args.n_jobs, OUTPUT_DIR, args.resume, DATA_DIR)
 
-    is_main = forecasts["target"] == bp.TARGET
+    is_main = forecasts["target"] == target
     main_run = forecasts[is_main].drop(columns="target").reset_index(drop=True)
     main_run.to_parquet(OUTPUT_DIR / FORECASTS_FILE)
     table = r2oos_table(forecasts)
-    results = table[table["target"] == bp.TARGET].drop(columns="target")
+    results = table[table["target"] == target].drop(columns="target")
     results.to_csv(OUTPUT_DIR / RESULTS_FILE, index=False)
     print(results.groupby(["panel", "model"], sort=False)["r2oos"].median().round(2))
     if not args.skip_robustness:
-        robustness = table[table["target"] != bp.TARGET]
+        robustness = table[table["target"] != target]
         robustness.to_csv(OUTPUT_DIR / ROBUSTNESS_FILE, index=False)
 
 
