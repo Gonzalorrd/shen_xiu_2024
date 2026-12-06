@@ -1,6 +1,7 @@
 """Tests for settings.py: committed constants must not be overridable from outside."""
 
 import importlib
+import sys
 
 import settings
 
@@ -22,3 +23,16 @@ def test_mc_seed_cannot_be_overridden_by_the_environment(monkeypatch):
     finally:
         monkeypatch.undo()
         importlib.reload(settings)
+
+
+def test_mc_seed_cannot_be_overridden_from_the_command_line(monkeypatch):
+    """A flag such as --MC_SEED=1 must not change the seed either, in either spelling."""
+    for argv in (["prog", "--MC_SEED=1"], ["prog", "--MC_SEED", "1"]):
+        monkeypatch.setattr(sys, "argv", argv)
+        try:
+            reloaded = importlib.reload(settings)
+            assert reloaded.MC_SEED == COMMITTED_MC_SEED
+            assert "MC_SEED" not in reloaded.defaults
+        finally:
+            monkeypatch.undo()
+            importlib.reload(settings)
