@@ -37,15 +37,15 @@ environ["PYDEVD_DISABLE_FILE_VALIDATION"] = "1"
 # fmt: off
 ## Helper functions for automatic execution of Jupyter notebooks
 def jupyter_execute_notebook(notebook_path):
-    return f"jupyter nbconvert --execute --to notebook --ClearMetadataPreprocessor.enabled=True --inplace {notebook_path}"
+    return f"jupyter nbconvert --execute --to notebook --ClearMetadataPreprocessor.enabled=True --inplace \"{notebook_path}\""
 def jupyter_to_html(notebook_path, output_dir=OUTPUT_DIR):
-    return f"jupyter nbconvert --to html --output-dir={output_dir} {notebook_path}"
+    return f'jupyter nbconvert --to html --output-dir="{output_dir}" "{notebook_path}"'
 def jupyter_to_md(notebook_path, output_dir=OUTPUT_DIR):
     """Requires jupytext"""
-    return f"jupytext --to markdown --output-dir={output_dir} {notebook_path}"
+    return f'jupytext --to markdown --output-dir="{output_dir}" "{notebook_path}"'
 def jupyter_clear_output(notebook_path):
     """Clear the output of a notebook"""
-    return f"jupyter nbconvert --ClearOutputPreprocessor.enabled=True --ClearMetadataPreprocessor.enabled=True --inplace {notebook_path}"
+    return f"jupyter nbconvert --ClearOutputPreprocessor.enabled=True --ClearMetadataPreprocessor.enabled=True --inplace \"{notebook_path}\""
 # fmt: on
 
 
@@ -55,9 +55,9 @@ def mv(from_path, to_path):
     to_path = Path(to_path)
     to_path.mkdir(parents=True, exist_ok=True)
     if OS_TYPE == "nix":
-        command = f"mv {from_path} {to_path}"
+        command = f'mv "{from_path}" "{to_path}"'
     else:
-        command = f"move {from_path} {to_path}"
+        command = f'move "{from_path}" "{to_path}"'
     return command
 
 
@@ -397,6 +397,20 @@ notebook_tasks = {
             OUTPUT_DIR / "repo_rate_spikes_and_relative_reserves_levels.png",
             OUTPUT_DIR / "rates_relative_to_midpoint.png",
         ],
+    },
+    "04_data_tour.ipynb.py": {
+        "path": "./src/04_data_tour.ipynb.py",
+        "file_dep": [
+            "./src/build_predictors.py",
+            "./src/validate_data.py",
+            "./src/test_data_validation.py",
+            *[DATA_DIR / f"panel_{p}_{f}.parquet" for p in ["G", "R"]
+              for f in ["monthly", "quarterly", "semiannual", "annual"]],
+            *[DATA_DIR / f"finance1_panel_{p}.parquet" for p in ["G", "R"]],
+            DATA_DIR / "table_C1.parquet",
+            OUTPUT_DIR / "figure_C1.png",
+        ],  # fmt: skip
+        "targets": [],
     },
 }
 
