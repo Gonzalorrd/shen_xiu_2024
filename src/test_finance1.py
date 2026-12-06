@@ -25,6 +25,14 @@ The checks follow Appendix B.6:
 Results are read from ``finance1_r2oos.csv`` in OUTPUT_DIR, written by
 ``run_finance1.py`` (one row per panel, model and seed, with R2oos in percent).
 Until that file exists these tests skip, so CI stays green before the code lands.
+
+The tests that compare our results with the paper carry the ``replication``
+marker, as the Monte Carlo tolerances do. A failure there is a finding about how
+well we replicate the paper, not a bug in the code. The normal test run
+(``pytest -m "not replication"``) therefore leaves them out, and the pipeline
+reports them separately. The marker changes where the tests run, never what
+they require.
+
 The design unit tests of B.6(4) (74 rows, a 17-observation first window, R2oos = 0
 when the forecast equals the benchmark) come with ``expanding_window.py``.
 """
@@ -114,6 +122,7 @@ def _median_r2oos(results, model):
 ###############################################################################
 
 
+@pytest.mark.replication
 def test_ols_matches_paper_anchor():
     """OLS R2oos on Panel G is within 2 points of the paper's -81.08."""
     results = _load_results_or_skip()
@@ -128,6 +137,7 @@ def test_ols_matches_paper_anchor():
 ###############################################################################
 
 
+@pytest.mark.replication
 @pytest.mark.parametrize("model", list(MEDIAN_ABS_TOL))
 def test_paper_value_inside_seed_band_or_median_tolerance(model):
     """The paper's value lies in our 5-95% seed band, or near our median."""
@@ -150,6 +160,7 @@ def test_paper_value_inside_seed_band_or_median_tolerance(model):
 ###############################################################################
 
 
+@pytest.mark.replication
 @pytest.mark.parametrize("model", POSITIVE_MODELS)
 def test_shrinkage_models_beat_the_benchmark(model):
     """Ridge, RF and NN(l2) have a positive median R2oos, as in the paper."""
@@ -157,6 +168,7 @@ def test_shrinkage_models_beat_the_benchmark(model):
     assert _median_r2oos(results, model) > 0
 
 
+@pytest.mark.replication
 @pytest.mark.parametrize("model", NEGATIVE_MODELS)
 def test_sparse_models_and_ols_lose_to_the_benchmark(model):
     """Lasso, GBRT, NN(l1) and OLS have a negative median R2oos, as in the paper."""
@@ -164,6 +176,7 @@ def test_sparse_models_and_ols_lose_to_the_benchmark(model):
     assert _median_r2oos(results, model) < 0
 
 
+@pytest.mark.replication
 @pytest.mark.parametrize("shrinkage,selection", SHRINKAGE_BEATS_SELECTION)
 def test_shrinkage_beats_its_sparse_counterpart(shrinkage, selection):
     """Ridge > Lasso, RF > GBRT and NN(l2) > NN(l1): the paper's central claim."""
