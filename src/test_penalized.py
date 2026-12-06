@@ -60,15 +60,29 @@ def test_predictions_do_not_depend_on_the_scale_of_a_column(data, method):
 
 def test_ridge_matches_scikit_learn_at_fixed_lambda(data):
     """Our objective has 1/2n in front, scikit-learn's Ridge has no 1/n, so
-    scikit-learn's alpha equals n * lam. Compare predictions on the same data."""
+    scikit-learn's alpha equals n * lam / sd(y), because glmnet standardizes y and
+    reports lambda on the original scale (see _ridge_path_standardized). Compare predictions on the same data."""
     X, y = data
     n_obs = X.shape[0]
     lam = 0.05
     ours = penalized.fit_path(X, y, "ridge", [lam])
     X_std, means, scales = penalized.standardize_columns(X)
-    reference = Ridge(alpha=n_obs * lam).fit(X_std, y)
+    reference = Ridge(alpha=n_obs * lam / y.std()).fit(X_std, y)
     ours_pred = ours.intercepts[0] + X @ ours.coefs[0]
     assert np.allclose(ours_pred, reference.predict(X_std), atol=1e-8)
+
+
+def test_ridge_lambda_is_relative_to_the_scale_of_y(data):
+    """glmnet's penalty is lam / sd(y), so multiplying y by c and lam by c gives
+    the same fit times c. A penalty that ignored sd(y) would shrink the small-y
+    fit far more and fail this."""
+    X, y = data
+    scale = 0.05
+    lambdas = np.array([0.05, 0.5])
+    base = penalized.fit_path(X, y, "ridge", lambdas)
+    small = penalized.fit_path(X, scale * y, "ridge", scale * lambdas)
+    assert np.allclose(small.coefs, scale * base.coefs, rtol=1e-8)
+    assert np.allclose(small.intercepts, scale * base.intercepts, rtol=1e-8)
 
 
 def test_ridge_with_tiny_lambda_equals_ols(data):
@@ -199,6 +213,8 @@ def test_random_folds_depend_on_the_seed():
         {"scheme": "random", "embargo": 2},
         {"scheme": "blocked_embargo", "embargo": -1},
         {"scheme": "random", "n_folds": 1},
+        {"scheme": "random", "seed": None},
+        {"scheme": "blocked_embargo", "n_folds": 2, "embargo": 60},
     ],
 )
 def test_make_folds_rejects_invalid_arguments(kwargs):
@@ -267,6 +283,19 @@ def test_strong_signal_is_recovered_and_does_not_pick_the_first_lambda():
     result = penalized.fit_cv(X, y, "lasso", seed=0)
     assert not result.selected_first_lambda
     assert np.allclose(result.coef, beta, atol=0.05)
+
+
+def test_ridge_picking_the_first_lambda_returns_the_intercept_only_model():
+    """As glmnet does: y unrelated to X makes CV pick lambda_1, and the fit is the
+    null model, not the exact Ridge solution at lambda_1."""
+    rng = np.random.default_rng(1)
+    X = rng.normal(size=(120, 15))
+    y = rng.normal(size=120)
+    result = penalized.fit_cv(X, y, "ridge", seed=0)
+    assert result.selected_first_lambda
+    assert np.all(result.coef == 0)
+    assert result.n_nonzero == 0
+    assert result.intercept == pytest.approx(y.mean())
 
 
 def test_a_single_huge_lambda_is_the_first_lambda_and_gives_all_zeros(data):

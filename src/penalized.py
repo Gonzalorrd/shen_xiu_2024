@@ -115,12 +115,18 @@ def lambda_path(X, y, method, n_lambdas=N_LAMBDAS, lambda_min_ratio=None):
 def _ridge_path_standardized(X_std, y_centered, lambdas):
     """Exact Ridge solutions on standardized data, all lambdas from one SVD.
 
-    With X = U S V', the solution is b = V diag(s / (s^2 + n * lam)) U' y.
+    With X = U S V', the solution is b = V diag(s / (s^2 + n * lam / sd_y)) U' y.
+    glmnet standardizes y by its 1/n standard deviation and reports lambda on the
+    original scale, so for Ridge the effective penalty is lam / sd_y. Lasso is
+    unaffected, because its soft-threshold rescales together with y.
     """
     n_obs = X_std.shape[0]
+    y_scale = np.sqrt(np.mean(y_centered**2))
     U, singular, Vt = np.linalg.svd(X_std, full_matrices=False)
     projected = U.T @ y_centered
-    shrink = singular[None, :] / (singular[None, :] ** 2 + n_obs * lambdas[:, None])
+    shrink = singular[None, :] / (
+        singular[None, :] ** 2 + n_obs * lambdas[:, None] / y_scale
+    )
     return (shrink * projected[None, :]) @ Vt
 
 
@@ -212,6 +218,9 @@ def make_folds(n_obs, scheme="random", n_folds=N_FOLDS, seed=None, embargo=0):
     if embargo < 0 or (embargo > 0 and scheme != "blocked_embargo"):
         raise ValueError("embargo must be 0 unless scheme is 'blocked_embargo'")
 
+    if scheme == "random" and seed is None:
+        raise ValueError("random folds need a seed, so reruns are identical")
+
     rows = np.arange(n_obs)
     if scheme == "random":
         rows = np.random.default_rng(seed).permutation(n_obs)
@@ -226,6 +235,10 @@ def make_folds(n_obs, scheme="random", n_folds=N_FOLDS, seed=None, embargo=0):
             train = rows[~too_close.ravel()]
         else:
             train = np.setdiff1d(rows, validation)
+        if len(train) == 0:
+            raise ValueError(
+                "a fold has no training rows: the embargo is too large for n_obs"
+            )
         folds.append((train, validation))
     return folds
 
@@ -259,12 +272,14 @@ def fit_cv(
     (train_idx, validation_idx), so Ridge and Lasso can share one partition.
     The lambda path comes from the full sample and is reused in every fold, and
     each fold standardizes with its own training rows, as glmnet does.
-    Ties in CV error go to the largest lambda.
+    Ties in CV error go to the largest lambda. On the default path, a Ridge fit
+    that picks the first lambda returns the intercept-only model, as glmnet does.
     """
     _check_method(method)
     X = np.asarray(X, dtype=float)
     y = np.asarray(y, dtype=float)
-    if lambdas is None:
+    default_path = lambdas is None
+    if default_path:
         lambdas = lambda_path(X, y, method, lambda_min_ratio=lambda_min_ratio)
     lambdas = np.sort(np.asarray(lambdas, dtype=float))[::-1]
 
@@ -275,13 +290,21 @@ def fit_cv(
 
     cv_mean = _cv_mean_squared_error(X, y, method, lambdas, fold_list)
     best = int(np.argmin(cv_mean))  # first minimum = largest lambda on a tie
-    final = fit_path(X, y, method, [lambdas[best]])
+    if best == 0 and method == "ridge" and default_path:
+        # glmnet's first Ridge solution is the intercept-only model, not the exact
+        # Ridge solution at lambda_1 (which has tiny nonzero coefficients).
+        coef, intercept, n_nonzero = np.zeros(X.shape[1]), float(y.mean()), 0
+    else:
+        final = fit_path(X, y, method, [lambdas[best]])
+        coef = final.coefs[0]
+        intercept = float(final.intercepts[0])
+        n_nonzero = int(final.n_nonzero[0])
     return CVFit(
-        coef=final.coefs[0],
-        intercept=float(final.intercepts[0]),
+        coef=coef,
+        intercept=intercept,
         lambda_hat=float(lambdas[best]),
         lambdas=lambdas,
         cv_mean=cv_mean,
-        n_nonzero=int(final.n_nonzero[0]),
+        n_nonzero=n_nonzero,
         selected_first_lambda=best == 0,
     )
