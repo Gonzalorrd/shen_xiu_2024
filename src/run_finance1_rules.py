@@ -26,7 +26,7 @@ Outputs (in OUTPUT_DIR), which finance1_numbers.py reads:
   grid_high, grid_points) and the share of windows at each of its edges
   (at_low_edge, at_high_edge), for every network that rule 4 selects.
 
-Slow: about an hour on an 8-core, 16-thread machine, almost all of it the
+Slow: about 50 minutes on an 8-core, 16-thread machine, almost all of it the
 forest scored with 500 trees. The forest and the wider grid share one queue of
 jobs, slowest first; the robustness runs follow, because rule 4 picks them from
 the wider grid's choices. Results do not depend on the number of workers.

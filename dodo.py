@@ -264,8 +264,8 @@ def task_run_finance1_rules():
 
     The forest scored with 500 CV trees instead of 50, and the networks' CV
     choices on a wider lambda grid, with the robustness run that rule 4 calls
-    for. Slow (about an hour, almost all of it the forest). Like run_finance1, it
-    reruns only when a panel or the model code changes.
+    for. Slow (about 50 minutes, almost all of it the forest). Like run_finance1,
+    it reruns only when a panel or the model code changes.
     """
     return {
         "actions": ["python ./src/run_finance1_rules.py"],
