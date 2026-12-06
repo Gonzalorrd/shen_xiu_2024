@@ -70,6 +70,47 @@ def test_targets_simple_and_log_premium_with_both_rf_conventions():
     assert list(targets.columns) == bp.TARGET_COLUMNS
 
 
+def test_glp_premium_adds_d12_to_this_years_index_over_last_years():
+    """eq_prem_glp = log(P_t + D12_t) - log P_{t-1} - log(1 + Rfree_t); none in year one."""
+    out = bp.glp_premium(_inputs())
+    assert np.isnan(out.iloc[0])
+    assert out.iloc[1] == pytest.approx(np.log(125.0 + 2.5) - np.log(100.0) - np.log(1.02))
+    assert out.name == bp.FINANCE1_TARGET
+
+
+# Rows of Goyal's file as GLP used it (PredictorData2015.xlsx, Annual) and the
+# Y they saved (Goyal.mat), from data/Finance1 of their Econometrica (2021)
+# replication files. The first and the crisis years test the timing.
+GLP_INPUTS_AND_Y = {  # year: (Index, D12, Rfree, Y)
+    1947: (15.3, 0.84, 0.0095, None),
+    1948: (15.2, 0.93, 0.0116, 0.04129482792505442),
+    2007: (1468.3552, 27.731, 0.03, None),
+    2008: (903.25, 28.387, 0.0003, -0.4552548429301966),
+    2009: (1115.1, 22.407291, 0.0005, 0.2300953154054925),
+}
+
+
+@pytest.mark.parametrize("years", [(1947, 1948), (2007, 2008, 2009)])
+def test_glp_premium_reproduces_glp_target(years):
+    """On GLP's own inputs, glp_premium returns the Y in their Goyal.mat."""
+    rows = [GLP_INPUTS_AND_Y[year] for year in years]
+    inputs = pd.DataFrame(
+        [row[:3] for row in rows],
+        columns=["Index", "D12", "Rfree"],
+        index=pd.DatetimeIndex([f"{year}-12-31" for year in years], name="date"),
+    )
+    out = bp.glp_premium(inputs)
+    for (*_, expected), value in zip(rows[1:], out.iloc[1:]):
+        assert value == pytest.approx(expected, abs=1e-12)
+
+
+def test_glp_premium_rejects_a_missing_year():
+    """With a gap, Index_{t-1} would be two years old."""
+    inputs = _inputs().set_axis(pd.DatetimeIndex(["2000-12-31", "2002-12-31"]))
+    with pytest.raises(ValueError, match="consecutive years"):
+        bp.glp_premium(inputs)
+
+
 def _synthetic_monthly(start="1999-01-31", end="2001-12-31"):
     """Flat synthetic Goyal-coded monthly inputs, with infl = 0.001 * month number."""
     index = pd.date_range(start, end, freq="ME", name="date")
@@ -122,6 +163,26 @@ def test_infl_pit_uses_only_inflation_published_by_period_end():
     assert quarterly.loc["2000-03-31", "infl_pit"] == pytest.approx(expected)
     monthly_out = bp.aggregate_with_point_in_time_inflation(monthly, 1)
     assert monthly_out.loc["2000-01-31", "infl_pit"] == pytest.approx(0.012)
+
+
+def test_finance1_panel_has_glp_target_in_its_first_year():
+    """eq_prem_glp is built before the cut, so the first panel year uses the prior Index."""
+    from aggregate import aggregate_to_k_months
+
+    monthly = _synthetic_monthly()
+    annual = aggregate_to_k_months(monthly, 12).assign(eqis=0.1, ik=0.03)
+    panel = bp.build_finance1_panel_from_goyal(
+        annual, monthly, pd.Timestamp("2000-01-01"), pd.Timestamp("2001-12-31")
+    )
+    first = annual.loc["2000-12-31"]
+    expected = (
+        np.log(first["Index"] + first["D12"])
+        - np.log(annual.loc["1999-12-31", "Index"])
+        - np.log1p(first["Rfree"])
+    )
+    assert panel.index[0] == pd.Timestamp("2000-12-31")
+    assert panel[bp.FINANCE1_TARGET].iloc[0] == pytest.approx(expected)
+    assert set(bp.FINANCE1_TARGET_COLUMNS) <= set(panel.columns)
 
 
 def test_build_refuses_to_write_a_panel_with_missing_values():
@@ -184,15 +245,18 @@ def test_contract_lists_are_consistent():
     assert len(bp.FINANCE1_PREDICTORS) == 16
     assert set(bp.GOYAL_SOURCED) <= set(bp.FINANCE1_PREDICTORS)
     assert bp.TARGET in bp.TARGET_COLUMNS
+    # The GLP target is annual-only: it must not leak into the frequency panels.
+    assert bp.FINANCE1_TARGET in bp.FINANCE1_TARGET_COLUMNS
+    assert bp.FINANCE1_TARGET not in bp.TARGET_COLUMNS
 
 
 ###############################################################################
-## Target choice (Appendix B.8): the OLS anchor decides simple vs. log premium
+## Appendix B.6(1): the OLS anchor on the Finance 1 target
 ###############################################################################
 
-## Appendix B.6(1): OLS on Panel G must give the paper's Finance 1 R2oos to
-## within 2 percentage points. B.8 leaves simple vs. log premium open and says
-## this anchor reveals which one the authors used, so it is a test of TARGET.
+## OLS on Panel G must give the paper's Finance 1 R2oos to within 2 percentage
+## points. The target is GLP's (footnote 16), fixed from their code before this
+## test was run on it; the anchor checks the data, it does not pick the target.
 PAPER_OLS_R2OOS = -81.08
 OLS_ANCHOR_TOL = 2.0
 FIRST_TRAIN_YEAR, FIRST_FORECAST_YEAR, LAST_FORECAST_YEAR = 1948, 1965, 2021
@@ -243,15 +307,16 @@ def test_r2oos_is_100_when_last_years_predictor_determines_the_return():
     assert expanding_window_ols_r2oos(panel, "y", ["x"]) == pytest.approx(100.0)
 
 
-def test_target_reproduces_paper_ols_anchor_on_panel_g():
-    """TARGET on finance1_panel_G gives the paper's OLS R2oos (-81.08) within 2 points."""
+def test_finance1_target_reproduces_paper_ols_anchor_on_panel_g():
+    """FINANCE1_TARGET on finance1_panel_G gives the paper's OLS R2oos (-81.08) within 2 points."""
     path = bp.DATA_DIR / bp.finance1_file_name("G")
     if not path.exists():
         pytest.skip(f"{path.name} not found in DATA_DIR; run `doit` first.")
     panel = bp.load_finance1_panel("G")
-    r2 = expanding_window_ols_r2oos(panel, bp.TARGET, bp.FINANCE1_PREDICTORS)
+    target = bp.FINANCE1_TARGET
+    r2 = expanding_window_ols_r2oos(panel, target, bp.FINANCE1_PREDICTORS)
     assert abs(r2 - PAPER_OLS_R2OOS) <= OLS_ANCHOR_TOL, (
-        f"OLS R2oos with TARGET={bp.TARGET!r} is {r2:.2f}, "
+        f"OLS R2oos with FINANCE1_TARGET={target!r} is {r2:.2f}, "
         f"paper {PAPER_OLS_R2OOS} +/- {OLS_ANCHOR_TOL}"
     )
 
