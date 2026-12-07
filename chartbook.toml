@@ -210,6 +210,102 @@ date_col = "date"
 docs_path = "./docs_src/dataframes/finance1_forecasts.md"
 
 
+[dataframes.finance1_r2oos]
+name = "Finance 1 Out-of-Sample R2 by Seed (Table 2 replication)"
+description = "Out-of-sample R2 against the prevailing mean, in percent, for every Finance 1 model, panel (G, R) and seed over 1965-2021: the results the pre-registered tests read and Table B1 summarizes."
+sources = ["Derived from Finance 1 Panels G and R"]
+providers = ["This project (run_finance1.py)"]
+provider_links = ["https://github.com/Gonzalorrd/shen_xiu_2024"]
+tags = ["Equity Premium", "Return Predictability", "Machine Learning", "Replication"]
+access_types = ["Derived"]
+license = "No"
+contact_required = "No"
+restrictions = "Panel R inputs include CRSP data licensed through WRDS; do not redistribute."
+pull_method = "Computed by src/run_finance1.py"
+path = "./_output/finance1_r2oos.csv"
+docs_path = "./docs_src/dataframes/finance1_results.md"
+
+
+[dataframes.finance1_r2oos_robustness]
+name = "Finance 1 Out-of-Sample R2 under Other Premium Definitions"
+description = "The robustness rows of the Table 2 replication: out-of-sample R2 of every Finance 1 model on Panels G and R, 1965-2021, under five other definitions of the premium (GLP's with the compounded risk-free rate, and four built from CRSP's return), with 5 seeds."
+sources = ["Derived from Finance 1 Panels G and R"]
+providers = ["This project (run_finance1.py)"]
+provider_links = ["https://github.com/Gonzalorrd/shen_xiu_2024"]
+tags = ["Equity Premium", "Return Predictability", "Machine Learning", "Replication"]
+access_types = ["Derived"]
+license = "No"
+contact_required = "No"
+restrictions = "Panel R inputs include CRSP data licensed through WRDS; do not redistribute."
+pull_method = "Computed by src/run_finance1.py"
+path = "./_output/finance1_r2oos_robustness.csv"
+docs_path = "./docs_src/dataframes/finance1_results.md"
+
+
+[dataframes.table_b1]
+name = "Table B1: Our Finance 1 Row of Table 2 next to the Paper's"
+description = "One row per model: the paper's out-of-sample R2 and, for each panel, our median across seeds with the 5-95% seed band and the number of seeds."
+sources = ["Derived from Finance 1 Panels G and R"]
+providers = ["This project (finance1_exhibits.py)"]
+provider_links = ["https://github.com/Gonzalorrd/shen_xiu_2024"]
+tags = ["Equity Premium", "Return Predictability", "Machine Learning", "Replication"]
+access_types = ["Derived"]
+license = "No"
+contact_required = "No"
+restrictions = "Panel R inputs include CRSP data licensed through WRDS; do not redistribute."
+pull_method = "Computed by src/finance1_exhibits.py from finance1_r2oos.csv"
+path = "./_output/table_b1.csv"
+docs_path = "./docs_src/dataframes/finance1_results.md"
+
+
+[dataframes.finance1_rf_cv_trees]
+name = "Finance 1 Rule 3: the Forest Scored with 50 and 500 CV Trees"
+description = "Out-of-sample R2 of the random forest on Panel G, seeds 0-9, with each cross-validation candidate scored by 50 trees (the main specification) and by 500: the diagnostic behind rule 3 (report, Appendix C)."
+sources = ["Derived from Finance 1 Panel G"]
+providers = ["This project (run_finance1_rules.py)"]
+provider_links = ["https://github.com/Gonzalorrd/shen_xiu_2024"]
+tags = ["Equity Premium", "Return Predictability", "Machine Learning", "Replication"]
+access_types = ["Derived"]
+license = "No"
+contact_required = "No"
+restrictions = "No"
+pull_method = "Computed by src/run_finance1_rules.py"
+path = "./_output/finance1_rf_cv_trees.csv"
+docs_path = "./docs_src/dataframes/finance1_rules.md"
+
+
+[dataframes.finance1_nn_wide_grid]
+name = "Finance 1 Rule 4: the Networks' CV Choices on a Wider Lambda Grid"
+description = "The log lambda that cross-validation picks for NN(l2) and NN(l1) in each forecast window, Panels G and R, seeds 0-19, on a grid wider than Table B2's (-5 to 2 instead of -2 to 1): the diagnostic behind rule 4 (report, Appendix C)."
+sources = ["Derived from Finance 1 Panels G and R"]
+providers = ["This project (run_finance1_rules.py)"]
+provider_links = ["https://github.com/Gonzalorrd/shen_xiu_2024"]
+tags = ["Equity Premium", "Return Predictability", "Machine Learning", "Replication"]
+access_types = ["Derived"]
+license = "No"
+contact_required = "No"
+restrictions = "Panel R inputs include CRSP data licensed through WRDS; do not redistribute."
+pull_method = "Computed by src/run_finance1_rules.py"
+path = "./_output/finance1_nn_wide_grid.csv"
+docs_path = "./docs_src/dataframes/finance1_rules.md"
+
+
+[dataframes.finance1_nn_centred]
+name = "Finance 1 Rule 4: Networks on a Centred Lambda Grid"
+description = "Out-of-sample R2, Panels G and R, 50 seeds, of each network that rule 4 selects, on a grid of Table B2's width and number of points centred on its median CV choice, with the share of forecast windows at each end of the grid."
+sources = ["Derived from Finance 1 Panels G and R"]
+providers = ["This project (run_finance1_rules.py)"]
+provider_links = ["https://github.com/Gonzalorrd/shen_xiu_2024"]
+tags = ["Equity Premium", "Return Predictability", "Machine Learning", "Replication"]
+access_types = ["Derived"]
+license = "No"
+contact_required = "No"
+restrictions = "Panel R inputs include CRSP data licensed through WRDS; do not redistribute."
+pull_method = "Computed by src/run_finance1_rules.py"
+path = "./_output/finance1_nn_centred.csv"
+docs_path = "./docs_src/dataframes/finance1_rules.md"
+
+
 [dataframes.extension_results_G]
 name = "Extension: Ridge vs. Lasso by Frequency (Results)"
 description = "Out-of-sample R2 of Ridge, Lasso and OLS against the prevailing mean at monthly, quarterly, semi-annual and annual frequency, with the Ridge - Lasso gap, bootstrap bands, Diebold-Mariano and Clark-West tests (Panel G)."
