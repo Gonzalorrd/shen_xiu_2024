@@ -16,7 +16,9 @@ predicts y for any new X.
 Two layers:
   - ``fit_path``: fits at given lambdas (``lambda_path`` builds glmnet's grid).
   - ``fit_cv``: picks lambda by K-fold cross-validation (the lambda with the
-    smallest CV error, glmnet's ``lambda.min``) and refits on all the data.
+    smallest CV error, glmnet's ``lambda.min``) and refits on all the data. Folds
+    follow ``cv.glmnet``: each builds its own path and is read at the full-sample
+    lambdas by interpolation (``fit_cv``, ``interpolate_path``).
     ``make_folds`` builds random, blocked, or blocked-with-embargo folds.
 """
 
@@ -249,13 +251,62 @@ def make_folds(n_obs, scheme="random", n_folds=N_FOLDS, seed=None, embargo=0):
     return folds
 
 
-def _cv_mean_squared_error(X, y, method, lambdas, fold_list):
+def interpolate_path(path_lambdas, coefs, intercepts, targets):
+    """Coefficients and intercepts at ``targets``, interpolated along a fitted path.
+
+    glmnet's ``lambda.interp``: linear in lambda between the two neighbouring points
+    of the path, and the end point itself above the first lambda and below the last.
+    ``path_lambdas`` must be descending; ``coefs`` is (n_path, p).
+
+    >>> lam = np.array([2.0, 1.0])
+    >>> c, b = interpolate_path(lam, np.array([[0.0], [4.0]]), np.array([1.0, 3.0]),
+    ...                         np.array([3.0, 1.5, 0.5]))
+    >>> c.ravel().tolist(), b.tolist()
+    ([0.0, 2.0, 4.0], [1.0, 2.0, 3.0])
+    """
+    path_lambdas = np.asarray(path_lambdas, dtype=float)
+    targets = np.clip(np.asarray(targets, dtype=float), path_lambdas[-1], path_lambdas[0])
+    if len(path_lambdas) == 1:
+        return np.repeat(coefs, len(targets), axis=0), np.repeat(intercepts, len(targets))
+    ascending = path_lambdas[::-1]
+    right = np.clip(np.searchsorted(ascending, targets, side="left"), 1, len(ascending) - 1)
+    low, high = ascending[right - 1], ascending[right]  # target lies in [low, high]
+    weight_high = ((targets - low) / (high - low))[:, None]
+    i_high, i_low = len(path_lambdas) - 1 - right, len(path_lambdas) - right
+    return (
+        weight_high * coefs[i_high] + (1 - weight_high) * coefs[i_low],
+        weight_high[:, 0] * intercepts[i_high] + (1 - weight_high[:, 0]) * intercepts[i_low],
+    )
+
+
+def _fold_fit(X, y, method, lambdas, default_path, lambda_min_ratio):
+    """Coefficients and intercepts of one fold's training fit at ``lambdas``.
+
+    With user-supplied lambdas, an exact fit at each of them, as glmnet does. On the
+    default path, glmnet gives every fold its own path, built from the fold's training
+    rows, with the null model at Ridge's first lambda, and then reads the fold's
+    solutions at the full-sample lambdas by interpolation (``interpolate_path``).
+    """
+    if not default_path:
+        fit = fit_path(X, y, method, lambdas)
+        return fit.coefs, fit.intercepts
+    fold_lambdas = lambda_path(X, y, method, lambda_min_ratio=lambda_min_ratio)
+    fit = fit_path(X, y, method, fold_lambdas)
+    coefs, intercepts = fit.coefs.copy(), fit.intercepts.copy()
+    if method == "ridge":
+        coefs[0], intercepts[0] = 0.0, y.mean()
+    return interpolate_path(fold_lambdas, coefs, intercepts, lambdas)
+
+
+def _cv_mean_squared_error(X, y, method, lambdas, fold_list, default_path, lambda_min_ratio):
     """Pooled validation MSE at each lambda (weights folds by their size)."""
     squared_error = np.zeros(len(lambdas))
     n_validated = 0
     for train, validation in fold_list:
-        fit = fit_path(X[train], y[train], method, lambdas)
-        predictions = fit.intercepts[:, None] + fit.coefs @ X[validation].T
+        coefs, intercepts = _fold_fit(
+            X[train], y[train], method, lambdas, default_path, lambda_min_ratio
+        )
+        predictions = intercepts[:, None] + coefs @ X[validation].T
         squared_error += ((y[validation][None, :] - predictions) ** 2).sum(axis=1)
         n_validated += len(validation)
     return squared_error / n_validated
@@ -276,8 +327,10 @@ def fit_cv(
 
     ``folds`` is a scheme name for ``make_folds`` or a ready-made list of
     (train_idx, validation_idx), so Ridge and Lasso can share one partition.
-    The lambda path comes from the full sample and is reused in every fold, and
-    each fold standardizes with its own training rows, as glmnet does.
+    The lambdas searched are the full-sample path. On the default path each fold
+    builds its own path from its training rows and is read at those lambdas by
+    interpolation, as ``cv.glmnet`` does (``_fold_fit``); with ``lambdas`` given, each
+    fold is fitted exactly at them. Each fold standardizes with its own training rows.
     Ties in CV error go to the largest lambda. On the default path, a Ridge fit
     that picks the first lambda returns the intercept-only model, as glmnet does.
     """
@@ -294,7 +347,9 @@ def fit_cv(
     else:
         fold_list = list(folds)
 
-    cv_mean = _cv_mean_squared_error(X, y, method, lambdas, fold_list)
+    cv_mean = _cv_mean_squared_error(
+        X, y, method, lambdas, fold_list, default_path, lambda_min_ratio
+    )
     best = int(np.argmin(cv_mean))  # first minimum = largest lambda on a tie
     if best == 0 and method == "ridge" and default_path:
         # glmnet's first Ridge solution is the intercept-only model, not the exact

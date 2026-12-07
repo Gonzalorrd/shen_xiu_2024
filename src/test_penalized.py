@@ -1,6 +1,9 @@
 """Tests for penalized.py: each one checks a property that does not depend on the
 code under test (a closed form, scikit-learn, or the optimality conditions)."""
 
+import json
+from pathlib import Path
+
 import numpy as np
 import pytest
 from sklearn.linear_model import Ridge
@@ -324,3 +327,91 @@ def test_lambda_path_rejects_a_constant_target(data):
     X, _ = data
     with pytest.raises(ValueError, match="lambda_max is 0"):
         penalized.lambda_path(X, np.ones(X.shape[0]), "lasso")
+
+
+###########################
+## cv.glmnet's fold procedure
+###########################
+def test_interpolation_is_linear_in_lambda_and_clamps_at_both_ends():
+    lambdas = np.array([4.0, 2.0, 1.0])
+    coefs = np.array([[0.0, 8.0], [2.0, 4.0], [6.0, 0.0]])
+    intercepts = np.array([1.0, 2.0, 5.0])
+    targets = np.array([9.0, 4.0, 3.0, 2.0, 1.5, 1.0, 0.1])
+    got_coefs, got_intercepts = penalized.interpolate_path(lambdas, coefs, intercepts, targets)
+    ascending = lambdas[::-1]
+    for j in range(2):
+        assert np.allclose(got_coefs[:, j], np.interp(targets, ascending, coefs[::-1, j]))
+    assert np.allclose(got_intercepts, np.interp(targets, ascending, intercepts[::-1]))
+    assert np.allclose(got_coefs[0], coefs[0]) and np.allclose(got_coefs[-1], coefs[-1])
+
+
+@pytest.mark.parametrize("method", ["ridge", "lasso"])
+def test_default_path_cv_error_is_read_from_the_folds_own_path(data, method):
+    """One fold, default path: the CV error is the validation MSE of the fold's own
+    path (its own lambda_max, the null model at Ridge's first lambda), read at the
+    full-sample lambdas with numpy's interpolation. Fitting the fold exactly at the
+    full-sample lambdas, as before, gives a different curve."""
+    X, y = data
+    train, validation = np.arange(150), np.arange(150, 200)
+    result = penalized.fit_cv(X, y, method, folds=[(train, validation)])
+
+    fold_lambdas = penalized.lambda_path(X[train], y[train], method)
+    fit = penalized.fit_path(X[train], y[train], method, fold_lambdas)
+    coefs, intercepts = fit.coefs.copy(), fit.intercepts.copy()
+    if method == "ridge":
+        coefs[0], intercepts[0] = 0.0, y[train].mean()
+    clipped = np.clip(result.lambdas, fold_lambdas[-1], fold_lambdas[0])
+    ascending = fold_lambdas[::-1]
+    read_coefs = np.column_stack(
+        [np.interp(clipped, ascending, coefs[::-1, j]) for j in range(X.shape[1])]
+    )
+    read_intercepts = np.interp(clipped, ascending, intercepts[::-1])
+    residuals = y[validation][None, :] - (read_intercepts[:, None] + read_coefs @ X[validation].T)
+    assert np.allclose(result.cv_mean, (residuals**2).mean(axis=1), rtol=1e-9)
+
+    exact = penalized.fit_path(X[train], y[train], method, result.lambdas)
+    exact_residuals = y[validation][None, :] - (
+        exact.intercepts[:, None] + exact.coefs @ X[validation].T
+    )
+    assert not np.allclose(result.cv_mean, (exact_residuals**2).mean(axis=1), rtol=1e-6)
+
+
+def test_the_folds_own_ridge_path_starts_at_the_null_model(data):
+    """Above the fold's first lambda, Ridge is the null model: a huge first lambda in
+    the full sample gives the validation rows' MSE around the training mean."""
+    X, y = data
+    train, validation = np.arange(150), np.arange(150, 200)
+    fold_top = penalized.lambda_max(X[train], y[train], "ridge")
+    coefs, intercepts = penalized._fold_fit(
+        X[train], y[train], "ridge", np.array([10 * fold_top, fold_top]), True, None
+    )
+    assert np.all(coefs == 0)
+    assert intercepts == pytest.approx(np.full(2, y[train].mean()))
+
+
+def test_explicit_lambdas_are_fitted_exactly_in_every_fold(data):
+    X, y = data
+    train = np.arange(150)
+    lambdas = np.array([0.5, 0.05, 0.005])
+    coefs, intercepts = penalized._fold_fit(X[train], y[train], "ridge", lambdas, False, None)
+    exact = penalized.fit_path(X[train], y[train], "ridge", lambdas)
+    assert np.array_equal(coefs, exact.coefs) and np.array_equal(intercepts, exact.intercepts)
+
+
+REFERENCE = json.loads((Path(__file__).parent / "cv_glmnet_reference.json").read_text())
+
+
+@pytest.mark.parametrize("problem", ["n_gt_p", "n_lt_p"])
+@pytest.mark.parametrize("method, rtol, n_compared", [("ridge", 1e-4, 100), ("lasso", 5e-4, 30)])
+def test_cv_curve_matches_cv_glmnet(problem, method, rtol, n_compared):
+    """Stored output of R's cv.glmnet (glmnet 4.1.8) on the same data and folds, made by
+    make_cv_glmnet_reference.py. Ridge matches along the whole path. Lasso is compared on
+    the first 30 lambdas: further down, glmnet stops its coordinate descent at a looser
+    tolerance than ours, so its own solutions are less exact there."""
+    ref = REFERENCE[problem]
+    X, y, foldid = np.array(ref["X"]), np.array(ref["y"]), np.array(ref["foldid"])
+    folds = [(np.where(foldid != k)[0], np.where(foldid == k)[0]) for k in np.unique(foldid)]
+    result = penalized.fit_cv(X, y, method, folds=folds)
+    k = min(n_compared, len(ref[method]["lambda"]))
+    assert np.allclose(result.lambdas[:k], ref[method]["lambda"][:k], rtol=1e-10)
+    assert np.allclose(result.cv_mean[:k], ref[method]["cvm"][:k], rtol=rtol)
