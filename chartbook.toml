@@ -424,22 +424,6 @@ docs_path = "./docs_src/dataframes/validation_exhibits.md"
 [charts]
 
 
-[charts.figure_c2]
-name = "Figure C2: Cumulative Gain over the Prevailing Mean, Updated through 2025"
-description = "Figure B1 on our rebuilt Panel R through the latest year, with the years after the paper's sample (2022 onward) shaded; each line ends at the model's 1965-2025 R2oos."
-dataframe = "finance1_update_forecasts"
-tags = ["Equity Premium", "Return Predictability", "Machine Learning", "Update"]
-start_date = "1965"
-frequency = "Annual"
-observation_period = "Year end"
-release_lag = "N/A"
-release_timing = "N/A"
-seasonal_adjustment = "None"
-units = "Percent of the benchmark's total squared error"
-path = "./_output/figure_c2.html"
-docs_path = "./docs_src/charts/figure_c2.md"
-
-
 [charts.figure_b1]
 name = "Figure B1: Cumulative Gain over the Prevailing Mean (Finance 1)"
 description = "For each Finance 1 model on Panel G, the running sum of the benchmark's squared forecast errors minus the model's, as a percent of the benchmark's total, 1965-2021; each line ends at the model's R2oos. Shrinkage methods are drawn next to their sparse counterparts."
@@ -454,6 +438,22 @@ seasonal_adjustment = "None"
 units = "Percent of the benchmark's total squared error"
 path = "./_output/figure_b1.html"
 docs_path = "./docs_src/charts/figure_b1.md"
+
+
+[charts.figure_c2]
+name = "Figure C2: Cumulative Gain over the Prevailing Mean, Updated through 2025"
+description = "Figure B1 on our rebuilt Panel R through the latest year, with the years after the paper's sample (2022 onward) shaded; each line ends at the model's 1965-2025 R2oos."
+dataframe = "finance1_update_forecasts"
+tags = ["Equity Premium", "Return Predictability", "Machine Learning", "Update"]
+start_date = "1965"
+frequency = "Annual"
+observation_period = "Year end"
+release_lag = "N/A"
+release_timing = "N/A"
+seasonal_adjustment = "None"
+units = "Percent of the benchmark's total squared error"
+path = "./_output/figure_c2.html"
+docs_path = "./docs_src/charts/figure_c2.md"
 
 
 [charts.extension_r2_by_frequency]
