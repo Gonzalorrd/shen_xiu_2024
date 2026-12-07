@@ -114,6 +114,22 @@ def test_report_numbers_are_valid_latex_names_and_carry_the_verdicts(tmp_path):
     assert numbers["extLastForecastYear"] == "2025"
 
 
+def test_panel_r_numbers_get_their_own_names_so_both_files_load(tmp_path):
+    """The report loads both numbers files: Panel R's names must not repeat Panel G's."""
+    from write_latex_numbers import write_numbers
+
+    yearly = pd.DataFrame({"freq": ["monthly", "annual"], "year": [2000, 2000],
+                           "lasso_empty": [0.1, 0.2], "ridge_penalty": [0.5, 1.0]})  # fmt: skip
+    diagnostics = pd.DataFrame({"freq": ["monthly", "annual"], "ridge_floor": [0.14, 0.0]})
+    numbers = ex.report_numbers(_fake_results(), yearly, diagnostics)
+    panel_g = ex.with_prefix(numbers, ex.panel_prefix("G"))
+    panel_r = ex.with_prefix(numbers, ex.panel_prefix("R"))
+    assert panel_g == numbers  # Panel G keeps the names Section 5 uses
+    assert set(panel_g).isdisjoint(panel_r)
+    assert panel_r["extPanelRHTwoVerdict"] == numbers["extHTwoVerdict"]
+    write_numbers(tmp_path / "r.tex", panel_r)  # raises on a name LaTeX would reject
+
+
 def test_interactive_charts_have_one_hoverable_trace_per_series(tmp_path):
     """The ChartBook versions of Figures C3 and C4: valid plotly HTML, every series labelled."""
     import json
