@@ -9,7 +9,8 @@ CRSP table                    Used for
 ============================  ===============================================
 crsp_m_indexes.msp500_v2      Index (spindx at month end); S&P 500 returns with
                               (vwretd) and without (vwretx) dividends
-crsp_m_indexes.dsp500_v2      svar: sum of squared daily S&P 500 returns (sprtrn)
+crsp_m_indexes.dsp500_v2      svar: sum of squared daily S&P 500 returns (vwretd;
+                              sprtrn is also saved but is missing before 1962-07)
 crsp_m_indexes.mcti           Rfree: 30-day T-bill return (t30ret). Legacy table,
                               ends 2024-12
 crsp_m_treasuries.tfz_mth_rf  Rfree after mcti ends: 1-month bill yield (tmytm)
