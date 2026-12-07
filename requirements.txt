@@ -46,6 +46,3 @@ chartbook>=0.4.0
 # WRDS data access
 wrds>=3.2.0
 jaydebeapi
-
-
-

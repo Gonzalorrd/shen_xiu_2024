@@ -31,8 +31,10 @@
 \loadnumbers{extension_numbers.tex}
 
 % \stat{name} prints a generated number, or ?? if its file has not been generated yet.
+% Values are stored as \stat@name (see src/write_latex_numbers.py), so a name never
+% collides with a LaTeX command and only \stat{name} can read it.
 \newcommand{\stat}[1]{%
-  \ifcsname #1\endcsname\csname #1\endcsname\else\textbf{\textcolor{red}{??}}\fi%
+  \ifcsname stat@#1\endcsname\csname stat@#1\endcsname\else\textbf{\textcolor{red}{??}}\fi%
 }
 
 % --- Generated figures and tables ----------------------------------------
@@ -135,26 +137,39 @@ $\lambda$ on the path, which is the zero predictor.}
 \stat{mcGlmnetCellsWithin} of \stat{mcGlmnetCellsTotal} cells are within the tolerance, which
 was fixed and committed before any result existed. The cells outside it are:
 \stat{mcGlmnetOutsideList}. We report them as they came out: after seeing results we changed
-neither a tolerance nor the seed.
+neither a tolerance nor the seed. (We did briefly change the noise distribution after seeing
+results, to $\varepsilon \sim N(0,1)$, because we misread the paper; that run was discarded and
+the reported run uses the pre-registered design.)
 
-The cell for which we have no tested explanation is the first quartile of Lasso in panel A:
-ours is \stat{mcGlmnetLassoAQOne} and the paper's is \stat{mcPaperLassoAQOne}, a difference
-of \stat{mcGlmnetLassoAQOneDiff}.
+We have no tested explanation for the Lasso cells of panel A that fall outside. For the first
+quartile ours is \stat{mcGlmnetLassoAQOne} and the paper's is \stat{mcPaperLassoAQOne}, a
+difference of \stat{mcGlmnetLassoAQOneDiff}; for the third quartile ours is
+\stat{mcGlmnetLassoAQThree} and the paper's is \stat{mcPaperLassoAQThree}, a difference of
+\stat{mcGlmnetLassoAQThreeDiff}.
 
 \subsection{\texttt{glmnet} against our Python implementation}
 
 With our Python implementation, \stat{mcPythonCellsWithin} of \stat{mcPythonCellsTotal}
-cells are within the tolerance. The difference with \texttt{glmnet} is concentrated in the
-number of zeros of Ridge: in panels A and B our Python run gives \stat{mcPythonRidgeAZero}
-and \stat{mcPythonRidgeBZero}, \texttt{glmnet} gives \stat{mcGlmnetRidgeAZero} and
+cells are within the tolerance, against \stat{mcGlmnetCellsWithin} of
+\stat{mcGlmnetCellsTotal} with \texttt{glmnet}. The difference is concentrated in Ridge: in
+panels A and B our Python run picks the first $\lambda$ in \stat{mcPythonRidgeAZero} and
+\stat{mcPythonRidgeBZero} draws, \texttt{glmnet} in \stat{mcGlmnetRidgeAZero} and
 \stat{mcGlmnetRidgeBZero}, and the paper reports \stat{mcPaperRidgeAZero} and
-\stat{mcPaperRidgeBZero}. We attribute this to a detail of \texttt{glmnet} that exact
-solutions do not reproduce: the first solution on its path is the null model, and its
-coordinate descent stops early at very large $\lambda$, so the cross-validated errors there
-differ slightly and the first $\lambda$ is chosen less often. The evidence is that running
-\texttt{glmnet} itself on the same draws and folds lowers the counts to \stat{mcGlmnetRidgeAZero}
-and \stat{mcGlmnetRidgeBZero}, closer to the paper's \stat{mcPaperRidgeAZero} and
-\stat{mcPaperRidgeBZero}; it does not reproduce them exactly.
+\stat{mcPaperRidgeBZero}. When the first $\lambda$ is chosen, the fit is the null model and
+$\Delta$ is zero, so the same gap pushes the third quartile of Ridge in Python up to zero.
+
+We do not have a tested explanation. We checked on a sample of draws that the two runs use
+the same $\lambda$ grid and the same folds, and that the cross-validation curves of
+\texttt{glmnet} differ from the exact Ridge solutions, most visibly at the largest
+$\lambda$. This is consistent with the coordinate descent of \texttt{glmnet} not returning
+exact solutions there, but we did not establish the mechanism. The verdict of
+Section~\ref{sec:montecarlo} is therefore that of \texttt{glmnet}, and the Python run is
+reported next to it.
+
+A second, separate detail concerns the scale of the target. For a Gaussian response,
+\texttt{glmnet} standardizes $y$ and reports $\lambda$ on the original scale, so its Ridge
+penalty is effectively $\lambda / \mathrm{sd}(y)$ (Lasso is not affected). Our Python Ridge
+uses the same penalty, and a test checks it against \texttt{scikit-learn} and against rescaling $y$.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{Replication of Table 2: Finance 1}
@@ -220,15 +235,16 @@ the historical mean: Ridge does so at \stat{extRidgeBeatsMean} of the \stat{extR
 frequencies, and Lasso trails Ridge at \stat{extHOneHolds} of them.
 
 \paragraph{Why H2 fails.} The ladder was meant to raise the signal per period. The
-diagnostics the theory points to show no sign of that (Figure~\ref{fig:c4}). Ridge's
+diagnostics the theory points to show no sign of that (Figure~\ref{fig:c4}); they do not
+test an explanation, but they suggest one. Ridge's
 out-of-sample $R^2$, which Proposition~1 of the paper ties to signal strength, does not
 rise with $h$. Ridge's cross-validated penalty, which Theorem~3 says falls as signals
 strengthen, does not fall either: its median, as a multiple of the target's standard
 deviation, is \stat{extRidgePenaltyMonthly}, \stat{extRidgePenaltyQuarterly},
-\stat{extRidgePenaltySemiannual} and \stat{extRidgePenaltyAnnual}. What the ladder does
-change is the sample size: whatever signal accumulates over longer horizons is offset by
-having $h$ times fewer observations, and selection suffers more from a small sample than
-shrinkage does. On average, Lasso keeps no predictor in \stat{extLassoEmptyMonthly}\%,
+\stat{extRidgePenaltySemiannual} and \stat{extRidgePenaltyAnnual}. What the ladder
+certainly changes is the sample size, and the pattern suggests that whatever signal
+accumulates over longer horizons is offset by having $h$ times fewer observations, with
+selection suffering more from a small sample than shrinkage. On average, Lasso keeps no predictor in \stat{extLassoEmptyMonthly}\%,
 \stat{extLassoEmptyQuarterly}\%, \stat{extLassoEmptySemiannual}\% and
 \stat{extLassoEmptyAnnual}\% of forecasts at the four frequencies, less often than in the
 paper's weak-signal simulations (Table~\ref{tab:a1}). Its collapses to the benchmark come
@@ -237,8 +253,9 @@ of the time it keeps predictors, and its losses come from keeping spurious ones.
 
 \paragraph{Caveats.} In \stat{extRidgeFloorMonthly}\% of monthly forecasts, concentrated
 in the 1990s, cross-validation picks the smallest $\lambda$ on \texttt{glmnet}'s default
-path, so the grid rather than the data limits how little Ridge shrinks there; this is
-also true of the paper's setup, whose grid we reproduce. The Clark--West test rejects
+path, so the grid rather than the data limits how little Ridge shrinks there. The paper
+does not report its grid; we use \texttt{glmnet}'s default, as in our Monte Carlo
+(Section~\ref{sec:montecarlo}), and if the paper did too, its setup shares this limit. The Clark--West test rejects
 the benchmark at some frequencies where $R^2_{oos}$ is negative: it tests whether the
 predictors carry information in population, not whether the estimated forecast beats the
 benchmark in this sample. Finally, these results use Goyal's posted predictors (Panel~G);
@@ -316,7 +333,7 @@ data and folds.
 \centering
 \resizebox{\textwidth}{!}{\inputgenerated{table_a1_python.tex}}
 \caption{With our Python implementation, \stat{mcPythonCellsWithin} of
-\stat{mcGlmnetCellsTotal} cells are within the tolerance. Each cell is ours [paper's
+\stat{mcPythonCellsTotal} cells are within the tolerance. Each cell is ours [paper's
 Table~1]; an asterisk marks a gap larger than the tolerance fixed before the run.}
 \label{tab:a1python}
 \end{table}
