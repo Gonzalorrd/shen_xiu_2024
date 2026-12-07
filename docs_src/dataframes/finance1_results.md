@@ -13,6 +13,8 @@ The Finance 1 results behind Table B1, computed from the forecasts in `finance1_
 
 **Table B1** (`table_b1.csv`), written by `src/finance1_exhibits.py` (doit task `finance1_exhibits`): our Finance 1 row of Table 2 next to the paper's. For each panel, the median R² across seeds (the number we report, Appendix B.6(2)) and the 5-95% band across seeds. `table_b1.tex` is the same table for the report.
 
+**Table B1's robustness rows** (`table_b1_robustness.csv`), from the same task: each panel's median R² per model under each definition of the premium. Every column, the main target's included, uses the robustness rows' 5 seeds, so the columns differ only in the target. `table_b1_robustness.tex` is the same table for the report.
+
 ## Data Dictionary
 
 R² by seed (`finance1_r2oos_G.csv`, `finance1_r2oos_R.csv`):
@@ -33,3 +35,10 @@ Table B1 (`table_b1.csv`), one row per model in the paper's order:
 - **G_median**, **R_median**: `float64` Median R² across seeds, on Panel G and on Panel R.
 - **G_low**, **G_high**, **R_low**, **R_high**: `float64` 5th and 95th percentiles across seeds.
 - **G_n_seeds**, **R_n_seeds**: `int64` Number of seeds: 50, or 1 for OLS.
+
+Table B1's robustness rows (`table_b1_robustness.csv`), one row per panel and model:
+
+- **panel**: `str` G or R.
+- **model**: `str` Model name, as above.
+- **eq_prem_glp**: `float64` Median R² under the main target, GLP's premium, on seeds 0-4.
+- **eq_prem_glp_rfcomp**, **eq_prem**, **eq_prem_rfcomp**, **eq_prem_log**, **eq_prem_log_rfcomp**: `float64` Median R² under each of the other definitions, as listed above, on the same seeds.
