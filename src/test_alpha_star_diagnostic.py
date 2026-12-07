@@ -98,11 +98,17 @@ def test_diagnostic_output_shape_and_reproducibility():
     assert not np.allclose(draws["delta"], other["delta"])
 
 
-def test_summary_has_one_row_per_panel_with_the_theory_value():
+def test_summary_has_one_row_per_panel_and_alpha_star_only_where_the_theorem_applies():
     draws, constants = asd.run_diagnostic(master_seed=TEST_SEED, **SMALL)
     summary = asd.summarize(draws, constants)
     assert len(summary) == 3
     assert (summary["n_draws"] == SMALL["n_replications"]).all()
-    theory = asd.alpha_star(asd.optimal_lambda(constants), constants)
-    assert summary["alpha_star_realized"].eq(theory).all()
     assert (summary["q1"] <= summary["median"]).all() and (summary["median"] <= summary["q3"]).all()
+    theory = asd.alpha_star(asd.optimal_lambda(constants), constants)
+    weak = summary[summary["weak_signal"]]
+    strong = summary[~summary["weak_signal"]]
+    # Panels A and B (R^2 = 5%) are weak-signal cases; panel C (R^2 = 50%) is not.
+    assert list(weak["r2"]) == [0.05, 0.05] and list(strong["r2"]) == [0.50]
+    assert weak["alpha_star_realized"].eq(theory).all()
+    assert weak["alpha_star_nominal"].eq(asd.NOMINAL_ALPHA_STAR).all()
+    assert strong[["alpha_star_realized", "alpha_star_nominal"]].isna().all().all()

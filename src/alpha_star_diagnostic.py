@@ -41,6 +41,10 @@ OUTPUT_PATH = OUTPUT_DIR / "alpha_star_diagnostic.csv"
 
 # The paper's nominal value when every constant but theta2 is one: -theta2 = -13/12.
 NOMINAL_ALPHA_STAR = -13 / 12
+# Theorem 2 is a statement about weak signals. Panels with R^2 below this (A and B) are
+# weak-signal cases; panel C (R^2 = 50%) is the strong-signal control, where alpha* does
+# not apply, so its alpha* columns are left empty.
+WEAK_SIGNAL_R2_BELOW = 0.5
 
 
 def design_constants(design):
@@ -124,11 +128,16 @@ def run_diagnostic(
 
 
 def summarize(draws, constants):
-    """One row per panel: quartiles and mean of Delta, and alpha* (realized and nominal)."""
+    """One row per panel: quartiles and mean of Delta, and alpha* (realized and nominal).
+
+    ``weak_signal`` is True where Theorem 2 applies; the alpha* columns are NaN (empty in
+    the CSV) in the other panels, so a gap there is never read as a miss.
+    """
     theory = float(alpha_star(optimal_lambda(constants), constants))
     rows = []
     for (r2, q), group in draws.groupby(["r2", "q"], sort=False):
         q1, q2, q3 = np.quantile(group["delta"], [0.25, 0.50, 0.75])
+        weak_signal = bool(r2 < WEAK_SIGNAL_R2_BELOW)
         rows.append(
             {
                 "r2": r2,
@@ -138,8 +147,9 @@ def summarize(draws, constants):
                 "median": q2,
                 "q3": q3,
                 "mean": group["delta"].mean(),
-                "alpha_star_realized": theory,
-                "alpha_star_nominal": NOMINAL_ALPHA_STAR,
+                "weak_signal": weak_signal,
+                "alpha_star_realized": theory if weak_signal else np.nan,
+                "alpha_star_nominal": NOMINAL_ALPHA_STAR if weak_signal else np.nan,
             }
         )
     return pd.DataFrame(rows)
