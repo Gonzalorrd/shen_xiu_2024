@@ -1,11 +1,12 @@
 """Monte Carlo of Figure 5 / Table 1 with the real glmnet (R), the package the paper used.
 
-Why this exists. ``run_monte_carlo.py`` fits Ridge and Lasso with our Python
-``penalized.py``. Its Ridge #Zero counts are well above the paper's. We have not
-established why. On a sample of draws, the lambda grids and the folds are identical, and
-the cross-validation curves of glmnet differ from exact Ridge solutions, which is
-consistent with glmnet's solutions not being exact at large lambda. Replicating the
-paper's count therefore uses glmnet itself, the package the paper used.
+Why this exists. The paper used glmnet, so Table 1 is replicated with glmnet itself, and
+this run decides the verdict. ``run_monte_carlo.py`` repeats the experiment with our Python
+``penalized.py``, on the same data and folds, as a cross-check. The two runs agree draw by
+draw because ``penalized.fit_cv`` follows the fold procedure of ``cv.glmnet``: every fold
+has its own lambda path, with the null model at Ridge's first lambda, read at the
+full-sample lambdas by interpolation. An earlier version fitted each fold exactly at the
+full-sample grid and picked the first lambda much more often than glmnet.
 
 Division of labour: Python draws everything random (data from ``simulate_dgp`` and the
 same fold partition as ``run_monte_carlo.py``, from the same seeds) and computes Delta;
