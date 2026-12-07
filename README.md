@@ -23,7 +23,7 @@ Replication and extension of Shen and Xiu (2024), Can Machines Learn Weak Signal
   - To forecast period t, we train on (y_s, x_{s-1}) for s < t, so no training target overlaps the forecast.
   - Forecast counts: 732, 244, 122 and 61.
 - **Models:**
-  - Ridge and Lasso: glmnet-style, with λ chosen by the paper's random 10-fold CV, and the same folds for both models at each origin.
+  - Ridge and Lasso: glmnet-style (`penalized.fit_cv`, which follows `cv.glmnet`), with λ chosen by the paper's random 10-fold CV, and the same folds for both models at each origin.
   - OLS, for reference.
   - The prevailing mean, as the benchmark.
 - **Seeds:** the CV folds are random, so every frequency is run under 20 seeds derived from one committed constant. Headline numbers are medians across seeds, the same rule as our Finance 1 replication. Seed ranges are reported.
@@ -48,14 +48,17 @@ Replication and extension of Shen and Xiu (2024), Can Machines Learn Weak Signal
   - **Not supported** otherwise.
   - Bootstrap bands on the gap show whether the differences exceed noise.
 - **Caveat we state up front.** Signal per period grows roughly with h, but the number of observations shrinks roughly as n/h, so H2 is not guaranteed. If Ridge's advantage does not depend on frequency, that is a finding, not a failure.
+- **One change after results existed.** The first full run used an interim implementation of the cross-validation and the tests, written while the team's shared `penalized.py` and `inference.py` were not ready. As planned from the start, we switched to the shared code afterwards (#42); it also builds each fold's λ path as `cv.glmnet` does. The estimates moved slightly (the annual Ridge − Lasso gap went from 15.35 to 17.63 pp) and neither verdict changed.
 
 **Tests** (`src/test_extension.py`):
 - the predictors, rung dates and first-window sizes (204, 68, 34, 17);
 - training windows end before each forecast;
 - the monthly target equals the monthly log excess return;
-- the same seed gives identical output;
-- Ridge and Lasso match scikit-learn at fixed λ, and Lasso's λ_max zeroes every coefficient;
-- Diebold–Mariano, Clark–West and Newey–West match hand-computed values.
+- the same seed gives identical output, and the output does not depend on the number of workers;
+- Ridge and Lasso receive the same folds at each origin, and their fits equal `penalized.fit_cv` on those folds;
+- the Diebold–Mariano and Clark–West tests point the right way, and the bootstrap bands contain the estimate and are reproducible.
+
+`penalized.py` and `inference.py` have their own tests (`src/test_penalized.py`, `src/test_inference.py`).
 
 **Outputs:**
 - Table C3: R²oos by frequency and model, with the DM and Clark–West tests.

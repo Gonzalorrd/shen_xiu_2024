@@ -20,7 +20,7 @@ any result existed; ``h1_verdict`` and ``h2_verdict`` implement them.
 Ridge's penalty is reported as lambda / sd(y), where sd(y) is the 1/n standard
 deviation of the training target at that forecast origin. glmnet's lambda scales
 with sd(y), which differs across frequencies; lambda / sd(y) is the penalty the
-fit actually applies (``interim_contracts``), so it can be compared across rungs.
+fit actually applies (``penalized.py``), so it can be compared across rungs.
 
 Run ``python src/extension_exhibits.py`` (Panel G) or ``... R``.
 """
@@ -130,7 +130,8 @@ def training_target_sd(panel, freq):
     """1/n standard deviation of the training target at each forecast origin.
 
     The training window for origin t holds y_s for first_train <= s < t
-    (``interim_contracts.run_expanding_window``).
+    (``run_extension.run_expanding_window``, which moves to ``expanding_window.run``
+    when the extension switches to the shared engine).
     """
     first_train, _, _ = rx.rung_dates(freq)
     _, y = rx.design_matrices(panel)
