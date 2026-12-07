@@ -26,8 +26,10 @@ Design (README, Extension; issues brief, Section 5)
   long HAC lag; the paper's random 10-fold CV applies as published.
 - Every model is refit and retuned at every forecast origin; forecasts run from
   the first period ending in 1965 through END_DATE.
-- Models: Ridge and Lasso (glmnet-style, lambda.min by 10-fold CV, with the same
-  folds for both at each origin), OLS, and the prevailing-mean benchmark.
+- Models: Ridge and Lasso tuned by ``penalized.fit_cv`` (cv.glmnet's procedure,
+  lambda.min by 10-fold CV from ``penalized.make_folds``, with the same folds for
+  both at each origin), OLS, and the prevailing-mean benchmark. The tests and
+  bootstrap bands come from ``inference.py``.
 - Seeds: the CV folds are random, so each rung is run under ``N_SEEDS`` seeds
   derived from ``EXTENSION_SEED``. Headline numbers are medians across seeds,
   the reporting rule of the Finance 1 replication (Appendix B.6).
@@ -47,13 +49,15 @@ Run ``python src/run_extension.py`` (Panel G) or ``python src/run_extension.py R
 """
 
 import sys
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 from joblib import Parallel, delayed
 
-import interim_contracts as ic
+import inference
+import penalized
 from build_predictors import FREQUENCIES, MONTHLY_PREDICTORS, PANELS, TARGET, load_panel
 from settings import config
 
@@ -90,32 +94,101 @@ def design_matrices(panel):
     return panel[EXTENSION_PREDICTORS].shift(1), panel[TARGET]
 
 
-def origin_rng(seed_number, freq, origin_number):
-    """Generator for one (seed, rung, origin): fixed by EXTENSION_SEED, independent of workers."""
-    return np.random.default_rng(
-        [EXTENSION_SEED, seed_number, FREQUENCIES[freq], origin_number]
-    )
+def origin_seed(seed_number, freq, origin_number):
+    """Seed of the CV folds for one (seed, rung, origin): fixed by EXTENSION_SEED, so the
+    folds do not depend on how many workers run or in what order."""
+    return np.random.SeedSequence([EXTENSION_SEED, seed_number, FREQUENCIES[freq], origin_number])
+
+
+@dataclass(frozen=True)
+class LinearForecast:
+    """A fitted linear forecast on the original scale of X, with what the diagnostics need."""
+
+    coef: np.ndarray
+    intercept: float
+    lambda_hat: float = np.nan  # NaN for OLS
+    lambdas: np.ndarray = field(default_factory=lambda: np.array([]))  # CV path; empty for OLS
+    n_nonzero: int = 0
+
+    def predict(self, X):
+        return self.intercept + np.asarray(X, dtype=float) @ self.coef
+
+
+def fit_penalized(X, y, method, folds):
+    """Ridge or Lasso tuned by ``penalized.fit_cv`` (cv.glmnet's procedure) on given folds."""
+    fit = penalized.fit_cv(X, y, method, folds=folds)
+    return LinearForecast(fit.coef, fit.intercept, fit.lambda_hat, fit.lambdas, fit.n_nonzero)
+
+
+def fit_ols(X, y):
+    """OLS with an intercept; the minimum-norm solution if X'X is singular (never here: p < n)."""
+    X = np.asarray(X, dtype=float)
+    y = np.asarray(y, dtype=float)
+    x_mean, y_mean = X.mean(axis=0), y.mean()
+    coef = np.linalg.lstsq(X - x_mean, y - y_mean, rcond=None)[0]
+    return LinearForecast(coef, float(y_mean - x_mean @ coef), n_nonzero=X.shape[1])
 
 
 def make_fit_models(seed_number, freq):
     """Model-fitting callback for ``run_expanding_window``: Ridge and Lasso share the folds."""
 
     def fit_models(X_train, y_train, origin_number):
-        folds = ic.random_folds(len(y_train), rng=origin_rng(seed_number, freq, origin_number))
+        folds = penalized.make_folds(
+            len(y_train), "random", seed=origin_seed(seed_number, freq, origin_number)
+        )
         return {
-            "ridge": ic.fit_cv(X_train, y_train, "ridge", folds=folds),
-            "lasso": ic.fit_cv(X_train, y_train, "lasso", folds=folds),
-            "ols": ic.fit_ols(X_train, y_train),
+            "ridge": fit_penalized(X_train, y_train, "ridge", folds),
+            "lasso": fit_penalized(X_train, y_train, "lasso", folds),
+            "ols": fit_ols(X_train, y_train),
         }
 
     return fit_models
+
+
+def run_expanding_window(X_lagged, y, first_train, first_forecast, last_forecast, fit_models):
+    """One-step-ahead expanding-window forecasts, one row per forecast period.
+
+    To forecast period t, every model is trained on the pairs (y_s, x_{s-1}) with
+    ``first_train <= s < t`` and then applied to x_{t-1}. Each y_s in the window is
+    realized by the end of period t-1, so no training target overlaps the forecast.
+    (Alexander's ``expanding_window.run`` implements the same loop for Finance 1; the
+    extension can switch to it once it is on main.)
+
+    ``fit_models(X_train, y_train, origin_number)`` returns ``{name: LinearForecast}``;
+    ``origin_number`` (0, 1, ...) lets the caller seed each origin's folds.
+
+    Returns a frame indexed by forecast date: ``y``, ``benchmark`` (prevailing mean),
+    ``n_train``, and for each model ``yhat_<m>``, ``lambda_<m>``, ``nsel_<m>`` and
+    ``floor_<m>`` (CV chose the smallest lambda on the path; False for OLS).
+    """
+    data = pd.concat([X_lagged, y.rename("__y__")], axis=1).dropna()
+    data = data.loc[pd.Timestamp(first_train) :]
+    targets = data.loc[pd.Timestamp(first_forecast) : pd.Timestamp(last_forecast)].index
+    predictors = list(X_lagged.columns)
+
+    rows = []
+    for i, t in enumerate(targets):
+        train = data.loc[data.index < t]
+        X_tr, y_tr = train[predictors].to_numpy(), train["__y__"].to_numpy()
+        x_t = data.loc[[t], predictors].to_numpy()
+        row = {"date": t, "y": data.at[t, "__y__"], "benchmark": y_tr.mean(), "n_train": len(y_tr)}
+        for name, fit in fit_models(X_tr, y_tr, i).items():
+            row[f"yhat_{name}"] = float(fit.predict(x_t)[0])
+            row[f"lambda_{name}"] = fit.lambda_hat
+            row[f"nsel_{name}"] = fit.n_nonzero
+            # CV chose the smallest lambda on the path: the grid floor bound the fit.
+            row[f"floor_{name}"] = bool(
+                len(fit.lambdas) and np.isclose(fit.lambda_hat, fit.lambdas[-1])
+            )
+        rows.append(row)
+    return pd.DataFrame(rows).set_index("date")
 
 
 def forecast_rung(panel, freq, seed_number, last_forecast=END_DATE):
     """Expanding-window one-step-ahead forecasts for one rung and one seed."""
     X_lagged, y = design_matrices(panel)
     first_train, first_forecast, last = rung_dates(freq, last_forecast)
-    out = ic.run_expanding_window(
+    out = run_expanding_window(
         X_lagged, y, first_train, first_forecast, last, make_fit_models(seed_number, freq)
     )
     out.insert(0, "seed", seed_number)
@@ -149,26 +222,46 @@ def summarize_rung(fc, freq, n_boot=N_BOOT):
     T = len(y)
     n_train = _wide(fc, "n_train").iloc[:, 0].to_numpy()
     p = len(EXTENSION_PREDICTORS)
-    boot_idx = ic.moving_block_bootstrap_indices(
-        T, block_length(T), n_boot, rng=[EXTENSION_SEED, FREQUENCIES[freq]]
-    )
+    e_bench = y - bench
+    errors = {m: y[:, None] - _wide(fc, f"yhat_{m}").to_numpy() for m in MODELS}  # T x seeds
+    n_seeds = errors[MODELS[0]].shape[1]
 
-    def r2_by_seed(yhat, idx=slice(None)):
-        """R2oos for every seed column of yhat (T x S), optionally on resampled rows."""
-        yy, bb, hh = y[idx], bench[idx], yhat[idx]
-        return 1 - ((yy[..., None] - hh) ** 2).sum(-2) / ((yy - bb) ** 2).sum(-1)[..., None]
+    def r2_by_seed(e_model, e_benchmark=e_bench):
+        """R2oos (fraction) of every seed column of e_model against the benchmark."""
+        return 1 - (e_model**2).sum(axis=0) / (e_benchmark**2).sum()
 
-    def boot_median(stat, chunk=100):
-        """Median across seeds of stat(idx) for each bootstrap draw, in chunks to bound memory."""
-        parts = [stat(boot_idx[i : i + chunk]) for i in range(0, len(boot_idx), chunk)]
-        return np.median(np.concatenate(parts), axis=-1)
+    def band(statistic, *models):
+        """90% moving-block bootstrap band of statistic(e_bench, errors...) via ``inference``.
+
+        Every call uses the same seed, so all the models of a rung (and their gap) are
+        resampled with the same blocks.
+        """
+        series = [e_bench] + [errors[m][:, s] for m in models for s in range(n_seeds)]
+        result = inference.block_bootstrap_many(
+            series,
+            statistic,
+            block_length(T),
+            n_boot=n_boot,
+            level=0.90,
+            seed=np.random.SeedSequence([EXTENSION_SEED, FREQUENCIES[freq]]),
+        )
+        return result.lower, result.upper
+
+    def median_r2(e_benchmark, *seed_errors):
+        return float(np.median(r2_by_seed(np.column_stack(seed_errors), e_benchmark)))
+
+    def median_gap(e_benchmark, *seed_errors):
+        e = np.column_stack(seed_errors)
+        return float(
+            np.median(r2_by_seed(e[:, :n_seeds], e_benchmark) - r2_by_seed(e[:, n_seeds:], e_benchmark))
+        )
 
     rows = []
-    yhats = {m: _wide(fc, f"yhat_{m}").to_numpy() for m in MODELS}
     for m in MODELS:
-        r2 = r2_by_seed(yhats[m])
-        boot = boot_median(lambda idx, m=m: r2_by_seed(yhats[m], idx))
-        cw = np.array([ic.clark_west(y, yhats[m][:, s], bench) for s in range(r2.size)])
+        r2 = r2_by_seed(errors[m])
+        boot_lo, boot_hi = band(median_r2, m)
+        cw = [inference.clark_west(e_bench, errors[m][:, s]) for s in range(n_seeds)]
+        cw = np.array([(t.statistic, t.pvalue) for t in cw])
         rows.append(
             {
                 "freq": freq,
@@ -183,22 +276,23 @@ def summarize_rung(fc, freq, n_boot=N_BOOT):
                 "r2oos": float(np.median(r2)),
                 "r2oos_seed_min": float(r2.min()),
                 "r2oos_seed_max": float(r2.max()),
-                "r2oos_boot_lo": float(np.quantile(boot, 0.05)),
-                "r2oos_boot_hi": float(np.quantile(boot, 0.95)),
+                "r2oos_boot_lo": boot_lo,
+                "r2oos_boot_hi": boot_hi,
                 "cw_stat": float(np.median(cw[:, 0])),
                 "cw_pvalue": float(np.median(cw[:, 1])),
                 "cw_share_reject": float(np.mean(cw[:, 1] < SIGNIFICANCE)),
             }
         )
 
-    # Ridge vs. Lasso: DM on e_lasso^2 - e_ridge^2, so a positive statistic favors Ridge.
-    e_r = y[:, None] - yhats["ridge"]
-    e_l = y[:, None] - yhats["lasso"]
-    dm = np.array([ic.diebold_mariano(e_l[:, s], e_r[:, s], h=1) for s in range(e_r.shape[1])])
-    gap = r2_by_seed(yhats["ridge"]) - r2_by_seed(yhats["lasso"])
-    gap_boot = boot_median(
-        lambda idx: r2_by_seed(yhats["ridge"], idx) - r2_by_seed(yhats["lasso"], idx)
-    )
+    # Ridge vs. Lasso: DM on e_lasso^2 - e_ridge^2, so a positive statistic favors Ridge;
+    # one-sided ("greater": Ridge more accurate), h = 1 and no lags (one step ahead).
+    dm = [
+        inference.diebold_mariano(errors["lasso"][:, s], errors["ridge"][:, s], alternative="greater")
+        for s in range(n_seeds)
+    ]
+    dm = np.array([(t.statistic, t.pvalue) for t in dm])
+    gap = r2_by_seed(errors["ridge"]) - r2_by_seed(errors["lasso"])
+    gap_lo, gap_hi = band(median_gap, "ridge", "lasso")
     rows.append(
         {
             "freq": freq,
@@ -208,12 +302,12 @@ def summarize_rung(fc, freq, n_boot=N_BOOT):
             "r2oos": float(np.median(gap)),
             "r2oos_seed_min": float(gap.min()),
             "r2oos_seed_max": float(gap.max()),
-            "r2oos_boot_lo": float(np.quantile(gap_boot, 0.05)),
-            "r2oos_boot_hi": float(np.quantile(gap_boot, 0.95)),
+            "r2oos_boot_lo": gap_lo,
+            "r2oos_boot_hi": gap_hi,
             "share_seeds_ridge_better": float(np.mean(gap > 0)),
             "dm_stat": float(np.median(dm[:, 0])),
-            "dm_pvalue": float(np.median(dm[:, 2])),
-            "dm_share_reject": float(np.mean(dm[:, 2] < SIGNIFICANCE)),
+            "dm_pvalue": float(np.median(dm[:, 1])),
+            "dm_share_reject": float(np.mean(dm[:, 1] < SIGNIFICANCE)),
         }
     )
     return rows
