@@ -10,11 +10,13 @@ Models so far:
 - ``MinNormOLS``: OLS / "Ridgeless" (Table 2, column OLS/Ridgeless).
 - ``SubbaggedForest``: random forest by subbagging (Table 2, column RF).
 - ``TunedGBRT``: gradient-boosted regression trees (Table 2, column GBRT).
+- ``PenalizedNet``: one-hidden-layer neural network with an l2 or l1 penalty
+  (Table 2, columns NN(l2) and NN(l1)).
 
-Ridge and Lasso (through ``penalized.py``) and the two neural networks are
-added in later pull requests (team plan, Section 2.3).
+Ridge and Lasso (through ``penalized.py``) are added in a later pull request
+(team plan, Section 2.3).
 
-Tuning. The tree models choose their hyperparameters inside each training
+Tuning. The tree models and the networks choose their hyperparameters inside each training
 window by 10-fold cross-validation with random folds (Online Appendix B; our
 Appendix B.8), minimizing the squared forecast error. ``random_state`` sets
 the folds and the tree randomness, so ``run_finance1.py`` can repeat a model
@@ -33,6 +35,13 @@ paper gives ranges, not grid points:
 - GBRT: depth 1-5; trees 1-10; learning rate in {0.01, 0.02, 0.05, 0.1, 0.2,
   0.5, 1}. This grid is small enough to use in full: every number of trees is
   scored from one fit per (depth, learning rate) with ``staged_predict``.
+- NN(l2): architecture 16-4-1, batch 16, plain SGD; (lr, epochs) in {(0.1, 5),
+  (0.01, 50), (0.0025, 200)}; log(lambda) in [-2, 1].
+- NN(l1): same architecture; (lr, epochs) in {(0.4, 1), (0.08, 5), (0.02, 20)};
+  log(lambda) in [-2, 1].
+  As pre-registered (Appendix B.8), the lambda grid has 7 evenly spaced points
+  in natural log; the network uses ReLU, PyTorch's default initialization, no
+  dropout, no batch normalization and no early stopping (paper, Section 3.2.2).
 """
 
 import itertools
@@ -61,6 +70,20 @@ GBRT_GRID = {
     "max_depth": (1, 2, 3, 4, 5),
     "learning_rate": (0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1.0),
     "max_trees": 10,
+}
+
+## Neural networks: Table B2's architecture, batch size and (lr, epochs) pairs;
+## 7 evenly spaced log(lambda) points in [-2, 1] (Appendix B.8).
+NN_HIDDEN = 4
+NN_BATCH_SIZE = 16
+NN_LOG_LAMBDAS = tuple(float(v) for v in np.linspace(-2.0, 1.0, 7))
+NN_L2_GRID = {
+    "lr_epochs": ((0.1, 5), (0.01, 50), (0.0025, 200)),
+    "log_lambda": NN_LOG_LAMBDAS,
+}
+NN_L1_GRID = {
+    "lr_epochs": ((0.4, 1), (0.08, 5), (0.02, 20)),
+    "log_lambda": NN_LOG_LAMBDAS,
 }
 
 
@@ -260,3 +283,151 @@ class TunedGBRT:
     def predict(self, X):
         """Boosted forecast (starts from the training mean, like an intercept)."""
         return self.booster_.predict(np.asarray(X, dtype=float))
+
+
+###############################################################################
+## Neural networks with an l2 or l1 penalty
+###############################################################################
+
+
+def init_net(n_inputs, hidden, rng):
+    """PyTorch's default initialization for two linear layers.
+
+    ``torch.nn.Linear`` draws weights and biases from U(-1/sqrt(fan_in),
+    1/sqrt(fan_in)), where fan_in is the layer's number of inputs.
+    """
+    bound_in, bound_hidden = 1 / np.sqrt(n_inputs), 1 / np.sqrt(hidden)
+    return {
+        "W1": rng.uniform(-bound_in, bound_in, (n_inputs, hidden)),
+        "b1": rng.uniform(-bound_in, bound_in, hidden),
+        "w2": rng.uniform(-bound_hidden, bound_hidden, hidden),
+        "b2": rng.uniform(-bound_hidden, bound_hidden),
+    }
+
+
+def net_forward(params, X):
+    """Forecasts of a stack of networks: one row per network, one column per row of X."""
+    hidden = np.maximum(
+        np.einsum("np,kph->knh", X, params["W1"]) + params["b1"][:, None], 0
+    )
+    return np.einsum("knh,kh->kn", hidden, params["w2"]) + params["b2"][:, None]
+
+
+def train_nets(
+    X, y, lambdas, lr, epochs, penalty, rng, hidden=NN_HIDDEN, batch_size=NN_BATCH_SIZE
+):
+    """Train one network per lambda by plain mini-batch SGD; returns the stacked weights.
+
+    Each network minimizes, batch by batch, the mean squared error plus
+    ``lambda * sum(w**2)`` (l2) or ``lambda * sum(|w|)`` (l1) over the weights
+    of both layers; biases are not penalized, so the intercept stays free. The
+    paper does not write this loss. PyTorch's ``weight_decay=lambda`` would
+    amount to ``(lambda / 2) * sum(w**2)``, half our l2 penalty for the same
+    lambda (a shift of ln 2 in log(lambda)); PyTorch has no l1 weight decay, so
+    only NN(l2) is concerned. We keep the loss as first written and document
+    the choice (Appendix B.8; the report's Appendix C). All networks share the
+    same initial weights and batch order, so they differ only in lambda. Written in NumPy rather than PyTorch: for a 16-4-1 network
+    and plain SGD the arithmetic is the same, and training every lambda at once
+    is much faster than PyTorch's per-step overhead.
+    """
+    n_obs = len(y)
+    k = len(lambdas)
+    lam = np.asarray(lambdas, dtype=float)
+    start = init_net(X.shape[1], hidden, rng)
+    params = {
+        name: np.repeat(np.asarray(value)[None], k, axis=0)
+        for name, value in start.items()
+    }
+    if penalty not in ("l2", "l1"):
+        raise ValueError(f"penalty must be 'l2' or 'l1', not {penalty!r}")
+
+    def penalty_grad(w, lam_w):
+        """Gradient of lambda * sum(w**2), or a subgradient of lambda * sum(|w|)."""
+        return 2 * lam_w * w if penalty == "l2" else lam_w * np.sign(w)
+
+    with np.errstate(over="ignore", invalid="ignore"):
+        for _ in range(epochs):
+            order = rng.permutation(n_obs)
+            for first in range(0, n_obs, batch_size):
+                rows = order[first : first + batch_size]
+                xb, yb = X[rows], y[rows]
+                pre = np.einsum("bp,kph->kbh", xb, params["W1"]) + params["b1"][:, None]
+                act = np.maximum(pre, 0)
+                out = np.einsum("kbh,kh->kb", act, params["w2"]) + params["b2"][:, None]
+                g_out = 2 * (out - yb) / len(rows)  # d(mean squared error)/d(out)
+                g_pre = g_out[:, :, None] * params["w2"][:, None, :] * (pre > 0)
+                grads = {
+                    "W1": np.einsum("bp,kbh->kph", xb, g_pre)
+                    + penalty_grad(params["W1"], lam[:, None, None]),
+                    "b1": g_pre.sum(axis=1),
+                    "w2": np.einsum("kb,kbh->kh", g_out, act)
+                    + penalty_grad(params["w2"], lam[:, None]),
+                    "b2": g_out.sum(axis=1),
+                }
+                params = {
+                    name: value - lr * grads[name] for name, value in params.items()
+                }
+    return params
+
+
+class PenalizedNet:
+    """One-hidden-layer ReLU network with an l2 or l1 weight penalty (Table B2).
+
+    In each window, 10-fold CV chooses the (lr, epochs) pair and lambda; the
+    chosen network is then retrained on the whole window. A network whose
+    training diverges gets an infinite CV error, so it is never chosen. The
+    retraining uses a different batch order, so it is checked too: if it
+    diverges, ``fit`` raises rather than leave ``predict`` returning NaN, which
+    ``expanding_window.r2oos`` would skip without a word. Under
+    the paper's theory, NN(l2) behaves like Ridge (dense shrinkage) and NN(l1)
+    like Lasso (sparse selection), so NN(l2) should win under weak signals.
+    """
+
+    def __init__(self, penalty="l2", random_state=0, grid=None, n_folds=CV_FOLDS):
+        self.penalty = penalty
+        self.random_state = random_state
+        self.grid = grid
+        self.n_folds = n_folds
+
+    def _grid(self):
+        if self.grid is not None:
+            return self.grid
+        return NN_L2_GRID if self.penalty == "l2" else NN_L1_GRID
+
+    def fit(self, X, y):
+        """Pick (lr, epochs, lambda) with the lowest CV error, then retrain on the window."""
+        X, y = np.asarray(X, dtype=float), np.asarray(y, dtype=float)
+        grid = self._grid()
+        pairs = grid["lr_epochs"]
+        lambdas = np.exp(np.asarray(grid["log_lambda"], dtype=float))
+        rng = np.random.default_rng(self.random_state)
+        splits = cv_splits(len(y), self.random_state, self.n_folds)
+        sse = np.zeros((len(pairs), len(lambdas)))
+        for i, (lr, epochs) in enumerate(pairs):
+            for train, valid in splits:
+                params = train_nets(
+                    X[train], y[train], lambdas, lr, epochs, self.penalty, rng
+                )
+                with np.errstate(over="ignore", invalid="ignore"):
+                    errors = (net_forward(params, X[valid]) - y[valid]) ** 2
+                sse[i] += errors.sum(axis=1)
+        sse[~np.isfinite(sse)] = np.inf
+        i, j = np.unravel_index(int(np.argmin(sse)), sse.shape)
+        lr, epochs = pairs[i]
+        self.best_params_ = {
+            "lr": lr,
+            "epochs": epochs,
+            "log_lambda": float(np.log(lambdas[j])),
+        }
+        self.lambda_ = float(lambdas[j])
+        self.params_ = train_nets(X, y, [self.lambda_], lr, epochs, self.penalty, rng)
+        if not all(np.isfinite(value).all() for value in self.params_.values()):
+            raise FloatingPointError(
+                f"NN({self.penalty}) diverged when retrained on the whole window "
+                f"(lr={lr}, epochs={epochs}, log(lambda)={np.log(self.lambda_):.2f})."
+            )
+        return self
+
+    def predict(self, X):
+        """Forecast of the retrained network."""
+        return net_forward(self.params_, np.asarray(X, dtype=float))[0]
