@@ -13,8 +13,9 @@ Files (in DATA_DIR, built by ``doit``, never committed)
   monthly inputs by ``aggregate.py``, so every rung of the frequency ladder uses
   the same rules.
 - ``finance1_panel_{P}.parquet``: annual, all 16 Finance 1 predictors (the 14
-  plus eqis and ik) and the target columns. For Panel G it is built from Goyal's
-  own Annual sheet, the authors' input for Table 2.
+  plus eqis and ik), the target columns and the Finance 1 targets
+  ``eq_prem_glp`` and ``eq_prem_glp_rfcomp``. For Panel G it is built from Goyal's own Annual sheet, the
+  authors' input for Table 2.
 
 Panel G is built from Goyal's posted workbook. Panel R has the same file
 layout and goes through the same aggregation and predictor code, starting
@@ -82,11 +83,31 @@ Target columns
 - ``eq_prem_rfcomp``, ``eq_prem_log_rfcomp``: the same two with rf_comp.
 
 ``TARGET`` is ``eq_prem_log_rfcomp``: the log S&P 500 return minus the log
-compounded 1-month T-bill return (Appendix B.2, C.2). Appendix B.8 pre-registered
-the simple premium but left the OLS anchor (B.6(1)) to decide; on Panel G the
-simple premium gives R2oos -94.86 and the log premium -82.67, against the paper's
--81.08 +/- 2 (test_build_predictors.py). Because it is a log return on compounded
-rf, the k-month target is the sum of the k monthly targets.
+compounded 1-month T-bill return (Appendix C.2). Because it is a log return on
+compounded rf, the k-month target is the sum of the k monthly targets, which the
+extension needs. It is the target of every frequency panel.
+
+``FINANCE1_TARGET`` is ``eq_prem_glp``, the Table 2 target, carried only by the
+two Finance 1 panels. The paper's footnote 16 says the data were "processed
+using Giannone et al.'s methodology" (Appendix B.2), and Giannone, Lenza and
+Primiceri's replication code (data/Finance1, data_construction_1947_2015.m)
+defines the annual premium as
+
+    log(Index_t + D12_t) - log(Index_{t-1}) - log(1 + Rfree_t),
+
+with Goyal's annual Index, D12 and Rfree (``glp_premium``). Applied to their
+own copy of Goyal's file, this reproduces their Y to 8e-16. It settles the
+simple-vs-log question that Appendix B.8 had left to the OLS anchor. It adds
+12-month dividends, so it is not additive across months and is not defined in
+the frequency panels. Goyal has since changed his annual Rfree: in GLP's 2015
+file Rfree_t is the December T-bill yield tbl_t, while the current file follows
+the rule in aggregate.py. We apply GLP's formula to the current file, as
+footnote 16 describes. The OLS anchor (B.6(1)) on Panel G gives -81.63 with
+this target, against the paper's -81.08 +/- 2 (test_build_predictors.py).
+
+``eq_prem_glp_rfcomp`` (``FINANCE1_TARGET_RFCOMP``) is the same formula with
+rf_comp in place of Rfree. The issues brief runs Finance 1 under both annual
+risk-free conventions, and this column is the robustness row's target.
 """
 
 import sys
@@ -117,11 +138,14 @@ MONTHLY_PREDICTORS = [
 ]  # fmt: skip
 FINANCE1_PREDICTORS = MONTHLY_PREDICTORS + ["eqis", "ik"]
 GOYAL_SOURCED = ["b/m", "eqis", "dfr"]
-TARGET = "eq_prem_log_rfcomp"  # chosen by the OLS anchor; see docstring
+TARGET = "eq_prem_log_rfcomp"  # frequency panels (extension); see docstring
 TARGET_COLUMNS = [
     "ret", "retx", "rf", "rf_comp",
     "eq_prem", "eq_prem_log", "eq_prem_rfcomp", "eq_prem_log_rfcomp",
 ]  # fmt: skip
+FINANCE1_TARGET = "eq_prem_glp"  # Table 2: GLP's definition (fn. 16); see docstring
+FINANCE1_TARGET_RFCOMP = "eq_prem_glp_rfcomp"  # same, with rf_comp (robustness row)
+FINANCE1_TARGET_COLUMNS = TARGET_COLUMNS + [FINANCE1_TARGET, FINANCE1_TARGET_RFCOMP]
 POINT_IN_TIME_COLUMNS = ["infl_pit"]
 CPI_RELEASE_LAG_MONTHS = 1
 
@@ -199,6 +223,23 @@ def compute_targets(returns, rf, rf_comp):
     )
 
 
+def glp_premium(inputs, rf):
+    """Annual equity premium as Giannone, Lenza and Primiceri (2021) build it.
+
+    log(Index_t + D12_t) - log(Index_{t-1}) - log(1 + rf_t), from
+    data_construction_1947_2015.m in their replication files (Shen-Xiu fn. 16).
+    ``rf`` is the annual risk-free return: Goyal's Rfree for ``eq_prem_glp`` (GLP's
+    choice), or rf_comp for ``eq_prem_glp_rfcomp``. ``inputs`` are annual, on a
+    gap-free year-end index; the first year has no previous Index and is NaN, so
+    compute this before cutting to START_DATE.
+    """
+    years = inputs.index.year
+    if len(inputs) > 1 and set(np.diff(years)) != {1}:
+        raise ValueError("glp_premium needs consecutive years: it uses Index_{t-1}.")
+    price = inputs["Index"]
+    return np.log(price + inputs["D12"]) - np.log(price.shift(1)) - np.log1p(rf)
+
+
 def aggregate_with_point_in_time_inflation(monthly_inputs, k):
     """Aggregate monthly inputs to k months, adding release-lagged inflation ``infl_pit``.
 
@@ -252,8 +293,9 @@ def build_finance1_panel_from_goyal(
     """Annual Finance 1 panel (16 predictors) from Goyal's own Annual sheet.
 
     rf is Goyal's annual Rfree; rf_comp compounds his monthly Rfree, the
-    alternative convention the replication also runs. infl_pit comes from the
-    monthly sheet (December-to-November inflation).
+    alternative convention the replication also runs. eq_prem_glp is built from
+    the whole Annual sheet before the cut, so the first year has its Index_{t-1}.
+    infl_pit comes from the monthly sheet (December-to-November inflation).
     """
     from_monthly = aggregate_with_point_in_time_inflation(monthly_sheet, 12)
     from_monthly = from_monthly.reindex(annual_sheet.index)
@@ -263,11 +305,13 @@ def build_finance1_panel_from_goyal(
         rf=annual_sheet["Rfree"],
         rf_comp=from_monthly["Rfree_comp"],
     )
+    targets[FINANCE1_TARGET] = glp_premium(annual_sheet, annual_sheet["Rfree"])
+    targets[FINANCE1_TARGET_RFCOMP] = glp_premium(annual_sheet, from_monthly["Rfree_comp"])
     panel = pd.concat(
         [predictors, targets, from_monthly[POINT_IN_TIME_COLUMNS]], axis=1
     ).loc[start:end]
     panel.index.name = "date"
-    columns = FINANCE1_PREDICTORS + TARGET_COLUMNS + POINT_IN_TIME_COLUMNS
+    columns = FINANCE1_PREDICTORS + FINANCE1_TARGET_COLUMNS + POINT_IN_TIME_COLUMNS
     check_panel_contract(panel, 12, columns, start, end)
     return panel
 
@@ -308,17 +352,22 @@ def build_finance1_panel_rebuilt(
     """Annual Finance 1 panel R: aggregated rebuilt inputs + rebuilt ik + Goyal's b/m, eqis, dfr.
 
     rf follows Goyal's convention from our tbl; rf_comp compounds CRSP's T-bill returns.
+    eq_prem_glp uses CRSP's year-end S&P 500 level, Shiller's D12 and that rf;
+    eq_prem_glp_rfcomp uses rf_comp.
     """
     inputs = aggregate_with_point_in_time_inflation(monthly_inputs, 12)
     predictors = compute_predictors(inputs)[MONTHLY_PREDICTORS]
     predictors["eqis"] = np.nan  # from Goyal below
     predictors["ik"] = ik.reindex(inputs.index)
     targets = compute_targets(inputs, inputs["Rfree"], inputs["Rfree_comp"])
+    # Both GLP targets are built before the cut; see the module docstring.
+    targets[FINANCE1_TARGET] = glp_premium(inputs, inputs["Rfree"])
+    targets[FINANCE1_TARGET_RFCOMP] = glp_premium(inputs, inputs["Rfree_comp"])
     panel = pd.concat([predictors, targets, inputs[POINT_IN_TIME_COLUMNS]], axis=1)
     panel = panel.loc[start:end]
     panel.index.name = "date"
     panel = replace_with_goyal_sourced(panel, finance1_g, GOYAL_SOURCED)
-    columns = FINANCE1_PREDICTORS + TARGET_COLUMNS + POINT_IN_TIME_COLUMNS
+    columns = FINANCE1_PREDICTORS + FINANCE1_TARGET_COLUMNS + POINT_IN_TIME_COLUMNS
     check_panel_contract(panel, 12, columns, start, end)
     return panel[columns]
 

@@ -109,6 +109,7 @@ MONTHLY_PREDICTORS = [
 FINANCE1_PREDICTORS = MONTHLY_PREDICTORS + ["eqis", "ik"]
 TARGET_COLUMNS = ["ret", "retx", "rf", "rf_comp", "eq_prem", "eq_prem_log",
                   "eq_prem_rfcomp", "eq_prem_log_rfcomp"]  # fmt: skip
+FINANCE1_TARGET_COLUMNS = TARGET_COLUMNS + ["eq_prem_glp", "eq_prem_glp_rfcomp"]  # GLP targets
 YIELD_COLUMNS = ["tbl", "lty"]
 RETURN_COLUMNS = ["ret", "retx", "rf", "ltr", "infl", "eq_prem"]
 # Goyal input codes that aggregate.py aggregates (one rule per code).
@@ -321,11 +322,11 @@ def test_panel_covers_sample_with_no_gaps(file_name):
 
 @pytest.mark.parametrize("panel", ["G", "R"])
 def test_finance1_panel_covers_sample_with_no_gaps(panel):
-    """The annual Finance 1 panel has all 16 predictors for every year."""
+    """The annual Finance 1 panel has all 16 predictors and every target for every year."""
     df = _read_parquet_or_skip(f"finance1_panel_{panel}.parquet")
     expected_dates = _expected_period_ends(12)
     assert df.index.equals(pd.DatetimeIndex(expected_dates, name="date"))
-    assert df[FINANCE1_PREDICTORS + TARGET_COLUMNS].isna().sum().sum() == 0
+    assert df[FINANCE1_PREDICTORS + FINANCE1_TARGET_COLUMNS].isna().sum().sum() == 0
 
 
 @pytest.mark.parametrize("file_name", _panel_files())
