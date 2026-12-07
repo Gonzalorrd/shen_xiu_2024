@@ -228,6 +228,32 @@ def task_build_panel_R():
     }
 
 
+def task_validate_data():
+    """Table C1 and Figure C1: Panel R reconciled with Goyal (Appendix C.3).
+
+    The thresholds come from src/test_data_validation.py, so it is a dependency.
+    """
+    return {
+        "actions": ["python ./src/validate_data.py"],
+        "file_dep": [
+            "./src/validate_data.py",
+            "./src/test_data_validation.py",
+            "./src/build_predictors.py",
+            *[DATA_DIR / f"panel_{p}_monthly.parquet" for p in ["G", "R"]],
+            *[DATA_DIR / f"finance1_panel_{p}.parquet" for p in ["G", "R"]],
+        ],
+        "targets": [
+            DATA_DIR / "table_C1.parquet",
+            DATA_DIR / "figure_C1_data.parquet",
+            OUTPUT_DIR / "table_C1.tex",
+            OUTPUT_DIR / "figure_C1.png",
+            OUTPUT_DIR / "figure_C1.html",
+            OUTPUT_DIR / "figure_C1_caption.tex",
+        ],
+        "clean": True,
+    }
+
+
 ## Notebooks run by doit and published on the ChartBook site. Add an entry per
 ## notebook: {"path": ..., "file_dep": [data it reads], "targets": [...]}.
 notebook_tasks = {}
