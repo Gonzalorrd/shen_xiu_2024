@@ -23,6 +23,13 @@ Command names (letters only), built from these parts:
                                         percentage in which both runs agree on whether
                                         cross-validation picks the first lambda (only
                                         when both runs exist)
+    mcAlphaStarRealized, mcAlphaStarNominal
+                                        Theorem 2's limit alpha* at the optimal fixed
+                                        Ridge tuning: with the constants of our design,
+                                        and the paper's nominal -theta2
+    mcAlphaStarMean<A|B|C>              mean of Delta of that Ridge in each panel
+    mcAlphaStarGapA                     panel A's mean minus alpha* (realized)
+                                        (from alpha_star_diagnostic.csv, if it exists)
     mcQ<Panel>, mcRSq<Panel>            q and R^2 (as "5\\%") of each panel
     mcReplications, mcFolds, mcSeed, mcNObs, mcNFeatures, mcQuartileTol, ...
                                         constants of the design and the tolerances
@@ -31,10 +38,13 @@ The report prints them with \\stat{name}, so its text stays true if results chan
 From the project root:  python src/make_monte_carlo_numbers.py
 """
 
+import pandas as pd
+
 import monte_carlo_exhibits as exhibits
 import run_monte_carlo as rmc
 import simulate_dgp
 import test_monte_carlo_tolerances as tolerances
+from alpha_star_diagnostic import OUTPUT_PATH as ALPHA_STAR_PATH
 from settings import MC_SEED, config
 from test_monte_carlo_tolerances import DELTAS_PATHS
 from write_latex_numbers import format_number, format_percent, latex_text, write_numbers
@@ -95,6 +105,29 @@ def agreement_numbers(glmnet_draws, python_draws):
     }
 
 
+def alpha_star_numbers(summary):
+    """Numbers of the theory check, from the summary that alpha_star_diagnostic writes.
+
+    ``summary`` has one row per panel in the order A, B, C; alpha* is only filled in the
+    weak-signal panels (``weak_signal``), so the gap is that of panel A.
+    """
+    if len(summary) != len(PANEL_LETTERS):
+        raise ValueError(f"expected one row per panel, got {len(summary)} rows")
+    weak = summary[summary["weak_signal"].astype(bool)]
+    realized = weak["alpha_star_realized"].unique()
+    nominal = weak["alpha_star_nominal"].unique()
+    if len(realized) != 1 or len(nominal) != 1:
+        raise ValueError("alpha* must be one value shared by the weak-signal panels")
+    numbers = {
+        "mcAlphaStarRealized": format_number(realized[0], 3),
+        "mcAlphaStarNominal": format_number(nominal[0], 3),
+        "mcAlphaStarGapA": format_number(summary["mean"].iloc[0] - realized[0], 2),
+    }
+    for letter, mean in zip(PANEL_LETTERS.values(), summary["mean"]):
+        numbers[f"mcAlphaStarMean{letter}"] = format_number(mean, 3)
+    return numbers
+
+
 def design_constants():
     """Constants of the design and the tolerances fixed before the run."""
     panels = {}
@@ -129,6 +162,10 @@ def main():
         numbers.update(numbers_for_run(RUN_NAMES[run], table))
     if len(draws) == len(DELTAS_PATHS):
         numbers.update(agreement_numbers(draws["glmnet"], draws["python"]))
+    if ALPHA_STAR_PATH.exists():
+        numbers.update(alpha_star_numbers(pd.read_csv(ALPHA_STAR_PATH)))
+    else:
+        print(f"skipping the alpha* check: {ALPHA_STAR_PATH} not found")
     write_numbers(OUTPUT_FILE, numbers)
     print(f"wrote {len(numbers)} commands to {OUTPUT_FILE}")
 

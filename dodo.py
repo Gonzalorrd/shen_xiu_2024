@@ -587,6 +587,8 @@ def task_monte_carlo_numbers():
             "./src/write_latex_numbers.py",
             "./src/test_monte_carlo_tolerances.py",
             "./src/make_monte_carlo_numbers.py",
+            "./src/alpha_star_diagnostic.py",
+            OUTPUT_DIR / "alpha_star_diagnostic.csv",
             *[draws[run] for run in MC_RUNS],
         ],
         "targets": [MC_NUMBERS],
