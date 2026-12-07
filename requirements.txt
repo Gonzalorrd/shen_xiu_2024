@@ -31,7 +31,6 @@ statsmodels>=0.14.4
 xlrd>=2.0.1
 xlwings>=0.33.3
 zstandard>=0.23.0
-linearmodels>=6.1
 
 # Jupyter dependencies
 jupyter
@@ -47,8 +46,3 @@ chartbook>=0.4.0
 # WRDS data access
 wrds>=3.2.0
 jaydebeapi
-
-
-# Bloomberg data access
-xbbg>=0.7.7
-
