@@ -3,7 +3,8 @@
 The tests check what the paper specifies (Table B2 grids, subbagging without
 replacement, plain SGD on a penalized loss), that tuning is correct and reproducible, and that each model can
 learn a strong signal through the expanding-window engine. Small grids keep the
-suite fast in CI; the production grids are checked separately.
+suite fast in CI; the production grids are checked separately. The last test
+covers the Ridge and Lasso adapter, whose estimator is tested in test_penalized.py.
 """
 
 import numpy as np
@@ -278,3 +279,16 @@ def test_models_learn_a_strong_signal_out_of_sample(model):
         predictors=["x1", "x2"], first_train="1948", end="2021",
     )  # fmt: skip
     assert ew.r2oos(out) > STRONG_SIGNAL_MIN_R2OOS
+
+
+@pytest.mark.parametrize("method", ["ridge", "lasso"])
+def test_glmnet_cv_forecasts_with_penalized_fit_cv(method):
+    """Ridge and Lasso forecast with penalized.fit_cv's coefficients and keep its lambda."""
+    import penalized
+
+    X, y = _regression_data()
+    model = models.GlmnetCV(method, random_state=3).fit(X, y)
+    fit = penalized.fit_cv(X, y, method, folds="random", n_folds=10, seed=3)
+    np.testing.assert_allclose(model.predict(X), fit.intercept + X @ fit.coef)
+    assert model.lambda_ == fit.lambda_hat
+    assert model.n_selected_ == fit.n_nonzero

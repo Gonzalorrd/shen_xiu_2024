@@ -448,3 +448,39 @@ class PenalizedNet:
     def predict(self, X):
         """Forecast of the retrained network."""
         return net_forward(self.params_, np.asarray(X, dtype=float))[0]
+
+
+###############################################################################
+## Ridge and Lasso (glmnet conventions, through penalized.py)
+###############################################################################
+
+
+class GlmnetCV:
+    """Ridge or Lasso with lambda chosen by 10-fold random CV (glmnet's lambda.min).
+
+    A thin adapter: ``penalized.fit_cv`` does the work (glmnet standardization,
+    glmnet's lambda path, unpenalized intercept); this class gives it the
+    ``fit``/``predict`` interface of the engine and records the chosen lambda
+    and the number of non-zero coefficients for the forecast table.
+    """
+
+    def __init__(self, method="ridge", random_state=0, n_folds=CV_FOLDS):
+        self.method = method
+        self.random_state = random_state
+        self.n_folds = n_folds
+
+    def fit(self, X, y):
+        """Choose lambda by CV on the window, then refit on the whole window."""
+        import penalized
+
+        n_folds = min(self.n_folds, len(y))
+        fit = penalized.fit_cv(
+            X, y, self.method, folds="random", n_folds=n_folds, seed=self.random_state
+        )
+        self.coef_, self.intercept_ = fit.coef, fit.intercept
+        self.lambda_, self.n_selected_ = fit.lambda_hat, fit.n_nonzero
+        return self
+
+    def predict(self, X):
+        """Linear forecast on the original scale of X."""
+        return self.intercept_ + np.asarray(X, dtype=float) @ self.coef_

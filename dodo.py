@@ -246,6 +246,7 @@ def task_run_finance1():
             "./src/run_finance1.py",
             "./src/expanding_window.py",
             "./src/models.py",
+            "./src/penalized.py",
             "./src/build_predictors.py",
             DATA_DIR / "finance1_panel_G.parquet",
             DATA_DIR / "finance1_panel_R.parquet",

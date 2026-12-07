@@ -73,11 +73,13 @@ ROBUSTNESS_FILE = "finance1_r2oos_robustness.csv"
 CHECKPOINT_DIR = "finance1_runs"
 
 
-## Ridge and Lasso join when penalized.py is merged (team plan, Section 3).
 def make_model(name, seed):
     """A fresh, unfitted model; ``seed`` sets all of its randomness."""
     factories = {
         "OLS": lambda: models.MinNormOLS(),
+        # Ridge and Lasso: Emilio's penalized.py (team plan, Section 3).
+        "Ridge": lambda: models.GlmnetCV("ridge", seed),
+        "Lasso": lambda: models.GlmnetCV("lasso", seed),
         # n_jobs=1: the runner already spreads seeds over the cores.
         "RF": lambda: models.SubbaggedForest(seed, n_jobs=1),
         "GBRT": lambda: models.TunedGBRT(seed),
@@ -87,7 +89,7 @@ def make_model(name, seed):
     return factories[name]()
 
 
-MODELS = ["OLS", "RF", "GBRT", "NN_l2", "NN_l1"]
+MODELS = ["Ridge", "Lasso", "OLS", "RF", "GBRT", "NN_l2", "NN_l1"]
 DETERMINISTIC_MODELS = {"OLS"}
 
 
@@ -123,7 +125,7 @@ def r2oos_table(forecasts):
 
 
 ## Slowest first, so the long jobs start early and the short ones fill the gaps.
-MODEL_COST_ORDER = ["RF", "GBRT", "NN_l2", "NN_l1", "OLS"]
+MODEL_COST_ORDER = ["RF", "GBRT", "NN_l2", "NN_l1", "Lasso", "Ridge", "OLS"]
 
 
 def checkpoint_path(checkpoint_dir, block):
