@@ -37,15 +37,15 @@ environ["PYDEVD_DISABLE_FILE_VALIDATION"] = "1"
 # fmt: off
 ## Helper functions for automatic execution of Jupyter notebooks
 def jupyter_execute_notebook(notebook_path):
-    return f"jupyter nbconvert --execute --to notebook --ClearMetadataPreprocessor.enabled=True --inplace {notebook_path}"
+    return f"jupyter nbconvert --execute --to notebook --ClearMetadataPreprocessor.enabled=True --inplace \"{notebook_path}\""
 def jupyter_to_html(notebook_path, output_dir=OUTPUT_DIR):
-    return f"jupyter nbconvert --to html --output-dir={output_dir} {notebook_path}"
+    return f'jupyter nbconvert --to html --output-dir="{output_dir}" "{notebook_path}"'
 def jupyter_to_md(notebook_path, output_dir=OUTPUT_DIR):
     """Requires jupytext"""
-    return f"jupytext --to markdown --output-dir={output_dir} {notebook_path}"
+    return f'jupytext --to markdown --output-dir="{output_dir}" "{notebook_path}"'
 def jupyter_clear_output(notebook_path):
     """Clear the output of a notebook"""
-    return f"jupyter nbconvert --ClearOutputPreprocessor.enabled=True --ClearMetadataPreprocessor.enabled=True --inplace {notebook_path}"
+    return f"jupyter nbconvert --ClearOutputPreprocessor.enabled=True --ClearMetadataPreprocessor.enabled=True --inplace \"{notebook_path}\""
 # fmt: on
 
 
@@ -55,9 +55,9 @@ def mv(from_path, to_path):
     to_path = Path(to_path)
     to_path.mkdir(parents=True, exist_ok=True)
     if OS_TYPE == "nix":
-        command = f"mv {from_path} {to_path}"
+        command = f'mv "{from_path}" "{to_path}"'
     else:
-        command = f"move {from_path} {to_path}"
+        command = f'move "{from_path}" "{to_path}"'
     return command
 
 
@@ -85,65 +85,6 @@ def task_config():
         "actions": ["python ./src/settings.py"],
         "targets": [DATA_DIR, OUTPUT_DIR],
         "file_dep": ["./src/settings.py"],
-        "clean": [],
-    }
-
-
-def task_pull():
-    """Pull data from external sources"""
-    yield {
-        "name": "fred",
-        "doc": "Pull data from FRED",
-        "actions": [
-            "python ./src/settings.py",
-            "python ./src/pull_fred.py",
-        ],
-        "targets": [DATA_DIR / "fred.parquet"],
-        "file_dep": ["./src/settings.py", "./src/pull_fred.py"],
-        "clean": [],
-    }
-    yield {
-        "name": "ofr",
-        "doc": "Pull data from OFR API",
-        "actions": [
-            "python ./src/settings.py",
-            "python ./src/pull_ofr_api_data.py",
-        ],
-        "targets": [DATA_DIR / "ofr_public_repo_data.parquet"],
-        "file_dep": ["./src/settings.py", "./src/pull_ofr_api_data.py"],
-        "clean": [],
-    }
-    yield {
-        "name": "bloomberg",
-        "doc": "Pull data from Bloomberg",
-        "actions": [
-            "python ./src/settings.py",
-            "python ./src/pull_bloomberg.py",
-        ],
-        "targets": [DATA_DIR / "bloomberg.parquet"],
-        "file_dep": ["./src/settings.py", "./src/pull_bloomberg.py"],
-        "clean": [],
-    }
-    yield {
-        "name": "crsp_stock",
-        "doc": "Pull CRSP stock data from WRDS",
-        "actions": [
-            "python ./src/settings.py",
-            "python ./src/pull_CRSP_stock.py",
-        ],
-        "targets": [DATA_DIR / "CRSP_monthly_stock.parquet"],
-        "file_dep": ["./src/settings.py", "./src/pull_CRSP_stock.py"],
-        "clean": [],
-    }
-    yield {
-        "name": "crsp_compustat",
-        "doc": "Pull CRSP Compustat data from WRDS",
-        "actions": [
-            "python ./src/settings.py",
-            "python ./src/pull_CRSP_Compustat.py",
-        ],
-        "targets": [DATA_DIR / "CRSP_Compustat.parquet"],
-        "file_dep": ["./src/settings.py", "./src/pull_CRSP_Compustat.py"],
         "clean": [],
     }
 
@@ -287,90 +228,48 @@ def task_build_panel_R():
     }
 
 
-def task_summary_stats():
-    """Generate summary statistics tables"""
-    file_dep = ["./src/example_table.py"]
-    file_output = [
-        "example_table.tex",
-        "pandas_to_latex_simple_table1.tex",
-    ]
-    targets = [OUTPUT_DIR / file for file in file_output]
+def task_validate_data():
+    """Table C1 and Figure C1: Panel R reconciled with Goyal (Appendix C.3).
 
+    The thresholds come from src/test_data_validation.py, so it is a dependency.
+    """
     return {
-        "actions": [
-            "python ./src/example_table.py",
-            "python ./src/pandas_to_latex_demo.py",
-        ],
-        "targets": targets,
-        "file_dep": file_dep,
-        "clean": True,
-    }
-
-
-def task_example_plot():
-    """Example plots"""
-    file_dep = [Path("./src") / file for file in ["example_plot.py", "pull_fred.py"]]
-    file_output = ["example_plot.png"]
-    targets = [OUTPUT_DIR / file for file in file_output]
-
-    return {
-        "actions": [
-            "python ./src/example_plot.py",
-        ],
-        "targets": targets,
-        "file_dep": file_dep,
-        "clean": True,
-    }
-
-
-def task_chart_repo_rates():
-    """Example charts for Chartbook"""
-    file_dep = [
-        "./src/pull_fred.py",
-        "./src/chart_relative_repo_rates.py",
-    ]
-    targets = [
-        DATA_DIR / "repo_public.parquet",
-        DATA_DIR / "repo_public.xlsx",
-        DATA_DIR / "repo_public_relative_fed.parquet",
-        DATA_DIR / "repo_public_relative_fed.xlsx",
-        OUTPUT_DIR / "repo_rates.html",
-        OUTPUT_DIR / "repo_rates_normalized.html",
-        OUTPUT_DIR / "repo_rates_normalized_w_balance_sheet.html",
-    ]
-
-    return {
-        "actions": [
-            "python ./src/chart_relative_repo_rates.py",
-        ],
-        "targets": targets,
-        "file_dep": file_dep,
-        "clean": True,
-    }
-
-
-notebook_tasks = {
-    "01_example_notebook_interactive.ipynb.py": {
-        "path": "./src/01_example_notebook_interactive.ipynb.py",
-        "file_dep": [],
-        "targets": [],
-    },
-    "02_example_with_dependencies.ipynb.py": {
-        "path": "./src/02_example_with_dependencies.ipynb.py",
-        "file_dep": ["./src/pull_fred.py"],
-        "targets": [OUTPUT_DIR / "GDP_graph.png"],
-    },
-    "03_public_repo_summary_charts.ipynb.py": {
-        "path": "./src/03_public_repo_summary_charts.ipynb.py",
+        "actions": ["python ./src/validate_data.py"],
         "file_dep": [
-            "./src/pull_fred.py",
-            "./src/pull_ofr_api_data.py",
-            "./src/pull_public_repo_data.py",
+            "./src/validate_data.py",
+            "./src/test_data_validation.py",
+            "./src/build_predictors.py",
+            *[DATA_DIR / f"panel_{p}_monthly.parquet" for p in ["G", "R"]],
+            *[DATA_DIR / f"finance1_panel_{p}.parquet" for p in ["G", "R"]],
         ],
         "targets": [
-            OUTPUT_DIR / "repo_rate_spikes_and_relative_reserves_levels.png",
-            OUTPUT_DIR / "rates_relative_to_midpoint.png",
+            DATA_DIR / "table_C1.parquet",
+            DATA_DIR / "figure_C1_data.parquet",
+            OUTPUT_DIR / "table_C1.tex",
+            OUTPUT_DIR / "figure_C1.png",
+            OUTPUT_DIR / "figure_C1.html",
+            OUTPUT_DIR / "figure_C1_caption.tex",
         ],
+        "clean": True,
+    }
+
+
+## Notebooks run by doit and published on the ChartBook site. Add an entry per
+## notebook: {"path": ..., "file_dep": [data it reads], "targets": [...]}.
+notebook_tasks = {
+    "04_data_tour.ipynb.py": {
+        "path": "./src/04_data_tour.ipynb.py",
+        "file_dep": [
+            "./src/build_predictors.py",
+            "./src/validate_data.py",
+            "./src/test_data_validation.py",
+            *[DATA_DIR / f"panel_{p}_{f}.parquet" for p in ["G", "R"]
+              for f in ["monthly", "quarterly", "semiannual", "annual"]],
+            *[DATA_DIR / f"finance1_panel_{p}.parquet" for p in ["G", "R"]],
+            DATA_DIR / "table_C1.parquet",
+            OUTPUT_DIR / "figure_C1.png",
+        ],  # fmt: skip
+        "targets": [],
     },
 }
 
@@ -380,7 +279,7 @@ def task_run_notebooks():
     """Preps the notebooks for presentation format.
     Execute notebooks if the script version of it has been changed.
     """
-    for notebook in notebook_tasks.keys():
+    for notebook in notebook_tasks:
         pyfile_path = Path(notebook_tasks[notebook]["path"])
         notebook_path = pyfile_path.with_suffix("")  # strips .py, leaves .ipynb
         notebook_name = notebook_path.stem  # e.g. "01_example_notebook_interactive"
@@ -406,52 +305,6 @@ def task_run_notebooks():
         }
 # fmt: on
 
-###############################################################
-## Task below is for LaTeX compilation
-###############################################################
-
-
-def task_compile_latex_docs():
-    """Compile the LaTeX documents to PDFs"""
-    file_dep = [
-        "./reports/report_example.tex",
-        "./reports/my_article_header.sty",
-        "./reports/slides_example.tex",
-        "./reports/my_beamer_header.sty",
-        "./reports/my_common_header.sty",
-        "./reports/report_simple_example.tex",
-        "./reports/slides_simple_example.tex",
-        # Generated inputs. The reports typeset a placeholder for a missing one
-        # instead of failing, so list them here to have doit build them first.
-        OUTPUT_DIR / "example_plot.png",
-        OUTPUT_DIR / "example_table.tex",
-        OUTPUT_DIR / "pandas_to_latex_simple_table1.tex",
-    ]
-    targets = [
-        "./reports/report_example.pdf",
-        "./reports/slides_example.pdf",
-        "./reports/report_simple_example.pdf",
-        "./reports/slides_simple_example.pdf",
-    ]
-
-    return {
-        "actions": [
-            # My custom LaTeX templates
-            "latexmk -xelatex -halt-on-error -cd ./reports/report_example.tex",  # Compile
-            "latexmk -xelatex -halt-on-error -c -cd ./reports/report_example.tex",  # Clean
-            "latexmk -xelatex -halt-on-error -cd ./reports/slides_example.tex",  # Compile
-            "latexmk -xelatex -halt-on-error -c -cd ./reports/slides_example.tex",  # Clean
-            # Simple templates based on small adjustments to Overleaf templates
-            "latexmk -xelatex -halt-on-error -cd ./reports/report_simple_example.tex",  # Compile
-            "latexmk -xelatex -halt-on-error -c -cd ./reports/report_simple_example.tex",  # Clean
-            "latexmk -xelatex -halt-on-error -cd ./reports/slides_simple_example.tex",  # Compile
-            "latexmk -xelatex -halt-on-error -c -cd ./reports/slides_simple_example.tex",  # Clean
-        ],
-        "targets": targets,
-        "file_dep": file_dep,
-        "clean": True,
-    }
-
 sphinx_targets = [
     "./docs/index.html",
 ]
@@ -461,12 +314,17 @@ def task_build_chartbook_site():
     """Compile Sphinx Docs"""
     notebook_scripts = [
         Path(notebook_tasks[notebook]["path"])
-        for notebook in notebook_tasks.keys()
+        for notebook in notebook_tasks
     ]
     file_dep = [
         "./README.md",
         "./chartbook.toml",
         *notebook_scripts,
+        *sorted(Path("./docs_src").rglob("*.md")),
+        # The charts the site shows (chartbook.toml); listing them makes doit
+        # build them first and rebuild the site when they change.
+        OUTPUT_DIR / "figure_c3_extension.html",
+        OUTPUT_DIR / "figure_c4_extension.html",
     ]
 
     return {
@@ -481,138 +339,43 @@ def task_build_chartbook_site():
         "clean": True,
     }
 
-##############################################################
-# R Tasks - Uncomment if you have R installed
-##############################################################
+def no_data_newer_than(target):
+    """doit ``uptodate`` check: False once any built parquet is newer than ``target``.
 
+    The data tests read the panels and results that doit builds, so they must rerun
+    when those change, not only when the code does. A plain file_dep on the panels
+    would not do: Panel R needs WRDS, and without it doit would skip every test. doit
+    evaluates this check after the tasks defined above have run, so it sees the
+    files they just rebuilt.
 
-def task_install_r_packages():
-    """Install R packages"""
-    file_dep = [
-        "r_requirements.txt",
-        "./src/install_packages.r",
-    ]
-    targets = [OUTPUT_DIR / "R_packages_installed.txt"]
-
-    return {
-        "actions": [
-            "Rscript ./src/install_packages.r",
-        ],
-        "targets": targets,
-        "file_dep": file_dep,
-        "clean": True,
-    }
-
-
-def task_example_r_script():
-    """Example R plots"""
-    file_dep = [
-        "./src/pull_fred.py",
-        "./src/example_r_plot.r"
-    ]
-    targets = [
-        OUTPUT_DIR / "example_r_plot.png",
-    ]
-
-    return {
-        "actions": [
-            "Rscript ./src/example_r_plot.r",
-        ],
-        "targets": targets,
-        "file_dep": file_dep,
-        "task_dep": ["pull:fred"],
-        "clean": True,
-    }
-
-
-rmarkdown_tasks = {
-    "04_example_regressions.Rmd": {
-        "file_dep": ["./src/pull_fred.py"],
-        "targets": [],
-    },
-}
-
-
-def task_knit_RMarkdown_files():
-    """Preps the RMarkdown files for presentation format.
-    This will knit the RMarkdown files for easier sharing of results.
+    It is a heuristic on modification times: copying files with new timestamps
+    reruns the tests needlessly, and restoring an older parquet does not rerun them
+    (``doit forget run_pytest`` does).
     """
-    str_output_dir = str(OUTPUT_DIR).replace("\\", "/")
-    def knit_string(file):
-        return (
-            "Rscript -e "
-            '"library(rmarkdown); '
-            f"rmarkdown::render('./src/{file}.Rmd', "
-            "output_format='html_document', "
-            f"output_dir='{str_output_dir}')\""
-        )
 
-    for notebook in rmarkdown_tasks.keys():
-        notebook_name = notebook.split(".")[0]
-        file_dep = [f"./src/{notebook}", *rmarkdown_tasks[notebook]["file_dep"]]
-        html_file = f"{notebook_name}.html"
-        targets = [f"{OUTPUT_DIR / html_file}", *rmarkdown_tasks[notebook]["targets"]]
-        actions = [
-            knit_string(notebook_name)
-        ]
+    def check():
+        target_path = Path(target)
+        if not target_path.exists():
+            return False
+        built_at = target_path.stat().st_mtime
+        data = [*Path(DATA_DIR).glob("*.parquet"), *Path(OUTPUT_DIR).glob("*.parquet")]
+        return all(path.stat().st_mtime <= built_at for path in data)
 
-        yield {
-            "name": notebook,
-            "actions": actions,
-            "file_dep": file_dep,
-            "targets": targets,
-            "clean": True,
-        }
-
-###############################################################
-## Stata Tasks - Uncomment if you have Stata installed
-###############################################################
-
-if OS_TYPE == "windows":
-    STATA_COMMAND = f"{config('STATA_EXE')} /e"
-elif OS_TYPE == "nix":
-    STATA_COMMAND = f"{config('STATA_EXE')} -b"
-else:
-    raise ValueError(f"OS_TYPE {OS_TYPE} is unknown")
-
-def task_example_stata_script():
-    """Example Stata plots
-
-    Make sure to run
-    ```
-    net install doenv, from(https://github.com/vikjam/doenv/raw/master/) replace
-    ```
-    first to install the doenv package: https://github.com/vikjam/doenv.
-    """
-    file_dep = [
-        "./src/pull_fred.py",
-        "./src/example_stata_plot.do",
-    ]
-    targets = [
-        OUTPUT_DIR / "example_stata_plot.png",
-    ]
-    return {
-        "actions": [
-            f"{STATA_COMMAND} do ./src/example_stata_plot.do",
-        ],
-        "targets": targets,
-        "file_dep": file_dep,
-        "task_dep": ["pull:fred"],
-        "clean": True,
-        "verbosity": 2,
-    }
+    return check
 
 
 def task_run_pytest():
-    """Run pytest and save results to OUTPUT_DIR"""
+    """Run pytest and save results to OUTPUT_DIR. Reruns when code or built data change."""
     src_py_files = list(Path("./src").glob("*.py"))
     test_output = OUTPUT_DIR / "pytest_results.xml"
 
     def run_pytest():
         import subprocess
 
+        # Replication tests compare our results with the paper; they run in
+        # task_replication_check, where a failure is reported, not raised.
         result = subprocess.run(
-            ["pytest", f"--junitxml={test_output}"],
+            ["pytest", "-m", "not replication", f"--junitxml={test_output}"],
         )
         if result.returncode != 0:
             # Remove the XML so doit won't consider the target up-to-date
@@ -623,6 +386,131 @@ def task_run_pytest():
         "actions": [run_pytest],
         "targets": [test_output],
         "file_dep": src_py_files,
+        "uptodate": [no_data_newer_than(test_output)],
         "clean": True,
         "verbosity": 2,
+    }
+
+
+def task_replication_check():
+    """Compare our Monte Carlo results with the paper's Table 1 and report the outcome.
+
+    A cell outside the tolerance fixed before the run is a finding about the
+    replication (it is also marked in Table A1), not an error in the code, so it is
+    reported and does not fail the pipeline. The task does fail if the replication
+    tests themselves break (collection error, errored test), and it says "NOT
+    CHECKED" when the Monte Carlo output is missing and every test was skipped.
+    """
+    test_output = OUTPUT_DIR / "replication_results.xml"
+
+    def run_replication_tests():
+        import subprocess
+
+        from replication_report import summarize_replication_run
+
+        result = subprocess.run(
+            ["pytest", "-m", "replication", f"--junitxml={test_output}"],
+        )
+        # Raises if the run itself broke (collection error, errored test); a cell
+        # outside the tolerance and a run where everything was skipped are
+        # reported apart (see src/replication_report.py).
+        print(summarize_replication_run(result.returncode, test_output))
+
+    return {
+        "actions": [run_replication_tests],
+        "verbosity": 2,
+    }
+
+
+###############################################################
+## Extension workstream (README, Extension; design B)
+###############################################################
+
+## Panels the extension runs on. Add "R" to run it on the rebuilt data too
+## (needs the WRDS pulls); the extension code is the same for both panels.
+EXTENSION_PANELS = ["G"]
+
+
+def task_run_extension():
+    """Extension: Ridge vs. Lasso at monthly, quarterly, semi-annual and annual frequency.
+
+    Reruns when the extension code or a panel it reads changes. A new END_DATE
+    rebuilds the panels, which reruns this task; config_changed makes that explicit.
+    """
+    sample = {"START_DATE": str(config("START_DATE")), "END_DATE": str(config("END_DATE"))}
+    for panel in EXTENSION_PANELS:
+        yield {
+            "name": panel,
+            "actions": [f"python ./src/run_extension.py {panel}"],
+            "uptodate": [config_changed(sample)],
+            "file_dep": [
+                "./src/settings.py",
+                "./src/build_predictors.py",
+                "./src/interim_contracts.py",
+                "./src/run_extension.py",
+                *[DATA_DIR / f"panel_{panel}_{freq}.parquet" for freq in PANEL_FREQUENCIES],
+            ],
+            "targets": [
+                OUTPUT_DIR / f"extension_{kind}_{panel}.parquet"
+                for kind in ("forecasts", "results", "diagnostics")
+            ],
+            "clean": True,
+        }
+
+
+def task_extension_exhibits():
+    """Extension exhibits: Table C3, Figures C3 and C4, and the numbers Section 5 prints."""
+    for panel in EXTENSION_PANELS:
+        suffix = "" if panel == "G" else f"_{panel}"
+        yield {
+            "name": panel,
+            "actions": [f"python ./src/extension_exhibits.py {panel}"],
+            "file_dep": [
+                "./src/extension_exhibits.py",
+                "./src/run_extension.py",
+                "./src/write_latex_numbers.py",
+                OUTPUT_DIR / f"extension_results_{panel}.parquet",
+                OUTPUT_DIR / f"extension_diagnostics_{panel}.parquet",
+                *[DATA_DIR / f"panel_{panel}_{freq}.parquet" for freq in PANEL_FREQUENCIES],
+            ],
+            "targets": [
+                OUTPUT_DIR / f"table_c3_extension{suffix}.tex",
+                OUTPUT_DIR / f"figure_c3_extension{suffix}.png",
+                OUTPUT_DIR / f"figure_c4_extension{suffix}.png",
+                OUTPUT_DIR / f"figure_c3_extension{suffix}.html",
+                OUTPUT_DIR / f"figure_c4_extension{suffix}.html",
+                OUTPUT_DIR / f"extension_numbers{suffix}.tex",
+            ],
+            "clean": True,
+        }
+
+
+###############################################################
+## Report
+###############################################################
+
+## Generated files the report includes. Each owner adds theirs when the task
+## that writes them is in dodo.py, so the report recompiles when they change.
+REPORT_INPUTS = [
+    OUTPUT_DIR / "extension_numbers.tex",
+    OUTPUT_DIR / "table_c3_extension.tex",
+    OUTPUT_DIR / "figure_c3_extension.png",
+    OUTPUT_DIR / "figure_c4_extension.png",
+]
+
+
+def task_compile_report():
+    """Compile reports/report.tex to reports/report.pdf with latexmk and XeLaTeX.
+
+    The report reads generated files from _output/ (relative to reports/). A file
+    not generated yet prints a placeholder instead of failing the build.
+    """
+    return {
+        "actions": [
+            "latexmk -xelatex -halt-on-error -interaction=nonstopmode -cd ./reports/report.tex",
+            "latexmk -c -cd ./reports/report.tex",  # remove auxiliary files, keep the PDF
+        ],
+        "file_dep": ["./reports/report.tex", *REPORT_INPUTS],
+        "targets": ["./reports/report.pdf"],
+        "clean": True,
     }
