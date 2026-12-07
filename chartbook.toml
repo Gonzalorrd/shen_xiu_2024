@@ -12,6 +12,12 @@ build = "doit"
 [notebooks]
 
 
+[notebooks.04_data_tour]
+name = "A Tour of the Cleaned Data"
+description = "The predictor panels behind Table 2 and the extension: what is in them, how the rebuilt data (Panel R) compare with Goyal's (Panel G), the Finance 1 target, the frequency ladder, and the known problems in the data. Sections from the rest of the team at the end."
+path = "_output/04_data_tour.ipynb"
+
+
 [dataframes]
 
 
