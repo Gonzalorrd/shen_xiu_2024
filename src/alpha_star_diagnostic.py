@@ -128,7 +128,7 @@ def run_diagnostic(
 
 
 def summarize(draws, constants):
-    """One row per panel: quartiles and mean of Delta, and alpha* (realized and nominal).
+    """One row per panel: quartiles, mean and standard error of the mean of Delta, and alpha* (realized and nominal).
 
     ``weak_signal`` is True where Theorem 2 applies; the alpha* columns are NaN (empty in
     the CSV) in the other panels, so a gap there is never read as a miss.
@@ -147,6 +147,7 @@ def summarize(draws, constants):
                 "median": q2,
                 "q3": q3,
                 "mean": group["delta"].mean(),
+                "mean_se": group["delta"].std(ddof=1) / np.sqrt(len(group)),
                 "weak_signal": weak_signal,
                 "alpha_star_realized": theory if weak_signal else np.nan,
                 "alpha_star_nominal": NOMINAL_ALPHA_STAR if weak_signal else np.nan,

@@ -28,7 +28,8 @@ Command names (letters only), built from these parts:
                                         Ridge tuning: with the constants of our design,
                                         and the paper's nominal -theta2
     mcAlphaStarMean<A|B|C>              mean of Delta of that Ridge in each panel
-    mcAlphaStarGapA                     panel A's mean minus alpha* (realized)
+    mcAlphaStarGap<A|B>                 each weak-signal panel's mean minus alpha* (realized)
+    mcAlphaStarSEs<A|B>                 that gap in standard errors of the mean
                                         (from alpha_star_diagnostic.csv, if it exists)
     mcQ<Panel>, mcRSq<Panel>            q and R^2 (as "5\\%") of each panel
     mcReplications, mcFolds, mcSeed, mcNObs, mcNFeatures, mcQuartileTol, ...
@@ -109,7 +110,7 @@ def alpha_star_numbers(summary):
     """Numbers of the theory check, from the summary that alpha_star_diagnostic writes.
 
     ``summary`` has one row per panel in the order A, B, C; alpha* is only filled in the
-    weak-signal panels (``weak_signal``), so the gap is that of panel A.
+    weak-signal panels (``weak_signal``), so the gap and its size in standard errors exist for panels A and B only.
     """
     if len(summary) != len(PANEL_LETTERS):
         raise ValueError(f"expected one row per panel, got {len(summary)} rows")
@@ -121,10 +122,13 @@ def alpha_star_numbers(summary):
     numbers = {
         "mcAlphaStarRealized": format_number(realized[0], 3),
         "mcAlphaStarNominal": format_number(nominal[0], 3),
-        "mcAlphaStarGapA": format_number(summary["mean"].iloc[0] - realized[0], 2),
     }
-    for letter, mean in zip(PANEL_LETTERS.values(), summary["mean"]):
-        numbers[f"mcAlphaStarMean{letter}"] = format_number(mean, 3)
+    for letter, row in zip(PANEL_LETTERS.values(), summary.itertuples()):
+        numbers[f"mcAlphaStarMean{letter}"] = format_number(row.mean, 3)
+        if row.weak_signal:
+            gap = row.mean - realized[0]
+            numbers[f"mcAlphaStarGap{letter}"] = format_number(gap, 2)
+            numbers[f"mcAlphaStarSEs{letter}"] = format_number(gap / row.mean_se, 0)
     return numbers
 
 
