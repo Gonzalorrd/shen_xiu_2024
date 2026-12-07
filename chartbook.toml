@@ -320,7 +320,39 @@ restrictions = "Panel R inputs include CRSP data licensed through WRDS; do not r
 pull_method = "Computed by src/run_update.py"
 path = "./_output/finance1_update_forecasts.parquet"
 date_col = "date"
-docs_path = "./docs_src/dataframes/finance1_forecasts.md"
+docs_path = "./docs_src/dataframes/finance1_update.md"
+
+
+[dataframes.finance1_update_r2oos]
+name = "Finance 1 Update: Out-of-Sample R2 by Seed (Panel R through the latest year)"
+description = "Out-of-sample R2 against the prevailing mean, in percent, for every Finance 1 model and seed on Panel R, over 1965 to the last year in the panel (END_DATE, 2025)."
+sources = ["Derived from Finance 1 Panel R"]
+providers = ["This project (run_update.py)"]
+provider_links = ["https://github.com/Gonzalorrd/shen_xiu_2024"]
+tags = ["Equity Premium", "Return Predictability", "Machine Learning", "Update"]
+access_types = ["Derived"]
+license = "No"
+contact_required = "No"
+restrictions = "Panel R inputs include CRSP data licensed through WRDS; do not redistribute."
+pull_method = "Computed by src/run_update.py"
+path = "./_output/finance1_update_r2oos.csv"
+docs_path = "./docs_src/dataframes/finance1_update.md"
+
+
+[dataframes.table_c2]
+name = "Table C2: The Finance 1 Row Three Ways"
+description = "One row per model: the paper's out-of-sample R2 and our median across seeds on Goyal's data (Panel G) over 1965-2021, on our rebuilt data (Panel R) over 1965-2021, and on Panel R over 1965 to the last year."
+sources = ["Derived from Finance 1 Panels G and R"]
+providers = ["This project (finance1_exhibits.py)"]
+provider_links = ["https://github.com/Gonzalorrd/shen_xiu_2024"]
+tags = ["Equity Premium", "Return Predictability", "Machine Learning", "Update"]
+access_types = ["Derived"]
+license = "No"
+contact_required = "No"
+restrictions = "Panel R inputs include CRSP data licensed through WRDS; do not redistribute."
+pull_method = "Computed by src/finance1_exhibits.py from finance1_r2oos.csv and finance1_update_r2oos.csv"
+path = "./_output/table_c2.csv"
+docs_path = "./docs_src/dataframes/finance1_update.md"
 
 
 [dataframes.extension_results_G]

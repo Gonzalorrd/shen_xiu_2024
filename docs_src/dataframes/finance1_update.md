@@ -1,0 +1,34 @@
+## Description
+
+The update of our Finance 1 row of Table 2 through the last year in Panel R (Appendix C.4-C.5). `src/run_update.py` (doit task `run_update`) writes the forecasts and their R², and `src/finance1_exhibits.py update` (doit task `update_exhibits`) writes Table C2.
+
+**Update forecasts** (`finance1_update_forecasts.parquet`): Panel R only, with the replication's models, grids and seeds. Each model forecasts every year from 1965 to the last year in the panel, which follows `END_DATE` (2025): 61 forecasts per model and seed, with training windows of 17 to 77 years. The 1965-2021 forecasts are the replication's, taken from `finance1_forecasts.parquet`, so only the later years are computed; `src/test_run_update.py` checks that the result equals a full run.
+
+**R² by seed** (`finance1_update_r2oos.csv`): out-of-sample R² over 1965 to the last year, against the prevailing-mean benchmark, in percent. One row per model and seed.
+
+**Table C2** (`table_c2.csv`): the Finance 1 row three ways, each our median R² across seeds, next to the paper's:
+
+- on Goyal's data (Panel G) over 1965-2021: the replication;
+- on our rebuilt data (Panel R) over 1965-2021: the effect of rebuilding the data;
+- on Panel R over 1965 to the last year: the update.
+
+`table_c2.tex` is the same table for the report, and `update_verdict.txt` says whether the B.6(3) signs and rankings still hold over 1965 to the last year.
+
+## Data Dictionary
+
+Update forecasts (`finance1_update_forecasts.parquet`): the columns of `finance1_forecasts.parquet`, with `panel` always R and `date` running to the last year.
+
+R² by seed (`finance1_update_r2oos.csv`):
+
+- **panel**: `str` R.
+- **model**: `str` Ridge, Lasso, OLS, RF, GBRT, NN_l2 or NN_l1.
+- **seed**: `int64` 0-49; 0 for OLS, which runs once.
+- **r2oos**: `float64` Out-of-sample R² over 1965 to the last year, in percent.
+
+Table C2 (`table_c2.csv`), one row per model in the paper's order:
+
+- **model**: `str` Model name, as above.
+- **Paper**: `float64` The paper's R² (Table 2, Finance 1 row).
+- **Goyal (G), 1965-2021**: `float64` Our median R² on Panel G.
+- **Rebuilt (R), 1965-2021**: `float64` Our median R² on Panel R over the paper's sample.
+- **Rebuilt (R), 1965-2025**: `float64` Our median R² on Panel R through the last year; the column's name ends in that year.
