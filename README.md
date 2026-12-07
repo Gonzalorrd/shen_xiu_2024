@@ -132,7 +132,11 @@ Without WRDS access, `doit` stops at `pull_crsp`. In that case, `doit --continue
 ## Monte Carlo of Figure 5 and Table 1
 
 The Monte Carlo (Ridge against Lasso under weak signals, 1,000 samples for each of three
-panels) has two runs that share the same draws and the same folds:
+panels) has two runs that share the same draws and the same folds. `doit` runs everything
+below, in order (tasks `monte_carlo`, `monte_carlo_exhibits` and `monte_carlo_numbers`): the
+first time it takes about 40 minutes for the Python run, and later runs skip it unless the
+code or the seed changed. The real-glmnet run is skipped, with a message, if R or `glmnet`
+is missing. The commands, to run a step by hand:
 
 ```bash
 python src/run_monte_carlo.py           # our Python solver (penalized.py); about 40 minutes on 10 cores
