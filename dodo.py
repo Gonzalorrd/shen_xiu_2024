@@ -594,6 +594,26 @@ def task_monte_carlo_numbers():
     }
 
 
+def task_alpha_star_diagnostic():
+    """Theory check of Figure 5 (Appendix A.6, item 4): Ridge at the optimal fixed tuning.
+
+    Fits the paper's Ridge at lambda_opt / tau on the same samples as the Monte Carlo and
+    writes where Delta is centered next to Theorem 2's limit alpha*. A diagnostic, not a
+    pass/fail test. Takes about ten seconds.
+    """
+    return {
+        "actions": ["python ./src/alpha_star_diagnostic.py"],
+        "file_dep": [
+            "./src/settings.py",
+            "./src/simulate_dgp.py",
+            "./src/run_monte_carlo.py",
+            "./src/alpha_star_diagnostic.py",
+        ],
+        "targets": [OUTPUT_DIR / "alpha_star_diagnostic.csv"],
+        "clean": True,
+    }
+
+
 ###############################################################
 ## Report
 ###############################################################
