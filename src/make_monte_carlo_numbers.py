@@ -18,6 +18,11 @@ Command names (letters only), built from these parts:
                                         before the run
     mc<Run>OutsideList                  the cells outside the tolerance, as a sentence
                                         fragment ("none" if there are none)
+    mcDrawsTotal, mcFirstLambdaAgreement
+                                        draws compared between the two runs, and the
+                                        percentage in which both runs agree on whether
+                                        cross-validation picks the first lambda (only
+                                        when both runs exist)
     mcQ<Panel>, mcRSq<Panel>            q and R^2 (as "5\\%") of each panel
     mcReplications, mcFolds, mcSeed, mcNObs, mcNFeatures, mcQuartileTol, ...
                                         constants of the design and the tolerances
@@ -72,6 +77,24 @@ def numbers_for_run(run_name, table):
     return numbers
 
 
+def agreement_numbers(glmnet_draws, python_draws):
+    """How often the two runs agree on picking the first lambda, draw by draw.
+
+    Both runs simulate the same data and folds, so rows match on (R2, q, method,
+    replication); anything else is an error, not a comparison.
+    """
+    key = ["r2", "q", "method", "replication"]
+    glmnet = glmnet_draws.set_index(key).sort_index()
+    python = python_draws.set_index(key).sort_index()
+    if not glmnet.index.equals(python.index):
+        raise ValueError("the two runs do not have the same draws, so they cannot be compared")
+    share = (glmnet["selected_first_lambda"] == python["selected_first_lambda"]).mean()
+    return {
+        "mcDrawsTotal": format_number(len(glmnet), 0),
+        "mcFirstLambdaAgreement": format_number(100 * share, 1),
+    }
+
+
 def design_constants():
     """Constants of the design and the tolerances fixed before the run."""
     panels = {}
@@ -96,12 +119,16 @@ def design_constants():
 def main():
     """Write the numbers file for every run whose draws exist."""
     numbers = design_constants()
+    draws = {}
     for run, path in DELTAS_PATHS.items():
         if not path.exists():
             print(f"skipping {run}: {path} not found")
             continue
-        table = exhibits.comparison_table(exhibits.load_draws(path))
+        draws[run] = exhibits.load_draws(path)
+        table = exhibits.comparison_table(draws[run])
         numbers.update(numbers_for_run(RUN_NAMES[run], table))
+    if len(draws) == len(DELTAS_PATHS):
+        numbers.update(agreement_numbers(draws["glmnet"], draws["python"]))
     write_numbers(OUTPUT_FILE, numbers)
     print(f"wrote {len(numbers)} commands to {OUTPUT_FILE}")
 

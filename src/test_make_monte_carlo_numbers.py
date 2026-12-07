@@ -66,3 +66,34 @@ def test_the_numbers_file_is_written_for_the_runs_that_exist_and_passes_the_help
     assert r"\csname stat@mcSeed\endcsname{32800}" in text
     assert "stat@mcGlmnetCellsTotal" in text
     assert "stat@mcPython" not in text  # the Python run has no draws, so it is skipped
+
+
+def test_agreement_counts_the_draws_where_both_runs_pick_the_first_lambda_alike():
+    glmnet = synthetic_draws(zeros_for=100)
+    python = glmnet.copy()
+    assert mcn.agreement_numbers(glmnet, python) == {
+        "mcDrawsTotal": str(len(glmnet)),
+        "mcFirstLambdaAgreement": "100.0",
+    }
+    flipped = python.index[:30]
+    python.loc[flipped, "selected_first_lambda"] = ~python.loc[flipped, "selected_first_lambda"]
+    expected = wln.format_number(100 * (1 - 30 / len(glmnet)), 1)
+    assert mcn.agreement_numbers(glmnet, python)["mcFirstLambdaAgreement"] == expected
+
+
+def test_agreement_refuses_runs_that_do_not_have_the_same_draws():
+    glmnet = synthetic_draws(zeros_for=100)
+    with pytest.raises(ValueError, match="same draws"):
+        mcn.agreement_numbers(glmnet, glmnet.iloc[1:])
+
+
+def test_the_numbers_file_has_the_agreement_only_when_both_runs_exist(tmp_path, monkeypatch):
+    draws = synthetic_draws(zeros_for=100)
+    draws.to_parquet(tmp_path / "glmnet.parquet")
+    draws.to_parquet(tmp_path / "python.parquet")
+    monkeypatch.setattr(mcn, "DELTAS_PATHS", {"glmnet": tmp_path / "glmnet.parquet", "python": tmp_path / "python.parquet"})
+    monkeypatch.setattr(mcn, "OUTPUT_FILE", tmp_path / "numbers.tex")
+    mcn.main()
+    text = (tmp_path / "numbers.tex").read_text(encoding="utf-8")
+    assert "\\csname stat@mcFirstLambdaAgreement\\endcsname{100.0}" in text
+    assert "\\csname stat@mcDrawsTotal\\endcsname{6000}" in text
