@@ -8,6 +8,8 @@ into OUTPUT_DIR:
 - ``figure_c3_extension.png``: R^2 and the Ridge - Lasso gap against p/n;
 - ``figure_c4_extension.png``: how often Lasso keeps no predictor, and Ridge's
   effective penalty, through time;
+- ``figure_c3_extension.html``, ``figure_c4_extension.html``: the same two
+  figures as interactive charts, for the ChartBook site;
 - ``extension_numbers.tex``: every number Section 5 of the report prints, as
   ``\\newcommand`` lines (``write_latex_numbers``), including the verdicts on the
   pre-registered hypotheses H1 and H2.
@@ -292,6 +294,78 @@ def figure_c4(yearly, path):
 
 
 # ---------------------------------------------------------------------------
+# Interactive charts for the ChartBook site (same data as Figures C3 and C4)
+# ---------------------------------------------------------------------------
+
+PLOTLY_LAYOUT = {
+    "template": "simple_white",
+    "font": {"family": "system-ui, sans-serif", "size": 12, "color": INK_SECONDARY},
+    "hovermode": "closest",
+    "legend": {"orientation": "h", "y": -0.25, "x": 0.5, "xanchor": "center"},
+    "margin": {"l": 60, "r": 20, "t": 60, "b": 90},
+}
+
+
+def _plotly_axes(fig):
+    """Recessive grid and axes, as in the PNG figures."""
+    fig.update_xaxes(showgrid=False, linecolor=AXIS, tickcolor=AXIS)
+    fig.update_yaxes(showgrid=True, gridcolor=GRID, linecolor=AXIS, tickcolor=AXIS,
+                     zeroline=True, zerolinecolor=AXIS)  # fmt: skip
+
+
+def chart_c3_html(results, path):
+    """Figure C3 as an interactive chart: R^2 by frequency, and the Ridge - Lasso gap."""
+    from plotly.subplots import make_subplots
+
+    by = results_by_rung(results)
+    labels = [f"{RUNG_LABELS[f]} (h={FREQUENCIES[f]}, p/n={v:.2f})"
+              for f, v in by["ridge"]["p_over_n_first"].items()]  # fmt: skip
+    fig = make_subplots(rows=1, cols=2, horizontal_spacing=0.12, subplot_titles=(
+        "Out-of-sample R² (%) by frequency", "Ridge − Lasso, R² gap (pp)"))  # fmt: skip
+    series = [("ridge", "Ridge", 1), ("lasso", "Lasso", 1), ("ridge_minus_lasso", "Ridge − Lasso", 2)]
+    for model, name, col in series:
+        d = by[model]
+        color = MODEL_COLORS.get(model, MODEL_COLORS["ridge"])
+        fig.add_scatter(
+            x=labels, y=100 * d["r2oos"], name=name, row=1, col=col,
+            mode="lines+markers", line={"color": color, "width": 2},
+            marker={"size": 9, "color": color, "line": {"color": "white", "width": 2}},
+            error_y={"type": "data", "symmetric": False, "color": color, "thickness": 1.5,
+                     "array": 100 * (d["r2oos_boot_hi"] - d["r2oos"]),
+                     "arrayminus": 100 * (d["r2oos"] - d["r2oos_boot_lo"])},
+            customdata=100 * d[["r2oos_boot_lo", "r2oos_boot_hi"]].to_numpy(),
+            hovertemplate=f"<b>{name}</b><br>%{{x}}<br>%{{y:.2f}}"
+            " (90% band %{customdata[0]:.2f} to %{customdata[1]:.2f})<extra></extra>",
+            showlegend=col == 1,
+        )  # fmt: skip
+    fig.update_layout(**PLOTLY_LAYOUT, height=460)
+    _plotly_axes(fig)
+    fig.write_html(path, include_plotlyjs="cdn")
+
+
+def chart_c4_html(yearly, path):
+    """Figure C4 as an interactive chart: Lasso keeping no predictor, and Ridge's penalty."""
+    from plotly.subplots import make_subplots
+
+    fig = make_subplots(rows=1, cols=2, horizontal_spacing=0.12, subplot_titles=(
+        "Lasso keeps no predictor (% of seeds)", "Ridge penalty λ̂ / sd(y), median"))  # fmt: skip
+    for freq in [f for f in FREQUENCIES if f in set(yearly["freq"])]:
+        d = yearly[yearly["freq"] == freq]
+        line = {"color": RUNG_COLORS[freq], "width": 2}
+        name = RUNG_LABELS[freq]
+        fig.add_scatter(x=d["year"], y=100 * d["lasso_empty"], name=name, line=line, row=1,
+                        col=1, legendgroup=name,
+                        hovertemplate=f"<b>{name}</b> %{{x}}: %{{y:.0f}}%<extra></extra>")  # fmt: skip
+        fig.add_scatter(x=d["year"], y=d["ridge_penalty"], name=name, line=line, row=1,
+                        col=2, legendgroup=name, showlegend=False,
+                        hovertemplate=f"<b>{name}</b> %{{x}}: %{{y:.3f}}<extra></extra>")  # fmt: skip
+    fig.update_yaxes(type="log", row=1, col=2)
+    fig.update_layout(**{**PLOTLY_LAYOUT, "hovermode": "x unified"}, height=460)
+    _plotly_axes(fig)
+    fig.write_html(path, include_plotlyjs="cdn")
+
+
+# ---------------------------------------------------------------------------
 # Numbers for the report
 # ---------------------------------------------------------------------------
 
@@ -348,6 +422,8 @@ def main(panel_name="G"):
     (OUTPUT_DIR / f"table_c3_extension{suffix}.tex").write_text(table_c3_latex(results))
     figure_c3(results, OUTPUT_DIR / f"figure_c3_extension{suffix}.png")
     figure_c4(yearly, OUTPUT_DIR / f"figure_c4_extension{suffix}.png")
+    chart_c3_html(results, OUTPUT_DIR / f"figure_c3_extension{suffix}.html")
+    chart_c4_html(yearly, OUTPUT_DIR / f"figure_c4_extension{suffix}.html")
     numbers = report_numbers(results, yearly, diagnostics)
     write_numbers(OUTPUT_DIR / f"extension_numbers{suffix}.tex", numbers)
 

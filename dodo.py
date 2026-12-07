@@ -320,6 +320,11 @@ def task_build_chartbook_site():
         "./README.md",
         "./chartbook.toml",
         *notebook_scripts,
+        *sorted(Path("./docs_src").rglob("*.md")),
+        # The charts the site shows (chartbook.toml); listing them makes doit
+        # build them first and rebuild the site when they change.
+        OUTPUT_DIR / "figure_c3_extension.html",
+        OUTPUT_DIR / "figure_c4_extension.html",
     ]
 
     return {
@@ -334,8 +339,33 @@ def task_build_chartbook_site():
         "clean": True,
     }
 
+def no_data_newer_than(target):
+    """doit ``uptodate`` check: False once any built parquet is newer than ``target``.
+
+    The data tests read the panels and results that doit builds, so they must rerun
+    when those change, not only when the code does. A plain file_dep on the panels
+    would not do: Panel R needs WRDS, and without it doit would skip every test. doit
+    evaluates this check after the tasks defined above have run, so it sees the
+    files they just rebuilt.
+
+    It is a heuristic on modification times: copying files with new timestamps
+    reruns the tests needlessly, and restoring an older parquet does not rerun them
+    (``doit forget run_pytest`` does).
+    """
+
+    def check():
+        target_path = Path(target)
+        if not target_path.exists():
+            return False
+        built_at = target_path.stat().st_mtime
+        data = [*Path(DATA_DIR).glob("*.parquet"), *Path(OUTPUT_DIR).glob("*.parquet")]
+        return all(path.stat().st_mtime <= built_at for path in data)
+
+    return check
+
+
 def task_run_pytest():
-    """Run pytest and save results to OUTPUT_DIR"""
+    """Run pytest and save results to OUTPUT_DIR. Reruns when code or built data change."""
     src_py_files = list(Path("./src").glob("*.py"))
     test_output = OUTPUT_DIR / "pytest_results.xml"
 
@@ -356,6 +386,7 @@ def task_run_pytest():
         "actions": [run_pytest],
         "targets": [test_output],
         "file_dep": src_py_files,
+        "uptodate": [no_data_newer_than(test_output)],
         "clean": True,
         "verbosity": 2,
     }
@@ -446,7 +477,40 @@ def task_extension_exhibits():
                 OUTPUT_DIR / f"table_c3_extension{suffix}.tex",
                 OUTPUT_DIR / f"figure_c3_extension{suffix}.png",
                 OUTPUT_DIR / f"figure_c4_extension{suffix}.png",
+                OUTPUT_DIR / f"figure_c3_extension{suffix}.html",
+                OUTPUT_DIR / f"figure_c4_extension{suffix}.html",
                 OUTPUT_DIR / f"extension_numbers{suffix}.tex",
             ],
             "clean": True,
         }
+
+
+###############################################################
+## Report
+###############################################################
+
+## Generated files the report includes. Each owner adds theirs when the task
+## that writes them is in dodo.py, so the report recompiles when they change.
+REPORT_INPUTS = [
+    OUTPUT_DIR / "extension_numbers.tex",
+    OUTPUT_DIR / "table_c3_extension.tex",
+    OUTPUT_DIR / "figure_c3_extension.png",
+    OUTPUT_DIR / "figure_c4_extension.png",
+]
+
+
+def task_compile_report():
+    """Compile reports/report.tex to reports/report.pdf with latexmk and XeLaTeX.
+
+    The report reads generated files from _output/ (relative to reports/). A file
+    not generated yet prints a placeholder instead of failing the build.
+    """
+    return {
+        "actions": [
+            "latexmk -xelatex -halt-on-error -interaction=nonstopmode -cd ./reports/report.tex",
+            "latexmk -c -cd ./reports/report.tex",  # remove auxiliary files, keep the PDF
+        ],
+        "file_dep": ["./reports/report.tex", *REPORT_INPUTS],
+        "targets": ["./reports/report.pdf"],
+        "clean": True,
+    }

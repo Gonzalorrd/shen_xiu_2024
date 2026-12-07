@@ -191,6 +191,39 @@ date_col = "date"
 docs_path = "./docs_src/dataframes/predictor_panels.md"
 
 
+[dataframes.extension_results_G]
+name = "Extension: Ridge vs. Lasso by Frequency (Results)"
+description = "Out-of-sample R2 of Ridge, Lasso and OLS against the prevailing mean at monthly, quarterly, semi-annual and annual frequency, with the Ridge - Lasso gap, bootstrap bands, Diebold-Mariano and Clark-West tests (Panel G)."
+sources = ["Amit Goyal, Welch-Goyal predictor data (updated to 2025)"]
+providers = ["Amit Goyal"]
+provider_links = ["https://sites.google.com/view/agoyal145"]
+tags = ["Equity Premium", "Return Predictability", "Ridge", "Lasso", "Extension"]
+access_types = ["Public"]
+license = "No"
+contact_required = "No"
+restrictions = "No"
+pull_method = "Computed by src/run_extension.py from the Panel G predictor panels"
+path = "./_output/extension_results_G.parquet"
+docs_path = "./docs_src/dataframes/extension_outputs.md"
+
+
+[dataframes.extension_diagnostics_G]
+name = "Extension: Ridge vs. Lasso by Frequency (Diagnostics)"
+description = "Per forecast origin and frequency: Lasso's selected predictors, the share of seeds in which it keeps none, Ridge's and Lasso's cross-validated lambdas, and whether Ridge's lambda sits at the bottom of the grid (Panel G)."
+sources = ["Amit Goyal, Welch-Goyal predictor data (updated to 2025)"]
+providers = ["Amit Goyal"]
+provider_links = ["https://sites.google.com/view/agoyal145"]
+tags = ["Equity Premium", "Return Predictability", "Ridge", "Lasso", "Extension"]
+access_types = ["Public"]
+license = "No"
+contact_required = "No"
+restrictions = "No"
+pull_method = "Computed by src/run_extension.py from the Panel G predictor panels"
+path = "./_output/extension_diagnostics_G.parquet"
+date_col = "date"
+docs_path = "./docs_src/dataframes/extension_outputs.md"
+
+
 [dataframes.table_C1]
 name = "Table C1: Reconciliation of Panel R with Goyal"
 description = "One row per series: correlation of our rebuilt series with Goyal's, mean and maximum absolute gap, date of the largest gap, and PASS/FAIL against the pre-registered threshold (Appendix C.3). b/m, eqis and dfr are taken from Goyal and marked as such."
@@ -225,6 +258,36 @@ docs_path = "./docs_src/dataframes/validation_exhibits.md"
 
 
 [charts]
+
+
+[charts.extension_r2_by_frequency]
+name = "Ridge vs. Lasso: Out-of-Sample R2 by Frequency"
+description = "Out-of-sample R2 of Ridge and Lasso against the historical mean at h = 1, 3, 6 and 12 months, and the Ridge - Lasso gap, with 90% block-bootstrap bands (Figure C3)."
+dataframe = "extension_results_G"
+tags = ["Equity Premium", "Ridge", "Lasso", "Extension"]
+frequency = "Monthly, Quarterly, Semi-annual, Annual"
+observation_period = "Whole out-of-sample period (1965-2025): one value per frequency"
+release_lag = "None (computed by the pipeline)"
+release_timing = "Recomputed with the pipeline"
+units = "Percent (R2); percentage points (gap)"
+start_date = "1965-01-31"
+path = "./_output/figure_c3_extension.html"
+docs_path = "./docs_src/charts/extension_r2_by_frequency.md"
+
+
+[charts.extension_diagnostics]
+name = "Ridge vs. Lasso: Diagnostics Through Time"
+description = "Share of seeds in which Lasso keeps no predictor, and Ridge's effective penalty (lambda-hat / sd of the training target), by year and frequency (Figure C4)."
+dataframe = "extension_diagnostics_G"
+tags = ["Equity Premium", "Ridge", "Lasso", "Extension"]
+frequency = "Annual averages of each frequency's forecasts"
+observation_period = "Calendar year"
+release_lag = "None (computed by the pipeline)"
+release_timing = "Recomputed with the pipeline"
+units = "Percent of seeds (left); penalty, log scale (right)"
+start_date = "1965-01-31"
+path = "./_output/figure_c4_extension.html"
+docs_path = "./docs_src/charts/extension_diagnostics.md"
 
 
 [charts.figure_C1]
