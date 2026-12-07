@@ -181,16 +181,19 @@ def table_c1_caption(table, start, end):
             f" {_join(identical)} equal Goyal's in every month: his file uses the "
             f"same FRED series, so these rows check units and dates only."
         )
+    # The caption is printed in the report, which numbers its own tables and sections,
+    # so it points there with \ref instead of naming the plan's Table C2 or Appendix C.2.
     text += (
-        " OLS amplifies even gaps this small: Table C2 reports the Finance 1 "
-        "results on both panels."
+        " OLS amplifies even gaps this small: Section~\\ref{sec:finance1} reports "
+        "the Finance 1 results on both panels."
     )
     text += (
         f" Thresholds: {CORR_MIN_PRIMARY} for Shiller, "
         f"FRED and CRSP-index series, {CORR_MIN_CONSTRUCTED} for series built from "
         f"stock-level or daily data, {CORR_MIN_PROXY} for proxies. b/m, eqis and "
-        f"dfr are taken from Goyal in both panels (Appendix C.2), so they are not "
-        f"tested. Gaps are absolute, in each series' units: logs for d/p, d/y, e/p and d/e, decimals for the rest."
+        f"dfr are taken from Goyal in both panels, so they are not tested. Gaps are "
+        f"absolute, in each series' units: logs for d/p, d/y, e/p and d/e, decimals "
+        f"for the rest."
     )
     return text
 

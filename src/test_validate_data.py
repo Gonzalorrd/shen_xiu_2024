@@ -97,7 +97,8 @@ def test_table_caption_names_the_failures_and_counts_the_passes():
     assert f"{n_tested - 1} of {n_tested} rebuilt series pass" in caption
     assert f"Failing: {NOISY} (" in caption
     assert "The closest pass is tbl" in caption
-    assert "Table C2 reports the Finance 1 results on both panels" in caption
+    assert "Section~\\ref{sec:finance1} reports the Finance 1 results" in caption
+    assert "Appendix" not in caption  # the report's appendices are not the plan's
 
 
 def test_latex_table_is_sized_for_the_report_and_needs_no_extra_package():
