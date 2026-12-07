@@ -359,6 +359,7 @@ def task_finance1_numbers():
             "./src/run_finance1.py",
             "./src/run_finance1_rules.py",
             "./src/models.py",
+            "./src/build_predictors.py",
             OUTPUT_DIR / "finance1_r2oos.csv",
             OUTPUT_DIR / "finance1_r2oos_robustness.csv",
             OUTPUT_DIR / "finance1_forecasts.parquet",
