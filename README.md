@@ -12,7 +12,8 @@ The quickest way to run code in this repo is to use the following steps.
 ### 1. What you need
 
 - **Python 3.12**, through conda (recommended: [miniforge](https://github.com/conda-forge/miniforge)) or a plain virtual environment.
-- **A LaTeX distribution** with `latexmk` and `xelatex` on your path (TeX Live; [Windows](https://tug.org/texlive/windows.html#install), [Mac](https://tug.org/mactex/mactex-download.html)), to compile the report.
+- **A LaTeX distribution** with `latexmk` and `xelatex` on your path (TeX Live; [Windows](https://tug.org/texlive/windows.html#install), [Mac](https://tug.org/mactex/mactex-download.html)), to compile the report. It is a system requirement: neither `environment.yml` nor `requirements.txt` installs it, and CI does not compile the report.
+- **R with the `glmnet` package**, only for the Monte Carlo run with the real `glmnet`. The conda environment installs both; the plain virtual environment does not, and without them that run stops with a clear message and its tests are skipped.
 - **A WRDS account with CRSP access**, to rebuild the predictors from primary sources (Panel R). Everything else downloads from public sources without credentials.
 
 ### 2. Set up the environment
@@ -45,7 +46,7 @@ doit
 - it pulls CRSP from WRDS;
 - it builds the predictor panels;
 - it runs the analysis and the tests;
-- it builds the ChartBook site, which opens at `docs/index.html`.
+- it builds the ChartBook site, which opens at `docs/index.html` (its interactive charts load plotly from the internet).
 
 `doit list` shows every task; `doit <task>` runs one task and whatever it depends on.
 
@@ -63,7 +64,9 @@ Without WRDS access, `doit` stops at `pull_crsp`. In that case, `doit --continue
 |---|---|
 | `src/pull_*.py` | Downloads from each source (Goyal, FRED, Shiller, CRSP on WRDS). Raw files go to `_data/`. |
 | `src/aggregate.py`, `src/rebuild_inputs.py`, `src/build_predictors.py` | Data cleaning only: tidy predictor panels at monthly, quarterly, semi-annual and annual frequency. `build_predictors.py` documents the panel contract the analysis codes against. |
-| `src/run_*.py`, `src/*_exhibits.py` | Analysis, and the tables, figures and report numbers it produces. |
+| `src/penalized.py`, `src/inference.py` | Ridge and Lasso with `glmnet`'s conventions (λ path, cross-validation), and the forecast-comparison tests (Diebold–Mariano, Clark–West, block bootstrap). |
+| `src/simulate_dgp.py` | The data-generating process of the paper's Figure 5, for the Monte Carlo. |
+| `src/run_*.py`, `src/*_exhibits.py`, `src/make_*.py` | Analysis, and the tables, figures and report numbers it produces. |
 | `src/test_*.py` | Unit and data-validation tests. |
 | `reports/` | The LaTeX report. Every number in it is written by code. |
 | `docs_src/` | Pages of the ChartBook site; `chartbook.toml` registers its dataframes and charts. |
@@ -72,10 +75,11 @@ Without WRDS access, `doit` stops at `pull_crsp`. In that case, `doit --continue
 ## Tests
 
 ```bash
-pytest
+pytest -m "not replication"
+doit replication_check
 ```
 
-Tests that need data skip until `doit` has built it. GitHub Actions runs `pytest` on Python 3.12 on every push and pull request; tests that need WRDS are skipped there.
+The first command runs the unit and data-validation tests, as `doit` does. Tests that need data skip until `doit` has built it. The second compares our results with the paper's tables against tolerances fixed before the runs: a cell outside its tolerance is reported as a finding, not raised as an error, and it says "NOT CHECKED" when the results do not exist yet. GitHub Actions runs `pytest` on Python 3.12 on every push and pull request; tests that need WRDS are skipped there.
 
 ## Formatting
 

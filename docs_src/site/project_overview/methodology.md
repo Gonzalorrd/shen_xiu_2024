@@ -9,7 +9,10 @@ cross-validation on one fold partition shared by both. Each fit is scored by the
 paper's relative prediction error against the zero predictor (equation 8).
 Every random draw derives from one committed seed, so the results do not depend
 on how many processes run them. The fits use R's `glmnet`, the package the paper
-used, with our Python implementation of its conventions as a cross-check.
+used, and the verdict is the `glmnet` run. Our Python implementation runs on the
+same draws and folds and is reported next to it: the two agree on Lasso and differ
+on how often Ridge picks the zero predictor, for reasons the report discusses
+(Section 2.4).
 
 ## Finance 1 (Table 2) and the update
 

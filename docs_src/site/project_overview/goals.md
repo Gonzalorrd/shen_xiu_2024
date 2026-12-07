@@ -16,11 +16,14 @@
 ## How success is judged
 
 Every tolerance was committed to the repository before the results it checks
-existed, so the git history shows that no threshold was set after seeing the
-numbers.
+existed, so the git history shows that no tolerance was set or loosened after the
+numbers existed. One numerical-hygiene step came after the first Monte Carlo
+results: differences in Δ below 10⁻¹⁰, which are rounding noise, are set to zero.
+It does not touch any tolerance or any of the paper's numbers.
 
-- **Monte Carlo:** each quartile of Table 1 within about three Monte Carlo
-  standard errors of the paper's, and the paper's qualitative claim (Ridge's
+- **Monte Carlo:** each quartile of Table 1 within a tolerance fixed in advance:
+  about three Monte Carlo standard errors of one simulation, or about two once the
+  noise in the paper's own table is counted too; and the paper's qualitative claim (Ridge's
   median below zero, Lasso's not, at weak signal).
 - **Finance 1:** the OLS out-of-sample $R^2$, which involves no tuning, within two
   points of the paper's; every method with the paper's sign; each shrinkage
