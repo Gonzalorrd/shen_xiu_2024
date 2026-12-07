@@ -109,7 +109,7 @@ MONTHLY_PREDICTORS = [
 FINANCE1_PREDICTORS = MONTHLY_PREDICTORS + ["eqis", "ik"]
 TARGET_COLUMNS = ["ret", "retx", "rf", "rf_comp", "eq_prem", "eq_prem_log",
                   "eq_prem_rfcomp", "eq_prem_log_rfcomp"]  # fmt: skip
-FINANCE1_TARGET_COLUMNS = TARGET_COLUMNS + ["eq_prem_glp"]  # annual GLP target
+FINANCE1_TARGET_COLUMNS = TARGET_COLUMNS + ["eq_prem_glp", "eq_prem_glp_rfcomp"]  # GLP targets
 YIELD_COLUMNS = ["tbl", "lty"]
 RETURN_COLUMNS = ["ret", "retx", "rf", "ltr", "infl", "eq_prem"]
 # Goyal input codes that aggregate.py aggregates (one rule per code).
