@@ -31,22 +31,22 @@ our Python solver (penalized.py). The verdict in the report is glmnet's; the Pyt
 run is reported next to it. We wrote that designation after seeing the first runs.
 No tolerance depends on the run, and none was changed after any result.
 
-If a file is missing, the tests that need it are skipped.
+The two draws files are committed in data_manual/, so a missing file is an error in
+test_each_run_was_drawn_with_the_seed_in_settings; the other tests skip if it is absent.
 """
 
 import numpy as np
 import pandas as pd
 import pytest
 
-from settings import config
+from settings import MC_GLMNET_DRAWS, MC_PYTHON_DRAWS, MC_SEED
 
-DATA_DIR = config("DATA_DIR")
 # The same tolerances are applied to two runs of the same Monte Carlo (same data, same
 # folds): one fitted with the real glmnet (R), the package the paper used, and one with
 # our Python penalized.py. Both are reported; neither tolerance depends on the run.
 DELTAS_PATHS = {
-    "glmnet": DATA_DIR / "monte_carlo_deltas_glmnet.parquet",
-    "python": DATA_DIR / "monte_carlo_deltas.parquet",
+    "glmnet": MC_GLMNET_DRAWS,
+    "python": MC_PYTHON_DRAWS,
 }
 DELTAS_PATH = DELTAS_PATHS["python"]  # kept for readers of the contract below
 
@@ -151,6 +151,16 @@ def test_each_run_has_every_panel_and_method_with_the_expected_number_of_draws(r
     }
     assert set(counts.index) == expected_cells
     assert (counts == N_REPLICATIONS).all(), counts[counts != N_REPLICATIONS].to_dict()
+
+
+@pytest.mark.parametrize("run", list(DELTAS_PATHS))
+def test_each_run_was_drawn_with_the_seed_in_settings(run):
+    """The draws are committed and doit does not rerun them when the seed changes, so
+    this is what catches draws left over from another seed (and a missing file)."""
+    path = DELTAS_PATHS[run]
+    assert path.exists(), f"{path} is missing: it is committed, restore it or rerun the Monte Carlo"
+    seeds = set(pd.read_parquet(path)["master_seed"])
+    assert seeds == {MC_SEED}, f"{path.name} was drawn with seed(s) {seeds}, settings.MC_SEED is {MC_SEED}"
 
 
 # ---------------------------------------------------------------------------

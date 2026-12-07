@@ -135,7 +135,15 @@ Without WRDS access, `doit` stops at `pull_crsp`. In that case, `doit --continue
 ## Monte Carlo of Figure 5 and Table 1
 
 The Monte Carlo (Ridge against Lasso under weak signals, 1,000 samples for each of three
-panels) has two runs that share the same draws and the same folds:
+panels) has two runs that share the same draws and the same folds. Their draws (about 6,000
+rows each, simulated, not raw data) are committed in `data_manual/`, so plain `doit` builds
+the exhibits, the numbers and the report from them in minutes, with no R and no 40-minute run
+(tasks `monte_carlo_exhibits` and `monte_carlo_numbers`). The runs themselves are opt-in:
+`doit -a monte_carlo:python` repeats the Python run (about 40 minutes on 10 cores) and
+`doit -a monte_carlo:glmnet` the glmnet run (needs R and `glmnet`). Both overwrite the
+committed draws. Each draws file records its seed in a `master_seed` column, and a test
+checks that it equals `MC_SEED`, so draws left over from another seed fail `run_pytest`.
+The commands, to run a step by hand:
 
 ```bash
 python src/run_monte_carlo.py           # our Python solver (penalized.py); about 40 minutes on 10 cores
@@ -145,8 +153,8 @@ python src/make_figure_a1.py            # Figure A1: the paper's Figure 5
 python src/make_monte_carlo_numbers.py  # the in-text numbers of the report (\stat{...})
 ```
 
-Each script reads or writes only `_data` and `_output`, and skips a run whose draws do not
-exist yet. The seed is the constant `MC_SEED` in `settings.py`; it cannot be changed from
+Each script reads or writes only `data_manual` and `_output`, and skips a run whose draws do not
+exist. The seed is the constant `MC_SEED` in `settings.py`; it cannot be changed from
 `.env`, the environment or the command line, so two people building the same commit get
 the same draws, whatever the number of worker processes.
 

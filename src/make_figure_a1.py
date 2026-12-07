@@ -1,6 +1,6 @@
 """Build Figure A1 (replication of the paper's Figure 5) from the saved Monte Carlo draws.
 
-One PNG per run that exists in DATA_DIR: ``figure_a1_glmnet.png`` (real glmnet, the
+One PNG per run that exists in data_manual/ (committed): ``figure_a1_glmnet.png`` (real glmnet, the
 paper's solver) and ``figure_a1_python.png`` (our Python solver). Run the Monte Carlo
 scripts first. From the project root:
 

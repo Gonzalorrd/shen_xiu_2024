@@ -36,10 +36,9 @@ import pandas as pd
 
 import run_monte_carlo as rmc
 import simulate_dgp
-from settings import MC_SEED, config
+from settings import MC_GLMNET_DRAWS, MC_SEED
 
-DATA_DIR = config("DATA_DIR")
-OUTPUT_PATH = DATA_DIR / "monte_carlo_deltas_glmnet.parquet"
+OUTPUT_PATH = MC_GLMNET_DRAWS
 R_SCRIPT = Path(__file__).with_name("glmnet_cv.R")
 # Replications per R call: amortizes R's start-up time, keeps temporary files small.
 CHUNK_SIZE = 25
@@ -124,6 +123,7 @@ def run_chunk(tasks, master_seed, n_obs, n_features, rscript):
                     "selected_first_lambda": bool(info["first"]),
                     "lambda_hat": float(info["lambda_min"]),
                     "n_nonzero": int(info["nnz"]),
+                    "master_seed": master_seed,
                 }
             )
     return rows
