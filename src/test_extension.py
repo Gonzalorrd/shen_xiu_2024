@@ -106,17 +106,40 @@ def test_first_window_sizes_match_the_frequency_ladder():
         assert (data.index < ff).sum() == n
 
 
-def test_ridge_and_lasso_share_folds_and_results_do_not_depend_on_workers():
+def test_ridge_and_lasso_get_the_same_folds_at_each_origin(monkeypatch):
+    folds_seen = {}
+
+    def recording_fit_cv(X, y, method, folds=None, seed=None):
+        folds_seen[method] = np.asarray(folds).copy()
+        return real_fit_cv(X, y, method, folds=folds, seed=seed)
+
+    real_fit_cv = ic.fit_cv
+    monkeypatch.setattr(ic, "fit_cv", recording_fit_cv)
+    rng = np.random.default_rng(0)
+    X, y = rng.normal(size=(40, 3)), rng.normal(size=40)
+    rx.make_fit_models(seed_number=0, freq="annual")(X, y, 4)
+    assert set(folds_seen) == {"ridge", "lasso"}
+    assert (folds_seen["ridge"] == folds_seen["lasso"]).all()
+    # The folds for one origin come only from (seed, rung, origin).
+    expected = ic.random_folds(40, rng=rx.origin_rng(0, "annual", 4))
+    assert (folds_seen["ridge"] == expected).all()
+
+
+def test_forecasts_are_reproducible_and_seeds_change_the_folds():
     panel = _synthetic_panel(end="1972")
     a = rx.forecast_rung(panel, "annual", seed_number=0, last_forecast=pd.Timestamp("1972-12-31"))
     b = rx.forecast_rung(panel, "annual", seed_number=0, last_forecast=pd.Timestamp("1972-12-31"))
     c = rx.forecast_rung(panel, "annual", seed_number=1, last_forecast=pd.Timestamp("1972-12-31"))
     pd.testing.assert_frame_equal(a, b)
     assert not np.allclose(a["lambda_lasso"], c["lambda_lasso"])  # seeds change the folds
-    # The folds for one origin come only from (seed, rung, origin).
-    f1 = ic.random_folds(30, rng=rx.origin_rng(0, "annual", 4))
-    f2 = ic.random_folds(30, rng=rx.origin_rng(0, "annual", 4))
-    assert (f1 == f2).all()
+
+
+def test_results_do_not_depend_on_the_number_of_workers(monkeypatch):
+    panel = _synthetic_panel(end="1970")
+    monkeypatch.setattr(rx, "load_panel", lambda panel_name, freq: panel)
+    one = rx.run_all_forecasts(freqs=("annual",), n_seeds=3, n_jobs=1)
+    two = rx.run_all_forecasts(freqs=("annual",), n_seeds=3, n_jobs=2)
+    pd.testing.assert_frame_equal(one, two)
 
 
 def test_summary_reports_every_model_and_the_ridge_lasso_gap():

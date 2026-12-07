@@ -230,7 +230,9 @@ def diagnostics(fc):
     - ``lasso_nsel``: predictors Lasso keeps; ``lasso_empty`` is the share of seeds
       in which it keeps none, the real-data counterpart of Table 1's #Zero.
     - ``ridge_lambda`` and ``lasso_lambda``: CV-chosen penalties. Theorem 3 implies
-      Ridge's lambda-hat falls as signals strengthen.
+      Ridge's lambda-hat falls as signals strengthen. They are on y's scale, which
+      differs across frequencies, so compare Ridge's across rungs as lambda / sd(y)
+      (the exhibits do).
     """
     g = fc.assign(lasso_empty=fc["nsel_lasso"] == 0).groupby(["freq", "date"])
     out = pd.DataFrame(
