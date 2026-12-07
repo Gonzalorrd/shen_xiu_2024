@@ -187,6 +187,14 @@ defaults = {
     **defaults,
 }
 
+## Monte Carlo seed
+# A committed constant on purpose: it is NOT in `defaults` and is not read through
+# `config()`, so neither .env, an environment variable, nor the command line can
+# change it. Two people building the same commit must get the same random draws.
+# Use it as `from settings import MC_SEED`.
+# Fixed before any Monte Carlo result existed. Do not change it after seeing results.
+MC_SEED = 32800
+
 
 def config(
     var_name,
