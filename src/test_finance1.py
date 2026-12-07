@@ -26,6 +26,11 @@ Results are read from ``finance1_r2oos.csv`` in OUTPUT_DIR, written by
 ``run_finance1.py`` (one row per panel, model and seed, with R2oos in percent).
 Until that file exists these tests skip, so CI stays green before the code lands.
 
+One check is about the code, not the paper: the file must hold every model on
+both panels, under all 50 seeds (OLS once). It carries no marker, so a short or
+partial run fails the normal test run instead of being reported as a finding,
+and a model missing from the file fails the tests that read it.
+
 The tests that compare our results with the paper carry the ``replication``
 marker, as the Monte Carlo tolerances do. A failure there is a finding about how
 well we replicate the paper, not a bug in the code. The normal test run
@@ -108,13 +113,31 @@ def _seed_r2oos(results, model):
     """R2oos across seeds for one model (one value for deterministic OLS)."""
     values = results.loc[results["model"] == model, "r2oos"]
     if values.empty:
-        pytest.skip(f"No results for {model} yet.")
+        pytest.fail(f"No results for {model} in {RESULTS_FILE}.")
     return values
 
 
 def _median_r2oos(results, model):
     """The reported number for a model: the median across seeds."""
     return _seed_r2oos(results, model).median()
+
+
+###############################################################################
+## The results file is complete (a code check, so no replication marker)
+###############################################################################
+
+
+@pytest.mark.parametrize("panel", ["G", "R"])
+@pytest.mark.parametrize("model", list(PAPER_R2OOS))
+def test_results_hold_every_model_under_every_seed(model, panel):
+    """A short or partial run fails here instead of being reported as a finding."""
+    results = _load_results_or_skip(panel)
+    seeds = results.loc[results["model"] == model, "seed"]
+    expected = N_SEEDS if model in MEDIAN_ABS_TOL else 1  # OLS runs once
+    assert len(seeds) == seeds.nunique() == expected, (
+        f"Panel {panel}, {model}: {len(seeds)} runs ({seeds.nunique()} distinct "
+        f"seeds), expected {expected}"
+    )
 
 
 ###############################################################################
@@ -143,7 +166,6 @@ def test_paper_value_inside_seed_band_or_median_tolerance(model):
     """The paper's value lies in our 5-95% seed band, or near our median."""
     results = _load_results_or_skip()
     values = _seed_r2oos(results, model)
-    assert len(values) == N_SEEDS, f"{model}: {len(values)} seeds, expected {N_SEEDS}"
     low, high = values.quantile(list(SEED_BAND_QUANTILES))
     median = values.median()
     paper = PAPER_R2OOS[model]
