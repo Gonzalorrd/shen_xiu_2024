@@ -14,7 +14,9 @@ redistributed.
   returns and inflation; summing for svar). Applied to Goyal's Monthly sheet,
   these rules reproduce his Quarterly and Annual sheets.
 - `finance1_panel_G`: annual, all 16 predictors, from Goyal's own Annual sheet.
-  This is the input to the Table 2 replication.
+  This is the input to the Table 2 replication. The Finance 1 panels also carry
+  the Table 2 target, `eq_prem_glp`, and its variant with the other risk-free
+  convention, `eq_prem_glp_rfcomp`.
 
 Each row is a period-end date. Predictors are measured at the end of the period
 and are not lagged. The target is the return earned during the period. To
@@ -49,4 +51,6 @@ discontinued.
 - **eq_prem**: `float64` Equity premium, ret - rf. Appendix B.8 pre-registered this simple premium, but it misses the OLS anchor (R2oos -94.86 vs. the paper's -81.08), so it is not the target.
 - **eq_prem_log**: `float64` Log equity premium, log(1 + ret) - log(1 + rf).
 - **eq_prem_rfcomp**: `float64` ret - rf_comp.
-- **eq_prem_log_rfcomp**: `float64` log(1 + ret) - log(1 + rf_comp): **the target y_t** (`TARGET`). It is the log S&P 500 return minus the log compounded 1-month T-bill return (Appendix B.2, C.2), passes the OLS anchor (R2oos -82.67), and at k months equals the sum of the k monthly values, which the extension needs.
+- **eq_prem_log_rfcomp**: `float64` log(1 + ret) - log(1 + rf_comp): **the target y_t of the frequency panels** (`TARGET`). It is the log S&P 500 return minus the log compounded 1-month T-bill return (Appendix C.2), and at k months it equals the sum of the k monthly values, which the extension needs.
+- **eq_prem_glp**: `float64` (Finance 1 panels only) log(Index_t + D12_t) - log(Index_{t-1}) - log(1 + rf_t): **the Table 2 target** (`FINANCE1_TARGET`). It is the annual premium as Giannone, Lenza and Primiceri's replication code builds it, which the paper's footnote 16 points to. On their copy of Goyal's file it reproduces their target to 8e-16, and on Panel G it gives the OLS anchor R2oos -81.63 (paper: -81.08). It adds 12-month dividends, so it does not add up across months.
+- **eq_prem_glp_rfcomp**: `float64` (Finance 1 panels only) The same with rf_comp (`FINANCE1_TARGET_RFCOMP`), for the robustness row with the other annual risk-free convention.

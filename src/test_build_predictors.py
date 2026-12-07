@@ -72,10 +72,17 @@ def test_targets_simple_and_log_premium_with_both_rf_conventions():
 
 def test_glp_premium_adds_d12_to_this_years_index_over_last_years():
     """eq_prem_glp = log(P_t + D12_t) - log P_{t-1} - log(1 + Rfree_t); none in year one."""
-    out = bp.glp_premium(_inputs())
+    inputs = _inputs()
+    out = bp.glp_premium(inputs, inputs["Rfree"])
     assert np.isnan(out.iloc[0])
     assert out.iloc[1] == pytest.approx(np.log(125.0 + 2.5) - np.log(100.0) - np.log(1.02))
-    assert out.name == bp.FINANCE1_TARGET
+
+
+def test_glp_premium_uses_the_risk_free_rate_it_is_given():
+    """eq_prem_glp_rfcomp: the same formula with the compounded monthly rate."""
+    inputs = _inputs()
+    out = bp.glp_premium(inputs, inputs["Rfree_comp"])
+    assert out.iloc[1] == pytest.approx(np.log(125.0 + 2.5) - np.log(100.0) - np.log(1.021))
 
 
 # Rows of Goyal's file as GLP used it (PredictorData2015.xlsx, Annual) and the
@@ -99,7 +106,7 @@ def test_glp_premium_reproduces_glp_target(years):
         columns=["Index", "D12", "Rfree"],
         index=pd.DatetimeIndex([f"{year}-12-31" for year in years], name="date"),
     )
-    out = bp.glp_premium(inputs)
+    out = bp.glp_premium(inputs, inputs["Rfree"])
     for (*_, expected), value in zip(rows[1:], out.iloc[1:]):
         assert value == pytest.approx(expected, abs=1e-12)
 
@@ -108,7 +115,7 @@ def test_glp_premium_rejects_a_missing_year():
     """With a gap, Index_{t-1} would be two years old."""
     inputs = _inputs().set_axis(pd.DatetimeIndex(["2000-12-31", "2002-12-31"]))
     with pytest.raises(ValueError, match="consecutive years"):
-        bp.glp_premium(inputs)
+        bp.glp_premium(inputs, inputs["Rfree"])
 
 
 def _synthetic_monthly(start="1999-01-31", end="2001-12-31"):
@@ -166,7 +173,7 @@ def test_infl_pit_uses_only_inflation_published_by_period_end():
 
 
 def test_finance1_panel_has_glp_target_in_its_first_year():
-    """eq_prem_glp is built before the cut, so the first panel year uses the prior Index."""
+    """Both GLP targets are built before the cut, so the first panel year uses the prior Index."""
     from aggregate import aggregate_to_k_months
 
     monthly = _synthetic_monthly()
@@ -175,13 +182,16 @@ def test_finance1_panel_has_glp_target_in_its_first_year():
         annual, monthly, pd.Timestamp("2000-01-01"), pd.Timestamp("2001-12-31")
     )
     first = annual.loc["2000-12-31"]
-    expected = (
-        np.log(first["Index"] + first["D12"])
-        - np.log(annual.loc["1999-12-31", "Index"])
-        - np.log1p(first["Rfree"])
+    price_part = np.log(first["Index"] + first["D12"]) - np.log(
+        annual.loc["1999-12-31", "Index"]
     )
     assert panel.index[0] == pd.Timestamp("2000-12-31")
-    assert panel[bp.FINANCE1_TARGET].iloc[0] == pytest.approx(expected)
+    assert panel[bp.FINANCE1_TARGET].iloc[0] == pytest.approx(
+        price_part - np.log1p(first["Rfree"])
+    )
+    assert panel[bp.FINANCE1_TARGET_RFCOMP].iloc[0] == pytest.approx(
+        price_part - np.log1p(first["Rfree_comp"])
+    )
     assert set(bp.FINANCE1_TARGET_COLUMNS) <= set(panel.columns)
 
 
@@ -245,9 +255,10 @@ def test_contract_lists_are_consistent():
     assert len(bp.FINANCE1_PREDICTORS) == 16
     assert set(bp.GOYAL_SOURCED) <= set(bp.FINANCE1_PREDICTORS)
     assert bp.TARGET in bp.TARGET_COLUMNS
-    # The GLP target is annual-only: it must not leak into the frequency panels.
-    assert bp.FINANCE1_TARGET in bp.FINANCE1_TARGET_COLUMNS
-    assert bp.FINANCE1_TARGET not in bp.TARGET_COLUMNS
+    # The GLP targets are annual-only: they must not leak into the frequency panels.
+    for glp_target in [bp.FINANCE1_TARGET, bp.FINANCE1_TARGET_RFCOMP]:
+        assert glp_target in bp.FINANCE1_TARGET_COLUMNS
+        assert glp_target not in bp.TARGET_COLUMNS
 
 
 ###############################################################################
