@@ -29,15 +29,6 @@ doit
 And that's it!
 
 
-### Running R Code
-
-This project includes R code. The R dependencies are managed alongside Python dependencies.
-
-The `environment.yml` file includes R packages. After creating the conda environment, R will be available.
-
-Make sure to uncomment the RMarkdown task from the `dodo.py` file, then run `doit` as before.
-
-
 ### Other commands
 
 #### Unit Tests and Doc Tests
