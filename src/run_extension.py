@@ -231,7 +231,9 @@ def diagnostics(fc):
     - ``lasso_nsel``: predictors Lasso keeps; ``lasso_empty`` is the share of seeds
       in which it keeps none, the real-data counterpart of Table 1's #Zero.
     - ``ridge_lambda`` and ``lasso_lambda``: CV-chosen penalties. Theorem 3 implies
-      Ridge's lambda-hat falls as signals strengthen.
+      Ridge's lambda-hat falls as signals strengthen. They are on y's scale, which
+      differs across frequencies, so compare Ridge's across rungs as lambda / sd(y)
+      (the exhibits do).
     - ``ridge_floor``: share of seeds in which CV chose the smallest lambda on
       glmnet's default path (1e-4 x lambda_max), so the grid, not the data, bound
       how little Ridge shrinks.
