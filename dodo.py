@@ -18,7 +18,7 @@ from pathlib import Path
 
 from doit.tools import config_changed
 
-from settings import MC_SEED, config
+from settings import MC_GLMNET_DRAWS, MC_PYTHON_DRAWS, config
 
 DOIT_CONFIG = {"backend": "sqlite3", "dep_file": "./.doit-db.sqlite"}
 
@@ -492,26 +492,11 @@ def task_extension_exhibits():
 ## Monte Carlo workstream: Figure 5 / Table 1 (Appendix A)
 ###############################################################
 
-MC_PYTHON_DRAWS = DATA_DIR / "monte_carlo_deltas.parquet"
-MC_GLMNET_DRAWS = DATA_DIR / "monte_carlo_deltas_glmnet.parquet"
 MC_NUMBERS = OUTPUT_DIR / "monte_carlo_numbers.tex"
-# Code every Monte Carlo run needs.
-MC_CORE = [
-    "./src/settings.py",
-    "./src/penalized.py",
-    "./src/simulate_dgp.py",
-    "./src/run_monte_carlo.py",
-]
 
-
-def mc_runs():
-    """Runs whose exhibits are built: Python always, glmnet once its draws exist.
-
-    glmnet needs R, which is optional, so the exhibits and the report must not
-    depend on it. Evaluated when doit loads this file: if the glmnet draws are
-    created during a run, run doit once more so the exhibits pick them up.
-    """
-    return ["python", "glmnet"] if MC_GLMNET_DRAWS.exists() else ["python"]
+# Both runs are always built: their draws are committed in data_manual/, so a clean
+# clone has them and needs neither R nor the 40-minute run.
+MC_RUNS = ["python", "glmnet"]
 
 
 def mc_exhibit_files(runs):
@@ -547,25 +532,27 @@ def run_glmnet_if_available():
 
 
 def task_monte_carlo():
-    """Monte Carlo of Figure 5 / Table 1: 1,000 replications for each of three panels."""
+    """Monte Carlo of Figure 5 / Table 1: 1,000 replications for each of three panels.
+
+    Opt-in: the draws are committed, so these tasks do nothing while their targets
+    exist (no file_dep and uptodate True on purpose: with a file_dep a fresh clone has
+    no doit record and would rerun the 40 minutes). To rerun on purpose:
+    ``doit -a monte_carlo:python`` or ``doit -a monte_carlo:glmnet``. A seed that
+    differs from the one in the draws is caught by a test, not by doit.
+    """
     yield {
         "name": "python",
-        "doc": "Ridge and Lasso with our Python implementation (about 40 minutes on 10 cores)",
+        "doc": "Rerun the Monte Carlo with our Python implementation (about 40 minutes on 10 cores)",
         "actions": ["python ./src/run_monte_carlo.py"],
-        "file_dep": MC_CORE,
-        # Rerun when the seed changes: the targets alone would not notice.
-        "uptodate": [config_changed({"MC_SEED": MC_SEED})],
+        "uptodate": [True],
         "targets": [MC_PYTHON_DRAWS],
-        "clean": True,
     }
     yield {
         "name": "glmnet",
-        "doc": "Same draws and folds with the real glmnet through R (optional)",
+        "doc": "Rerun the same draws and folds with the real glmnet through R (needs R and glmnet)",
         "actions": [run_glmnet_if_available],
-        "file_dep": [*MC_CORE, "./src/run_monte_carlo_glmnet.py", "./src/glmnet_cv.R"],
-        "uptodate": [config_changed({"MC_SEED": MC_SEED})],
+        "uptodate": [True],
         "targets": [MC_GLMNET_DRAWS],
-        "clean": True,
         "verbosity": 2,  # show the message when R or glmnet is missing
     }
 
@@ -573,7 +560,6 @@ def task_monte_carlo():
 def task_monte_carlo_exhibits():
     """Figure A1 and Table A1 (replication of Figure 5 and Table 1), from the saved draws."""
     draws = {"python": MC_PYTHON_DRAWS, "glmnet": MC_GLMNET_DRAWS}
-    runs = mc_runs()
     return {
         "actions": ["python ./src/make_figure_a1.py", "python ./src/make_table_a1.py"],
         "file_dep": [
@@ -583,9 +569,9 @@ def task_monte_carlo_exhibits():
             "./src/test_monte_carlo_tolerances.py",
             "./src/make_figure_a1.py",
             "./src/make_table_a1.py",
-            *[draws[run] for run in runs],
+            *[draws[run] for run in MC_RUNS],
         ],
-        "targets": mc_exhibit_files(runs),
+        "targets": mc_exhibit_files(MC_RUNS),
         "clean": True,
     }
 
@@ -601,7 +587,7 @@ def task_monte_carlo_numbers():
             "./src/write_latex_numbers.py",
             "./src/test_monte_carlo_tolerances.py",
             "./src/make_monte_carlo_numbers.py",
-            *[draws[run] for run in mc_runs()],
+            *[draws[run] for run in MC_RUNS],
         ],
         "targets": [MC_NUMBERS],
         "clean": True,
@@ -616,7 +602,7 @@ def task_monte_carlo_numbers():
 ## that writes them is in dodo.py, so the report recompiles when they change.
 REPORT_INPUTS = [
     MC_NUMBERS,
-    *mc_exhibit_files(mc_runs()),
+    *mc_exhibit_files(MC_RUNS),
     OUTPUT_DIR / "extension_numbers.tex",
     OUTPUT_DIR / "table_c3_extension.tex",
     OUTPUT_DIR / "figure_c3_extension.png",

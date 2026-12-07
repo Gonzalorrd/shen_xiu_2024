@@ -1,6 +1,6 @@
 """Build Table A1 (replication of the paper's Table 1) from the saved Monte Carlo draws.
 
-For each run that exists in DATA_DIR it writes ``table_a1_<run>.csv`` (long form: ours,
+For each run that exists in data_manual/ (committed) it writes ``table_a1_<run>.csv`` (long form: ours,
 paper's, difference, tolerance, within tolerance) and ``table_a1_<run>.tex`` (the tabular
 only; the report adds the caption), where <run> is ``glmnet`` or ``python``. From the project root:
 
