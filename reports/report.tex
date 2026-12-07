@@ -224,7 +224,11 @@ correction, each model with the benchmark by a Clark--West test, and every $R^2_
 carries a 90\% moving-block bootstrap band (Appendix~\ref{app:inference}). Two
 hypotheses and their decision rules were committed to the repository before any result
 existed: H1, Ridge beats Lasso at every frequency; H2, Ridge's advantage narrows as the
-frequency gets coarser.
+frequency gets coarser. One change came after results existed. The first full run used an
+interim implementation of the cross-validation and the tests, written while the team's
+shared code was not ready; as planned from the start, we then switched to the shared code,
+which also builds each fold's $\lambda$ path as \texttt{cv.glmnet} does. The switch moved
+the estimates slightly and changed neither verdict; the comparison is in pull request \#42.
 
 \paragraph{Results.} H1 holds at \stat{extHOneHolds} of the \stat{extRungs} frequencies
 and is significant at \stat{extHOneSignificant} (Table~\ref{tab:c3}): Ridge beats Lasso

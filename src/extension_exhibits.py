@@ -130,7 +130,8 @@ def training_target_sd(panel, freq):
     """1/n standard deviation of the training target at each forecast origin.
 
     The training window for origin t holds y_s for first_train <= s < t
-    (``run_extension.run_expanding_window``).
+    (``run_extension.run_expanding_window``, which moves to ``expanding_window.run``
+    when the extension switches to the shared engine).
     """
     first_train, _, _ = rx.rung_dates(freq)
     _, y = rx.design_matrices(panel)
