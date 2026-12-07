@@ -296,6 +296,7 @@ def task_run_update():
             "./src/expanding_window.py",
             "./src/models.py",
             "./src/penalized.py",
+            "./src/build_predictors.py",
             DATA_DIR / "finance1_panel_R.parquet",
             OUTPUT_DIR / "finance1_forecasts.parquet",
         ],
