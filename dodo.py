@@ -306,6 +306,10 @@ def no_data_newer_than(target):
     would not do: Panel R needs WRDS, and without it doit would skip every test. doit
     evaluates this check after the tasks defined above have run, so it sees the
     files they just rebuilt.
+
+    It is a heuristic on modification times: copying files with new timestamps
+    reruns the tests needlessly, and restoring an older parquet does not rerun them
+    (``doit forget run_pytest`` does).
     """
 
     def check():
