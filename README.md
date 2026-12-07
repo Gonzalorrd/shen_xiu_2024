@@ -44,7 +44,7 @@ The Monte Carlo (Ridge against Lasso under weak signals, 1,000 samples for each 
 panels) has two runs that share the same draws and the same folds:
 
 ```bash
-python src/run_monte_carlo.py           # our Python solver (penalized.py); about 90 minutes on 10 cores
+python src/run_monte_carlo.py           # our Python solver (penalized.py); about 40 minutes on 10 cores
 python src/run_monte_carlo_glmnet.py    # the real glmnet through R; needs r-glmnet (in environment.yml)
 python src/make_table_a1.py             # Table A1: ours against the paper's Table 1, with tolerances
 python src/make_figure_a1.py            # Figure A1: the paper's Figure 5
