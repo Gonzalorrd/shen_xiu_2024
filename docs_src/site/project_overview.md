@@ -1,14 +1,31 @@
 # Project Overview
 
-## shen_xiu_2024
+## Can Machines Learn Weak Signals? A replication and extension
 
-Replication and extension of Shen and Xiu (2024), Can Machines Learn Weak Signals? Ridge vs Lasso under weak signals: Monte Carlo (Figure 5) and the market equity premium (Table 2, Finance 1), with predictors rebuilt from Shiller, FRED, and CRSP and reconciled against Goyal's posted data.
+Shen and Xiu (2024) show that when each predictor carries only a weak signal,
+shrinking every coefficient (Ridge) beats a naive forecast out of sample, while
+selecting a few predictors (Lasso) cannot, whatever its tuning, even when the
+true model is sparse. This project rebuilds that evidence as a reproducible
+pipeline and extends it:
 
-| Section | Description |
-|---------|-------------|
-| Goals | Project objectives and success criteria |
-| Data Sources | Description of datasets and how they are obtained |
-| Methodology | Approach, methods, and implementation details |
+- **Replication.** The Monte Carlo of Figure 5 and Table 1, and the market
+  equity premium row of Table 2 ("Finance 1"), on the Welch--Goyal predictors.
+- **Data.** The predictors are rebuilt from primary sources (CRSP, FRED, Shiller)
+  and reconciled, series by series, against Goyal's posted file.
+- **Update.** The equity-premium exercise is rerun through 2025.
+- **Extension.** Ridge against Lasso at monthly, quarterly, semi-annual and annual
+  frequency, with forecast-comparison tests and the diagnostics the paper's
+  theory points to.
+
+Everything on this site is produced by `doit` from a clean clone of the
+repository, and the report takes every table, figure and number from the same
+pipeline.
+
+| Page | What it covers |
+|---|---|
+| [Goals](project_overview/goals) | The questions the project answers and how success is judged |
+| [Data Sources](project_overview/data_sources) | Where each series comes from, and what is rebuilt versus taken from Goyal |
+| [Methodology](project_overview/methodology) | Forecasting design, models, tests and the extension |
 
 ```{toctree}
 :maxdepth: 1
@@ -18,12 +35,3 @@ project_overview/goals
 project_overview/data_sources
 project_overview/methodology
 ```
-
-## To-Do
-
-- [ ] Define project goals and success criteria
-- [ ] Set up data pipeline and validate outputs
-- [ ] Explore and document datasets
-- [ ] Build initial charts and notebooks
-- [ ] Write up findings
-- [x] Initialize project from template
