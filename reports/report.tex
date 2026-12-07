@@ -149,20 +149,25 @@ difference of \stat{mcGlmnetLassoAQOneDiff}; for the third quartile ours is
 
 With our Python implementation, \stat{mcPythonCellsWithin} of \stat{mcPythonCellsTotal}
 cells are within the tolerance, against \stat{mcGlmnetCellsWithin} of
-\stat{mcGlmnetCellsTotal} with \texttt{glmnet}. The difference is concentrated in Ridge: in
+\stat{mcGlmnetCellsTotal} with \texttt{glmnet}. The cells outside are, for Python,
+\stat{mcPythonOutsideList}, and for \texttt{glmnet}, \stat{mcGlmnetOutsideList}. In
 panels A and B our Python run picks the first $\lambda$ in \stat{mcPythonRidgeAZero} and
 \stat{mcPythonRidgeBZero} draws, \texttt{glmnet} in \stat{mcGlmnetRidgeAZero} and
 \stat{mcGlmnetRidgeBZero}, and the paper reports \stat{mcPaperRidgeAZero} and
-\stat{mcPaperRidgeBZero}. When the first $\lambda$ is chosen, the fit is the null model and
-$\Delta$ is zero, so the same gap pushes the third quartile of Ridge in Python up to zero.
+\stat{mcPaperRidgeBZero}. The two runs agree on whether cross-validation picks the first
+$\lambda$ in \stat{mcFirstLambdaAgreement}\% of the \stat{mcDrawsTotal} draws.
 
-We do not have a tested explanation. We checked on a sample of draws that the two runs use
-the same $\lambda$ grid and the same folds, and that the cross-validation curves of
-\texttt{glmnet} differ from the exact Ridge solutions, most visibly at the largest
-$\lambda$. This is consistent with the coordinate descent of \texttt{glmnet} not returning
-exact solutions there, but we did not establish the mechanism. The verdict of
-Section~\ref{sec:montecarlo} is therefore that of \texttt{glmnet}, and the Python run is
-reported next to it.
+This agreement is not how our solver started. Our first version fitted each
+cross-validation fold exactly at the $\lambda$ grid of the full sample. It picked the first
+$\lambda$ clearly more often than \texttt{glmnet} and left several Ridge cells outside the
+tolerance. A reviewer found the reason: \texttt{cv.glmnet} gives every fold its own
+$\lambda$ path, built from the fold's training rows, with the null model at Ridge's first
+$\lambda$, and then reads the fold's solutions at the full-sample $\lambda$ values by linear
+interpolation. We changed our solver to do the same, after seeing the gap. The change
+touches no tolerance, threshold or paper value, and a test compares our cross-validation
+curves with stored output of \texttt{cv.glmnet}. The verdict of
+Section~\ref{sec:montecarlo} remains that of \texttt{glmnet}, designated before we compared
+the two runs, and the Python run is reported next to it.
 
 A second, separate detail concerns the scale of the target. For a Gaussian response,
 \texttt{glmnet} standardizes $y$ and reports $\lambda$ on the original scale, so its Ridge
