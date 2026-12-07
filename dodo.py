@@ -405,7 +405,8 @@ def task_run_extension():
             "file_dep": [
                 "./src/settings.py",
                 "./src/build_predictors.py",
-                "./src/interim_contracts.py",
+                "./src/penalized.py",
+                "./src/inference.py",
                 "./src/run_extension.py",
                 *[DATA_DIR / f"panel_{panel}_{freq}.parquet" for freq in PANEL_FREQUENCIES],
             ],

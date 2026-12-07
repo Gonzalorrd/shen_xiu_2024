@@ -11,7 +11,6 @@ import pandas as pd
 import pytest
 
 import extension_exhibits as ex
-import interim_contracts as ic
 import run_extension as rx
 
 # ---------------------------------------------------------------------------
@@ -65,9 +64,9 @@ def test_training_target_sd_uses_the_same_windows_as_the_forecasts():
 
     def spy(X_train, y_train, origin_number):
         seen[origin_number] = y_train.std()  # numpy: ddof = 0
-        return {"ols": ic.fit_ols(X_train, y_train)}
+        return {"ols": rx.fit_ols(X_train, y_train)}
 
-    out = ic.run_expanding_window(X_lagged, y, "1948-12-31", "1965-12-31", "1975-12-31", spy)
+    out = rx.run_expanding_window(X_lagged, y, "1948-12-31", "1965-12-31", "1975-12-31", spy)
     np.testing.assert_allclose(sd.loc[out.index].to_numpy(), [seen[i] for i in range(len(out))])
 
 
