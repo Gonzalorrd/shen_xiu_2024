@@ -80,6 +80,10 @@ TABLE_COLUMNS = [
     "series", "frequency", "source", "class", "threshold", "n",
     "corr", "mean_abs_gap", "max_abs_gap", "date_max_gap", "result",
 ]  # fmt: skip
+# Left out of the report's LaTeX table, kept in the parquet and on the ChartBook page:
+# with Source the table is wider than the page, and Class repeats Min. corr. (one
+# threshold per class, as the caption states).
+LATEX_DROPPED_COLUMNS = ["source", "class"]
 
 FIGURE_SERIES = {
     "d/p": "d/p, log dividend-price ratio",
@@ -308,10 +312,15 @@ def plot_figure_c1_html(data, path):
 
 
 def table_c1_latex(table, caption):
-    """Table C1 as a LaTeX table with its caption."""
-    display = table.assign(
+    """Table C1 as a LaTeX table with its caption, sized for the report.
+
+    Leaves out LATEX_DROPPED_COLUMNS so the table fits the text width, and rules the
+    table with \\hline instead of booktabs, which the report does not load.
+    """
+    display = table.drop(columns=LATEX_DROPPED_COLUMNS).assign(
         threshold=table["threshold"].map(lambda x: "" if pd.isna(x) else f"{x:.2f}"),
-        n=table["n"].map(lambda x: "" if pd.isna(x) else str(x)),
+        # int(): Series.map hands floats to the lambda even for an Int64 column.
+        n=table["n"].map(lambda x: "" if pd.isna(x) else str(int(x))),
         corr=table["corr"].map(lambda x: "" if pd.isna(x) else f"{x:.4f}"),
         mean_abs_gap=table["mean_abs_gap"].map(
             lambda x: "" if pd.isna(x) else f"{x:.4f}"
@@ -320,19 +329,29 @@ def table_c1_latex(table, caption):
         date_max_gap=table["date_max_gap"].map(
             lambda x: "" if pd.isna(x) else f"{x:%Y-%m}"
         ),
-        **{"class": table["class"].fillna("")},
     ).rename(
         columns={
-            "series": "Series", "frequency": "Freq.", "source": "Source",
-            "class": "Class", "threshold": "Min. corr.", "n": "N", "corr": "Corr.",
-            "mean_abs_gap": "Mean |gap|", "max_abs_gap": "Max |gap|",
-            "date_max_gap": "Largest gap", "result": "Result",
+            "series": "Series", "frequency": "Freq.", "threshold": "Min. corr.",
+            "n": "N", "corr": "Corr.", "mean_abs_gap": "Mean |gap|",
+            "max_abs_gap": "Max |gap|", "date_max_gap": "Largest gap",
+            "result": "Result",
         }
     )  # fmt: skip
-    return display.to_latex(
+    latex = display.to_latex(
         index=False, escape=True, caption=caption, label="tab:C1",
-        column_format="lllllrrrrll", position="htbp",
+        column_format="lllrrrrll", position="htbp",
     )  # fmt: skip
+    for rule in ("\\toprule", "\\midrule", "\\bottomrule"):
+        latex = latex.replace(rule, "\\hline")
+    # In text mode, pdfLaTeX's default font encoding prints | as a dash and < as an
+    # inverted exclamation mark; math mode prints both correctly in either engine.
+    latex = latex.replace("|gap|", "$|$gap$|$").replace(" < ", " $<$ ")
+    # Smaller type and column padding for the tabular only (the caption keeps its size);
+    # both stay inside the table environment.
+    return latex.replace(
+        "\\begin{tabular}",
+        "\\centering\n\\small\n\\setlength{\\tabcolsep}{4pt}\n\\begin{tabular}",
+    )
 
 
 def main(data_dir=DATA_DIR, output_dir=OUTPUT_DIR):

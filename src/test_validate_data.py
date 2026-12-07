@@ -100,6 +100,23 @@ def test_table_caption_names_the_failures_and_counts_the_passes():
     assert "Table C2 reports the Finance 1 results on both panels" in caption
 
 
+def test_latex_table_is_sized_for_the_report_and_needs_no_extra_package():
+    """With Source the table is wider than the report's text width, and the report
+    loads no booktabs, so the LaTeX version drops Source and Class (both stay in the
+    parquet) and uses \\hline. Text-mode | and < print as other glyphs in pdfLaTeX."""
+    table = vd.build_table_c1(*_toy_panels())
+    latex = vd.table_c1_latex(table, vd.table_c1_caption(table, MONTHS[0], MONTHS[-1]))
+    header = next(line for line in latex.splitlines() if line.startswith("Series &"))
+    n_columns = len(vd.TABLE_COLUMNS) - len(vd.LATEX_DROPPED_COLUMNS)
+    assert header.count("&") == n_columns - 1
+    assert "Source" not in header and "Class" not in header
+    assert set(vd.LATEX_DROPPED_COLUMNS) <= set(table.columns)  # still in the parquet
+    assert not any(rule in latex for rule in ("\\toprule", "\\midrule", "\\bottomrule"))
+    assert "Mean $|$gap$|$" in header
+    assert "$<$" in latex and " < " not in latex  # the failing ntis row in the caption
+    assert f"& {len(MONTHS)} &" in latex and f"{len(MONTHS)}.0" not in latex
+
+
 def test_figure_data_holds_both_panels_and_their_difference():
     monthly_r, monthly_g, _, _ = _toy_panels()
     data = vd.figure_c1_data(monthly_r, monthly_g)
