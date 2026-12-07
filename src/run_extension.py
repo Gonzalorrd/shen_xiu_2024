@@ -39,8 +39,9 @@ Outputs (in OUTPUT_DIR)
   (median across seeds, seed range, block-bootstrap band), Clark-West against
   the benchmark, and for Ridge vs. Lasso the Diebold-Mariano (HLN) test.
 - ``extension_diagnostics_{P}.parquet``: one row per (frequency, forecast date):
-  Lasso's active-set size, whether it selected nothing, and both lambda-hats,
-  as medians across seeds.
+  Lasso's active-set size, whether it selected nothing, both lambda-hats, and
+  whether Ridge's lambda-hat sits at the bottom of the grid (medians or shares
+  across seeds).
 
 Run ``python src/run_extension.py`` (Panel G) or ``python src/run_extension.py R``.
 """
@@ -233,6 +234,9 @@ def diagnostics(fc):
       Ridge's lambda-hat falls as signals strengthen. They are on y's scale, which
       differs across frequencies, so compare Ridge's across rungs as lambda / sd(y)
       (the exhibits do).
+    - ``ridge_floor``: share of seeds in which CV chose the smallest lambda on
+      glmnet's default path (1e-4 x lambda_max), so the grid, not the data, bound
+      how little Ridge shrinks.
     """
     g = fc.assign(lasso_empty=fc["nsel_lasso"] == 0).groupby(["freq", "date"])
     out = pd.DataFrame(
@@ -241,6 +245,7 @@ def diagnostics(fc):
             "lasso_empty": g["lasso_empty"].mean(),
             "ridge_lambda": g["lambda_ridge"].median(),
             "lasso_lambda": g["lambda_lasso"].median(),
+            "ridge_floor": g["floor_ridge"].mean(),
             "n_train": g["n_train"].first(),
         }
     ).reset_index()

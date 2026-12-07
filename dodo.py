@@ -425,3 +425,28 @@ def task_run_extension():
             ],
             "clean": True,
         }
+
+
+def task_extension_exhibits():
+    """Extension exhibits: Table C3, Figures C3 and C4, and the numbers Section 5 prints."""
+    for panel in EXTENSION_PANELS:
+        suffix = "" if panel == "G" else f"_{panel}"
+        yield {
+            "name": panel,
+            "actions": [f"python ./src/extension_exhibits.py {panel}"],
+            "file_dep": [
+                "./src/extension_exhibits.py",
+                "./src/run_extension.py",
+                "./src/write_latex_numbers.py",
+                OUTPUT_DIR / f"extension_results_{panel}.parquet",
+                OUTPUT_DIR / f"extension_diagnostics_{panel}.parquet",
+                *[DATA_DIR / f"panel_{panel}_{freq}.parquet" for freq in PANEL_FREQUENCIES],
+            ],
+            "targets": [
+                OUTPUT_DIR / f"table_c3_extension{suffix}.tex",
+                OUTPUT_DIR / f"figure_c3_extension{suffix}.png",
+                OUTPUT_DIR / f"figure_c4_extension{suffix}.png",
+                OUTPUT_DIR / f"extension_numbers{suffix}.tex",
+            ],
+            "clean": True,
+        }
