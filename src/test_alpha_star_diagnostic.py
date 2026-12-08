@@ -104,6 +104,10 @@ def test_summary_has_one_row_per_panel_and_alpha_star_only_where_the_theorem_app
     assert len(summary) == 3
     assert (summary["n_draws"] == SMALL["n_replications"]).all()
     assert (summary["q1"] <= summary["median"]).all() and (summary["median"] <= summary["q3"]).all()
+    # The standard error of the mean is the standard deviation over sqrt(draws).
+    first = draws[(draws["r2"] == 0.05) & (draws["q"] == 0.2)]["delta"]
+    assert summary["mean_se"].iloc[0] == pytest.approx(first.std(ddof=1) / np.sqrt(len(first)))
+    assert (summary["mean_se"] > 0).all()
     theory = asd.alpha_star(asd.optimal_lambda(constants), constants)
     weak = summary[summary["weak_signal"]]
     strong = summary[~summary["weak_signal"]]

@@ -17,7 +17,7 @@ Replication and extension of Shen and Xiu (2024), Can Machines Learn Weak Signal
 - **Data:** Welch–Goyal panels at the four frequencies, aggregated from monthly data with the same rules at every frequency.
   - Target: the log equity premium on compounded T-bills (`TARGET`).
   - Predictors: the 14 monthly Welch–Goyal predictors, with release-lagged inflation (`infl_pit`), so that every forecast uses only published data.
-  - The panels come from `src/build_predictors.py`: Panel G (Goyal's posted workbook) runs by default, and Panel R (rebuilt from primary sources) runs through the same code.
+  - The panels come from `src/build_predictors.py`. Panel G (Goyal's posted workbook) gives the headline results; Panel R (rebuilt from primary sources, needs WRDS) runs through the same code as a robustness check, and its verdicts are the same.
 - **Forecasts:** expanding window, training targets from 1948, out-of-sample forecasts from 1965 through `END_DATE`.
   - Every model is refit and retuned at every forecast origin.
   - To forecast period t, we train on (y_s, x_{s-1}) for s < t, so no training target overlaps the forecast.
@@ -50,6 +50,20 @@ Replication and extension of Shen and Xiu (2024), Can Machines Learn Weak Signal
 - **Caveat we state up front.** Signal per period grows roughly with h, but the number of observations shrinks roughly as n/h, so H2 is not guaranteed. If Ridge's advantage does not depend on frequency, that is a finding, not a failure.
 - **One change after results existed.** The first full run used an interim implementation of the cross-validation and the tests, written while the team's shared `penalized.py` and `inference.py` were not ready. As planned from the start, we switched to the shared code afterwards (#42); it also builds each fold's λ path as `cv.glmnet` does. The estimates moved slightly (the annual Ridge − Lasso gap went from 15.35 to 17.63 pp) and neither verdict changed.
 
+**Results** (report, Section 5; Table C3 and Figures C3–C4). Out-of-sample R² against the prevailing mean, forecasts 1965–2025, median across 20 seeds:
+
+| | Monthly | Quarterly | Semi-annual | Annual |
+|---|---|---|---|---|
+| Ridge | −1.43% | −3.92% | −3.62% | −8.86% |
+| Lasso | −3.11% | −10.29% | −16.50% | −27.08% |
+| Ridge − Lasso (pp) | 1.78 | 6.02 | 13.33 | 17.63 |
+| Diebold–Mariano p (one-sided) | 0.012 | 0.008 | 0.005 | 0.001 |
+
+- **H1 holds:** Ridge beats Lasso at all four frequencies, significantly at all four.
+- **H2 is not supported:** Ridge's lead grows as the frequency gets coarser instead of narrowing. The diagnostics suggest why, without testing it: coarser frequencies show no sign of stronger signals, while they leave fewer observations per predictor, and Lasso suffers more from small samples than Ridge.
+- **Neither method beats the historical mean** at any frequency.
+- **Robustness on our rebuilt data (Panel R):** the same verdicts. Ridge beats Lasso at all four frequencies, significantly at all four, and the gap goes from 1.56 pp at monthly frequency to 11.50 pp at annual frequency.
+
 **Tests** (`src/test_extension.py`):
 - the predictors, rung dates and first-window sizes (204, 68, 34, 17);
 - training windows end before each forecast;
@@ -58,12 +72,14 @@ Replication and extension of Shen and Xiu (2024), Can Machines Learn Weak Signal
 - Ridge and Lasso receive the same folds at each origin, and their fits equal `penalized.fit_cv` on those folds;
 - the Diebold–Mariano and Clark–West tests point the right way, and the bootstrap bands contain the estimate and are reproducible.
 
-`penalized.py` and `inference.py` have their own tests (`src/test_penalized.py`, `src/test_inference.py`).
+`src/test_extension_exhibits.py` also checks that every verdict the report states in words matches the generated numbers of both panels (for example, that the gap grows from monthly to annual), so the text cannot drift from the results. `penalized.py` and `inference.py` have their own tests (`src/test_penalized.py`, `src/test_inference.py`).
 
 **Outputs:**
 - Table C3: R²oos by frequency and model, with the DM and Clark–West tests.
 - Figure C3: R²oos and the Ridge − Lasso gap against p/n, with bootstrap bands.
 - Figure C4: Lasso's active set and Ridge's λ̂ through time, by frequency.
+
+Each is written for Panel G (`table_c3_extension.tex`, ...) and for Panel R (the same names with `_R`), together with the numbers the report prints (`extension_numbers.tex` and `extension_numbers_R.tex`).
 
 ## Quick Start
 

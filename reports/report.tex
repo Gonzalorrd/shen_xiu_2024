@@ -30,6 +30,7 @@
 \loadnumbers{monte_carlo_numbers.tex}
 \loadnumbers{data_numbers.tex}
 \loadnumbers{extension_numbers.tex}
+\loadnumbers{extension_numbers_R.tex}
 
 % \stat{name} prints a generated number, or ?? if its file has not been generated yet.
 % Values are stored as \stat@name (see src/write_latex_numbers.py), so a name never
@@ -66,6 +67,12 @@
 \maketitle
 
 \begin{abstract}
+% Extension (Fernando): one or two sentences, to be merged into the abstract.
+Our extension reruns the comparison at monthly, quarterly, semi-annual and annual frequency:
+Ridge beats Lasso at \stat{extHOneHolds} of the \stat{extRungs} frequencies, and its lead
+grows rather than narrows as observations become scarcer, though neither method beats the
+historical mean.
+
 \todobox{everyone, at the end}{Fewer than 150 words: what we replicate, what we update,
 what the extension adds, and where we do not replicate the paper.}
 \end{abstract}
@@ -77,6 +84,17 @@ what the extension adds, and where we do not replicate the paper.}
 Of the \stat{mcGlmnetCellsTotal} cells of our replication of Table~1 of
 \citet{shenxiu2024} (the Monte Carlo), \stat{mcGlmnetCellsWithin} fall within the tolerance
 we fixed before running anything.
+
+The extension (Section~\ref{sec:extension}) compares Ridge and Lasso at monthly, quarterly,
+semi-annual and annual frequency, one step ahead, so the ratio of predictors to observations
+in the first training window rises from \stat{extPOverNMonthly} to \stat{extPOverNAnnual}.
+Ridge beats Lasso at \stat{extHOneHolds} of the \stat{extRungs} frequencies, significantly at
+\stat{extHOneSignificant}, so the paper's ranking holds at every frequency we tried, on
+Goyal's data and on our rebuilt data alike. Our second pre-registered hypothesis, that Ridge's
+lead narrows as the frequency gets coarser, is \stat{extHTwoVerdict}: the lead goes from \stat{extGapMonthly} percentage points of
+out-of-sample $R^2$ at monthly frequency to \stat{extGapAnnual} at annual frequency. Ridge
+beats the historical mean at \stat{extRidgeBeatsMean} of the \stat{extRungs} frequencies, and
+Lasso trails Ridge at all of them.
 
 \todobox{everyone, at the end}{Main findings of each part, in a few sentences each, with
 numbers printed through \texttt{\textbackslash stat}.}
@@ -132,6 +150,11 @@ before the run. \#Zero counts the samples where cross-validation chose the large
 $\lambda$ on the path, which is the zero predictor.}
 \label{tab:a1}
 \end{table}
+
+Appendix~\ref{app:montecarlo} adds a check of Theorem~2 that does not use cross-validation:
+with Ridge fixed at its optimal tuning, the mean of $\Delta$ at $R^2=5\%$ is about
+\stat{mcAlphaStarGapA} above the theoretical limit $\alpha^*=\stat{mcAlphaStarRealized}$ at
+$n=\stat{mcNObs}$.
 
 \subsection{Where we do not replicate}
 
@@ -390,8 +413,16 @@ does not report its grid; we use \texttt{glmnet}'s default, as in our Monte Carl
 (Section~\ref{sec:montecarlo}), and if the paper did too, its setup shares this limit. The Clark--West test rejects
 the benchmark at some frequencies where $R^2_{oos}$ is negative: it tests whether the
 predictors carry information in population, not whether the estimated forecast beats the
-benchmark in this sample. Finally, these results use Goyal's posted predictors (Panel~G);
-the same code runs on our rebuilt predictors (Panel~R).
+benchmark in this sample.
+
+\paragraph{On our rebuilt predictors.} The results above use Goyal's posted predictors
+(Panel~G). Rerun with the same code on the predictors we rebuild from primary sources
+(Panel~R, Section~\ref{sec:data}), the verdicts are the same: Ridge beats Lasso at
+\stat{extPanelRHOneHolds} of the \stat{extRungs} frequencies, significantly at
+\stat{extPanelRHOneSignificant}; H2 is \stat{extPanelRHTwoVerdict}, with the gap going from
+\stat{extPanelRGapMonthly} percentage points at monthly frequency to
+\stat{extPanelRGapAnnual} at annual frequency; and Ridge beats the historical mean at
+\stat{extPanelRRidgeBeatsMean} of the \stat{extRungs} frequencies.
 
 \begin{table}[htbp]
 \centering
@@ -443,6 +474,21 @@ For the data, the ik proxy fails its threshold fixed before the comparison
 (\stat{dataIkCorr} against \stat{dataCorrMinProxy}), and b/m, eqis and dfr are not rebuilt but
 taken from Goyal in both panels (Section~\ref{sec:data}).
 
+The extension has no values in the paper to match, so its limits concern how far its findings
+reach (Section~\ref{sec:extension}). The verdicts are the same on Goyal's posted predictors
+(Panel~G) and on ours (Panel~R), so they do not hinge on one source; but both panels cover one
+market and the same predictors. At annual frequency the first training window has
+\stat{extFirstWindowAnnual} observations and the test sample
+\stat{extForecastsAnnual} forecasts, so the 90\% bootstrap band on the Ridge $-$ Lasso gap is
+wide, from \stat{extGapLoAnnual} to \stat{extGapHiAnnual} percentage points. Each
+Diebold--Mariano $p$-value we report is the median across \stat{extSeeds} cross-validation
+seeds, not a single test. In \stat{extRidgeFloorMonthly}\% of monthly forecasts,
+cross-validation picks the smallest $\lambda$ on the path, so there the grid rather than the
+data limits how little Ridge shrinks. Our explanation of why the second hypothesis fails is
+suggested by the diagnostics, not tested. Finally, the first full run used an interim
+implementation of the cross-validation and the tests; we switched to the team's shared code
+after results existed, which moved the estimates slightly and changed neither verdict.
+
 \todobox{everyone}{The same, for each of your parts: what does not match the paper, how large
 the gap is, and what we know or do not know about why.}
 
@@ -458,6 +504,20 @@ which has a long right tail and is within $\pm\stat{mcLassoQThreeTol}$. The numb
 is a binomial count, so its tolerance is $\pm\stat{mcZeroTolLasso}$ for Lasso and
 $\pm\stat{mcZeroTolRidge}$ for Ridge, and $\pm\stat{mcZeroTolFloor}$ when the paper reports
 none.
+
+\paragraph{Theory check without cross-validation.} Theorem~2 gives the limit of $\Delta$ for
+Ridge with a fixed tuning parameter, so it does not depend on cross-validation. We fit the
+paper's Ridge at the optimal value
+$\lambda_n=\tau^{-1}\sigma_\varepsilon^2\theta_1/\sigma_\beta^2$ on the same
+\stat{mcReplications} samples of each panel. With the constants of our design the limit is
+$\alpha^*=\stat{mcAlphaStarRealized}$; the paper's nominal value, $-\theta_2$, is
+\stat{mcAlphaStarNominal}. Ridge beats the zero predictor in every panel. At $R^2=5\%$ the
+mean of $\Delta$ is \stat{mcAlphaStarMeanA} in panel A and \stat{mcAlphaStarMeanB} in panel B,
+which is \stat{mcAlphaStarGapA} and \stat{mcAlphaStarGapB} above the limit, or
+\stat{mcAlphaStarSEsA} and \stat{mcAlphaStarSEsB} standard errors of the mean, so it is not
+simulation noise; in panel C, which is not a weak-signal case, it
+is \stat{mcAlphaStarMeanC}. As planned, we set no tolerance on this check. We have no tested
+explanation for the gap at $R^2=5\%$: the theorem is a limit and $n=\stat{mcNObs}$.
 
 \section{Our Python implementation of Ridge and Lasso}
 \label{app:python}

@@ -331,9 +331,208 @@ known
 #
 # ### 8.1 Finance 1 replication and update (Alexander)
 #
-# *To be added: the expanding-window design on `finance1_panel_G` and
-# `finance1_panel_R`, and where Table 2's numbers come from.*
+# Finance 1 forecasts the annual target from the 16 predictors of
+# `finance1_panel_G` and `finance1_panel_R` in an expanding window (Appendix
+# B.3, `src/expanding_window.py`). To forecast year $t$, a model is trained on
+# every pair $(y_s, x_{s-1})$ from the first training year up to $s = t - 1$,
+# and then forecasts $y_t$ from $x_{t-1}$. In each window the predictors are
+# standardized with that window's own mean and standard deviation, the tuning
+# parameters are chosen again by cross-validation, and the benchmark
+# $\bar{y}_t$ is the prevailing mean, the window's average $y$. Over the
+# forecast years,
 #
+# $$R^2_{oos} = 100 \left(1 - \frac{\sum_t (y_t - \hat{y}_t)^2}{\sum_t (y_t - \bar{y}_t)^2}\right).$$
+#
+# The table runs OLS through the same runner as Table 2 (`run_finance1.py`):
+# on both panels over the paper's sample, and on Panel R through its last year
+# for the update. OLS has no tuning and no randomness, so this one number
+# checks the data, the timing and the R2oos formula together.
+
+# %%
+import expanding_window as ew
+import finance1_exhibits as fx
+import finance1_files as files
+import run_finance1 as rf
+import run_update as ru
+
+finance1 = {p: bp.load_finance1_panel(p) for p in bp.PANELS}
+update_end = ru.last_year(finance1[ru.UPDATE_PANEL])
+
+
+def ols_run(panel, end=rf.REPLICATION_END):
+    """OLS forecasts of the Finance 1 target, as run_finance1.py makes them."""
+    return rf.run_one(finance1[panel], panel, bp.FINANCE1_TARGET, "OLS", 0, end=end)
+
+
+def window_summary(run):
+    """The expanding window behind one run, and its R2oos."""
+    years = pd.DatetimeIndex(run["date"]).year
+    return {
+        "training from": int(rf.FIRST_TRAIN),
+        "first forecast": years.min(),
+        "last forecast": years.max(),
+        "forecasts": len(run),
+        "first window (years)": run["n_train"].iloc[0],
+        "last window (years)": run["n_train"].iloc[-1],
+        "OLS R2oos (%)": round(ew.r2oos(run), 2),
+    }
+
+
+ols_runs = {(p, "replication"): ols_run(p) for p in bp.PANELS}
+ols_runs[(ru.UPDATE_PANEL, "update")] = ols_run(ru.UPDATE_PANEL, end=update_end)
+design = pd.DataFrame(
+    [
+        {"panel": p, "run": name, **window_summary(run)}
+        for (p, name), run in ols_runs.items()
+    ]
+)
+print(
+    f"OLS on Panel G, {rf.FORECAST_START}-{rf.REPLICATION_END}: "
+    f"{ew.r2oos(ols_runs[('G', 'replication')]):.2f}%; "
+    f"the paper's Table 2: {fx.PAPER_R2OOS['OLS']:.2f}%."
+)
+design
+
+# %% [markdown]
+# Our Finance 1 row of Table 2 comes from the committed R2oos,
+# `data_manual/finance1_r2oos_G.csv` and `finance1_r2oos_R.csv`: one row per
+# panel, model and seed. `run_finance1.py` writes them in the opt-in doit task
+# `run_finance1` (under an hour per panel on 8 cores), so a clean clone reads
+# them instead of rerunning. Every model but OLS is run under each seed, which
+# changes the CV folds, the tree randomness and the SGD order (Appendix
+# B.6(2)). The number we report is the median across seeds, with the 5-95%
+# band of the seeds next to it; `finance1_exhibits.table_b1` computes both
+# from those files, here and for the report's Table B1.
+
+# %%
+results = fx.load_results()
+seeds = results.groupby(["panel", "model"]).size()
+ols_file = results[results["model"] == "OLS"].set_index("panel")["r2oos"]
+ols_live = pd.Series({p: ew.r2oos(ols_runs[(p, "replication")]) for p in bp.PANELS})
+print(
+    f"Committed R2oos: {len(results)} rows, {seeds.max()} seeds per model and "
+    f"{seeds.min()} for OLS. Largest gap between its OLS rows and the runs above: "
+    f"{(ols_file - ols_live).abs().max():.1e} points."
+)
+fx.table_b1(results).set_index("model").rename(index=fx.LABELS).round(2)
+
+# %% [markdown]
+# The update (Appendix C.4) keeps the design, the models, the grids and the
+# seeds, and moves only the end of the sample: Panel R through its last year.
+# `run_update.py` reuses the replication's Panel R forecasts and adds the new
+# years; its R2oos are committed too (`data_manual/finance1_update_r2oos.csv`,
+# with the year they end in). `finance1_exhibits.table_c2` sets the three
+# versions side by side, as in the report's Table C2.
+
+# %%
+update_results = pd.read_csv(files.update_results())
+committed_end = fx.update_end_year(update_results)
+print(
+    f"The committed update ends in {committed_end}; Panel R's last year is {update_end}."
+)
+table_c2 = fx.table_c2(results, update_results, committed_end)
+table_c2.set_index("model").rename(index=fx.LABELS).round(2)
+
+# %% [markdown]
+# Why the median: the seeds of one model can land far apart. Each dot is one
+# seed on Panel G, spread vertically only so that the dots do not overlap; the
+# tick is their median, the line under them the 5-95% band, and the diamond
+# the paper's number. OLS has a single run, far to the left, so it stays in
+# the tables.
+
+# %%
+from validate_data import BASELINE, COLOR_G, GRID, INK, INK_SECONDARY, SURFACE
+
+seeds_g = seeds.loc[fx.FIGURE_PANEL]
+chart_models = [m for m in fx.PAPER_R2OOS if seeds_g.get(m, 0) > 1]
+row = {m: k for k, m in enumerate(chart_models)}
+labels = [fx.LABELS[m] for m in chart_models]
+dots = results[
+    (results["panel"] == fx.FIGURE_PANEL) & results["model"].isin(chart_models)
+]
+summary = fx.seed_summary(dots).set_index("model").loc[chart_models]
+jitter = np.random.default_rng(0).uniform(-0.2, 0.2, len(dots))
+band_y = 0.36  # the band sits just under each row of dots
+
+fig = go.Figure()
+fig.add_trace(
+    go.Scatter(
+        x=[x for m in chart_models for x in (*summary.loc[m, ["low", "high"]], None)],
+        y=[y for k in row.values() for y in (k + band_y, k + band_y, None)],
+        text=[t for a in labels for t in (f"{a}: 5th pct.", f"{a}: 95th pct.", "")],
+        mode="lines",
+        line={"color": INK_SECONDARY, "width": 2},
+        hovertemplate="%{text} %{x:.2f}%<extra></extra>",
+        name="5-95% band of the seeds",
+        legendrank=3,
+    )
+)
+fig.add_trace(
+    go.Scatter(
+        x=dots["r2oos"],
+        y=dots["model"].map(row) + jitter,
+        customdata=np.column_stack([dots["model"].map(fx.LABELS), dots["seed"]]),
+        mode="markers",
+        marker={"size": 8, "color": COLOR_G, "line": {"color": SURFACE, "width": 1.5}},
+        hovertemplate="%{customdata[0]}, seed %{customdata[1]}: %{x:.2f}%<extra></extra>",
+        name="one seed",
+        legendrank=1,
+    )
+)
+fig.add_trace(
+    go.Scatter(
+        x=summary["median"],
+        y=list(row.values()),
+        text=labels,
+        mode="markers",
+        marker={"symbol": "line-ns", "size": 22, "line": {"color": INK, "width": 2.5}},
+        hovertemplate="%{text}: median %{x:.2f}%<extra></extra>",
+        name="median of the seeds",
+        legendrank=2,
+    )
+)
+fig.add_trace(
+    go.Scatter(
+        x=[fx.PAPER_R2OOS[m] for m in chart_models],
+        y=list(row.values()),
+        text=labels,
+        mode="markers",
+        marker={
+            "symbol": "diamond",
+            "size": 11,
+            "color": INK,
+            "line": {"color": SURFACE, "width": 2},
+        },
+        hovertemplate="%{text}: paper %{x:.2f}%<extra></extra>",
+        name="paper (Table 2)",
+        legendrank=4,
+    )
+)
+fig.add_vline(x=0, line={"color": BASELINE, "width": 1})
+fig.update_layout(
+    title=(
+        f"Finance 1 on Panel {fx.FIGURE_PANEL}, {rf.FORECAST_START}-"
+        f"{rf.REPLICATION_END}: R2oos under each of {seeds_g.max()} seeds"
+    ),
+    plot_bgcolor=SURFACE,
+    paper_bgcolor=SURFACE,
+    height=480,
+    legend={"orientation": "h", "x": 0, "y": -0.16},
+    margin={"t": 60, "l": 80, "r": 20, "b": 40},
+)
+fig.update_xaxes(
+    title="R2oos", ticksuffix="%", gridcolor=GRID, zeroline=False, linecolor=BASELINE
+)
+fig.update_yaxes(
+    tickvals=list(row.values()),
+    ticktext=labels,
+    range=[len(chart_models) - 0.4, -0.6],
+    showgrid=False,
+    zeroline=False,
+)
+fig
+
+# %% [markdown]
 # ### 8.2 Monte Carlo (Emilio)
 #
 # The Monte Carlo of Figure 5 and Table 1 does not read these panels. It
@@ -353,14 +552,14 @@ known
 import expanding_window as ew
 import make_monte_carlo_numbers as mcn
 import monte_carlo_exhibits as mce
+import run_finance1 as rf
 import simulate_dgp as dgp
 from settings import MC_GLMNET_DRAWS
 
-FINANCE1_FIRST_FORECAST = 1965  # Appendix B.3: Table 2 forecasts 1965-2021
-
+# The Table 2 windows, with run_finance1.py's dates, as in section 8.1.
 pairs = ew.make_design(finance1_g, bp.FINANCE1_TARGET, bp.FINANCE1_PREDICTORS)
-pairs = pairs.loc[str(PAPER_FIRST_YEAR) : str(PAPER_LAST_YEAR)]
-origins = pairs.loc[str(FINANCE1_FIRST_FORECAST) :].index
+pairs = pairs.loc[rf.FIRST_TRAIN : rf.REPLICATION_END]
+origins = pairs.loc[rf.FORECAST_START :].index
 designs = pd.DataFrame(
     [
         {"design": f"Monte Carlo, panel {letter}", "n": dgp.N_OBS,
@@ -416,5 +615,98 @@ table_1_excerpt
 # %% [markdown]
 # ### 8.3 Extension (Fernando)
 #
-# *To be added: the frequency ladder in use, overlapping targets, and the
-# point-in-time inflation.*
+# The extension asks whether Ridge's advantage over Lasso depends on how
+# often we forecast. It uses the frequency panels of section 5 (Panel G):
+#
+# - **One step ahead at every frequency** (design B). At each rung we forecast
+#   the next period's return: the next month, quarter, half-year or year.
+#   Targets never overlap, so every rung covers the same months, cut into
+#   fewer and longer periods.
+# - **Expanding window.** Training starts in 1948 and the first forecast is in
+#   1965, as in Finance 1. Ridge and Lasso are re-tuned at every forecast date
+#   by 10-fold CV on the same folds, and the whole run is repeated over 20
+#   seeds; numbers are medians across seeds. OLS is the unregularized reference.
+# - **Point-in-time inflation.** The 14 monthly predictors use `infl_pit`
+#   instead of `infl`, so every forecast uses only data published by then
+#   (section 6).
+#
+# The table shows the ladder as the extension uses it, read from its output.
+# Equal "months covered" on every row confirms that the targets tile the
+# sample without overlapping. The last column is the predictor-to-observation
+# ratio in the first window: it grows as the frequency gets coarser.
+
+# %%
+import extension_exhibits as ee
+import run_extension as rx
+
+results, _ = ee.load_outputs("G")
+by_model = ee.results_by_rung(results)
+ridge, lasso, ols = by_model["ridge"], by_model["lasso"], by_model["ols"]
+gap = by_model["ridge_minus_lasso"]
+
+uses_pit = "infl_pit" in rx.EXTENSION_PREDICTORS and "infl" not in rx.EXTENSION_PREDICTORS
+print(
+    f"{len(rx.EXTENSION_PREDICTORS)} predictors; release-lagged inflation (infl_pit) "
+    f"instead of infl: {uses_pit}"
+)
+ladder_in_use = pd.DataFrame(
+    {
+        "months per period": ridge["months"],
+        "forecasts": ridge["n_forecasts"],
+        "months covered": ridge["months"] * ridge["n_forecasts"],
+        "first forecast": pd.to_datetime(ridge["first_forecast"]).dt.date,
+        "last forecast": pd.to_datetime(ridge["last_forecast"]).dt.date,
+        "first window (obs.)": ridge["n_train_first"].astype(int),
+        "p / n, first window": ridge["p_over_n_first"].round(2),
+    }
+)
+ladder_in_use
+
+# %% [markdown]
+# **Results.** Out-of-sample R² against the historical mean, in percent, and
+# the Ridge − Lasso gap in percentage points, with its 90% block-bootstrap
+# band. The Diebold–Mariano p-value tests whether Ridge's squared errors are
+# smaller than Lasso's (one-sided).
+
+# %%
+results_table = pd.DataFrame(
+    {
+        "Ridge (%)": 100 * ridge["r2oos"],
+        "Lasso (%)": 100 * lasso["r2oos"],
+        "OLS (%)": 100 * ols["r2oos"],
+        "Ridge - Lasso (pp)": 100 * gap["r2oos"],
+        "band, 5%": 100 * gap["r2oos_boot_lo"],
+        "band, 95%": 100 * gap["r2oos_boot_hi"],
+        "DM p-value": gap["dm_pvalue"],
+        "seeds with Ridge ahead (%)": 100 * gap["share_seeds_ridge_better"],
+    }
+).round(3)
+results_table
+
+# %% [markdown]
+# The two hypotheses and their decision rules were committed in the README
+# before any result existed, and `extension_exhibits.py` applies them. H1:
+# Ridge beats Lasso at every frequency. H2: the gap narrows as the frequency
+# gets coarser.
+
+# %%
+holds, significant = ee.h1_verdict(gap["r2oos"], gap["dm_pvalue"])
+print(
+    f"H1: Ridge ahead at {holds} of {len(gap)} frequencies, significant at "
+    f"{significant} (one-sided DM, {ee.SIGNIFICANCE:.0%} level)."
+)
+print(f"H2: {ee.h2_verdict(gap['r2oos'])}.")
+print(
+    f"Ridge beats the historical mean at {int((ridge['r2oos'] > 0).sum())} "
+    f"of {len(ridge)} frequencies."
+)
+
+# %% [markdown]
+# Figure C3 of the report shows the same numbers. Section 5 of the report
+# reads the H2 result with Figure C4: nothing points to stronger signals at
+# coarser frequencies, while coarser rungs leave fewer observations per
+# predictor (the p / n column above). That suggests Lasso suffers more from
+# small samples than Ridge does, though the diagnostics do not test it.
+
+# %%
+Image(filename=str(OUTPUT_DIR / "figure_c3_extension.png"))

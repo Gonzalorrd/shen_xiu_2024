@@ -228,6 +228,144 @@ def task_build_panel_R():
     }
 
 
+###############################################################
+## Finance 1 replication: Table 2 row (Appendix B)
+###############################################################
+## The long runs are opt-in, like the Monte Carlo's: their results are committed
+## (finance1_files.py lists them, and says why Panel R's forecasts are not).
+import finance1_files  # from ./src, which the top of this file puts on the path
+
+
+def task_run_finance1():
+    """Finance 1 on one panel, 1965-2021: every model under 50 seeds, and the robustness rows.
+
+    Opt-in: the results are committed, so these tasks do nothing while their
+    targets exist (no file_dep and uptodate True on purpose, as for the Monte
+    Carlo: with a file_dep a fresh clone has no doit record and would rerun
+    them). To rerun on purpose: ``doit -a run_finance1:G`` (Goyal's data, no
+    WRDS needed) or ``doit -a run_finance1:R`` (needs Panel R, so the WRDS
+    pulls); about 45 minutes each on 8 cores, mostly the random forest. Panel R's
+    forecasts are written to OUTPUT_DIR and never committed (their target comes
+    from CRSP), so they are not a target here.
+    """
+    for panel in finance1_files.PANELS:
+        committed = [finance1_files.results(panel), finance1_files.robustness(panel)]
+        if panel in finance1_files.COMMITTED_FORECAST_PANELS:
+            committed.append(finance1_files.forecasts(panel))
+        yield {
+            "name": panel,
+            "doc": f"Rerun Finance 1 on Panel {panel} (about 45 minutes on 8 cores)",
+            "actions": [f"python ./src/run_finance1.py --panels {panel}"],
+            "uptodate": [True],
+            "targets": committed,
+        }
+
+
+def task_finance1_exhibits():
+    """Table B1 (our Finance 1 row next to the paper's) and Figure B1 (cumulative gains).
+
+    Built from the committed results, so a clean clone needs neither the long runs
+    nor WRDS.
+    """
+    return {
+        "actions": ["python ./src/finance1_exhibits.py"],
+        "file_dep": [
+            "./src/finance1_exhibits.py",
+            "./src/finance1_files.py",
+            *[finance1_files.results(panel) for panel in finance1_files.PANELS],
+            finance1_files.forecasts("G"),  # Figure B1 is drawn on Panel G
+        ],
+        "targets": [
+            OUTPUT_DIR / "table_b1.tex",
+            OUTPUT_DIR / "table_b1.csv",
+            OUTPUT_DIR / "figure_b1.html",
+            OUTPUT_DIR / "figure_b1.png",
+        ],
+        "clean": True,
+    }
+
+
+###############################################################
+## Update: Finance 1 on Panel R through the latest year (Appendix C, Part II)
+###############################################################
+def task_run_update():
+    """Extend the Panel R forecasts from 2021 to the last year in Panel R (END_DATE).
+
+    Opt-in like run_finance1: the update's R2oos, with the year it ends in, and
+    Figure C2's cumulative gains are committed, so this task does nothing while
+    those files exist. ``doit -a run_update`` reruns it, after ``doit -a
+    run_finance1:R`` has written the Panel R forecasts it extends; both need the
+    WRDS pulls. The 1965-2021 forecasts are reused, so only the new years are
+    computed. A new END_DATE therefore takes this rerun on purpose; the update's
+    forecasts go to OUTPUT_DIR and are never committed (their target comes from
+    CRSP).
+    """
+    return {
+        "actions": ["python ./src/run_update.py"],
+        "uptodate": [True],
+        "targets": finance1_files.update_files(),
+    }
+
+
+def task_update_exhibits():
+    """Table C2 (the Finance 1 row three ways), the verdict and Figure C2.
+
+    All three are built from committed files: the R2oos of the replication and of
+    the update, and, for Figure C2, the update's cumulative gains. A clean clone
+    therefore needs neither the update's forecasts nor WRDS.
+    """
+    yield {
+        "name": "table_c2",
+        "doc": "Table C2 and the verdict, from committed R2oos",
+        "actions": ["python ./src/finance1_exhibits.py update"],
+        "file_dep": [
+            "./src/finance1_exhibits.py",
+            "./src/finance1_files.py",
+            *[finance1_files.results(panel) for panel in finance1_files.PANELS],
+            finance1_files.update_results(),
+        ],
+        "targets": [
+            OUTPUT_DIR / "table_c2.tex",
+            OUTPUT_DIR / "table_c2.csv",
+            OUTPUT_DIR / "update_verdict.txt",
+        ],
+        "clean": True,
+    }
+    yield {
+        "name": "figure_c2",
+        "doc": "Figure C2, from the update's committed cumulative gains",
+        "actions": ["python ./src/finance1_exhibits.py figure_c2"],
+        "file_dep": [
+            "./src/finance1_exhibits.py",
+            "./src/finance1_files.py",
+            *finance1_files.update_files(),
+        ],
+        "targets": [OUTPUT_DIR / "figure_c2.html", OUTPUT_DIR / "figure_c2.png"],
+        "clean": True,
+    }
+
+
+def task_run_finance1_rules():
+    """Diagnostics of the two Finance 1 rules fixed in advance (report, Appendix C).
+
+    The forest scored with 500 CV trees instead of 50, and the networks' CV
+    choices on a wider lambda grid, with the robustness run that rule 4 calls
+    for. Opt-in like run_finance1: the results are committed, and
+    ``doit -a run_finance1_rules`` reruns them (about 50 minutes, almost all of
+    it the forest). One task for both panels, because rule 4 pools their
+    choices; it needs Panel R, so the WRDS pulls.
+    """
+    return {
+        "actions": ["python ./src/run_finance1_rules.py"],
+        "uptodate": [True],
+        "targets": [
+            finance1_files.rf_cv_trees(),
+            finance1_files.nn_wide_grid(),
+            finance1_files.nn_centred(),
+        ],
+    }
+
+
 def task_validate_data():
     """Table C1 and Figure C1: Panel R reconciled with Goyal (Appendix C.3).
 
@@ -289,18 +427,33 @@ notebook_tasks = {
             "./src/build_predictors.py",
             "./src/validate_data.py",
             "./src/test_data_validation.py",
-            # Section 8.2 (Monte Carlo): reads the committed draws, never reruns them
-            "./src/expanding_window.py",
-            "./src/simulate_dgp.py",
-            "./src/monte_carlo_exhibits.py",
-            "./src/make_monte_carlo_numbers.py",
-            "./src/test_monte_carlo_tolerances.py",
-            MC_GLMNET_DRAWS,
             *[DATA_DIR / f"panel_{p}_{f}.parquet" for p in ["G", "R"]
               for f in ["monthly", "quarterly", "semiannual", "annual"]],
             *[DATA_DIR / f"finance1_panel_{p}.parquet" for p in ["G", "R"]],
             DATA_DIR / "table_C1.parquet",
             OUTPUT_DIR / "figure_C1.png",
+            # Section 8.1 (Finance 1): runs OLS live and reads the committed R2oos
+            "./src/expanding_window.py",
+            "./src/models.py",
+            "./src/run_finance1.py",
+            "./src/run_update.py",
+            "./src/finance1_exhibits.py",
+            "./src/finance1_files.py",
+            *[finance1_files.results(panel) for panel in finance1_files.PANELS],
+            finance1_files.update_results(),
+            # Section 8.2 (Monte Carlo): reads the committed draws, never reruns them;
+            # it also uses expanding_window.py and run_finance1.py, listed above
+            "./src/simulate_dgp.py",
+            "./src/monte_carlo_exhibits.py",
+            "./src/make_monte_carlo_numbers.py",
+            "./src/test_monte_carlo_tolerances.py",
+            MC_GLMNET_DRAWS,
+            # Section 8.3 (extension)
+            "./src/run_extension.py",
+            "./src/extension_exhibits.py",
+            OUTPUT_DIR / "extension_results_G.parquet",
+            OUTPUT_DIR / "extension_diagnostics_G.parquet",
+            OUTPUT_DIR / "figure_c3_extension.png",
         ],  # fmt: skip
         "targets": [],
     },
@@ -461,9 +614,9 @@ def task_replication_check():
 ## Extension workstream (README, Extension; design B)
 ###############################################################
 
-## Panels the extension runs on. Add "R" to run it on the rebuilt data too
-## (needs the WRDS pulls); the extension code is the same for both panels.
-EXTENSION_PANELS = ["G"]
+## Panels the extension runs on: Goyal's data (the headline) and our rebuilt data (a
+## robustness check, which needs the WRDS pulls). The code is the same for both panels.
+EXTENSION_PANELS = ["G", "R"]
 
 
 def task_run_extension():
@@ -620,6 +773,8 @@ def task_monte_carlo_numbers():
             "./src/write_latex_numbers.py",
             "./src/test_monte_carlo_tolerances.py",
             "./src/make_monte_carlo_numbers.py",
+            "./src/alpha_star_diagnostic.py",
+            OUTPUT_DIR / "alpha_star_diagnostic.csv",
             *[draws[run] for run in MC_RUNS],
         ],
         "targets": [MC_NUMBERS],
@@ -661,6 +816,7 @@ REPORT_INPUTS = [
     OUTPUT_DIR / "figure_C1.png",
     OUTPUT_DIR / "figure_C1_caption.tex",
     OUTPUT_DIR / "extension_numbers.tex",
+    OUTPUT_DIR / "extension_numbers_R.tex",
     OUTPUT_DIR / "table_c3_extension.tex",
     OUTPUT_DIR / "figure_c3_extension.png",
     OUTPUT_DIR / "figure_c4_extension.png",
