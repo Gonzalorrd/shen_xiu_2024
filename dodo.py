@@ -231,33 +231,34 @@ def task_build_panel_R():
 ###############################################################
 ## Finance 1 replication: Table 2 row (Appendix B)
 ###############################################################
+## The long runs are opt-in, like the Monte Carlo's: their results are committed
+## (finance1_files.py lists them, and says why Panel R's forecasts are not).
+import finance1_files  # from ./src, which the top of this file puts on the path
 
 
 def task_run_finance1():
-    """Run every Finance 1 model on Panels G and R, 1965-2021, under 50 seeds.
+    """Finance 1 on one panel, 1965-2021: every model under 50 seeds, and the robustness rows.
 
-    Slow (hours, mostly the random forest). It reruns only when a panel or the
-    model code changes; the replication sample is fixed at the paper's, so
-    changing END_DATE affects it only through the panels.
+    Opt-in: the results are committed, so these tasks do nothing while their
+    targets exist (no file_dep and uptodate True on purpose, as for the Monte
+    Carlo: with a file_dep a fresh clone has no doit record and would rerun
+    them). To rerun on purpose: ``doit -a run_finance1:G`` (Goyal's data, no
+    WRDS needed) or ``doit -a run_finance1:R`` (needs Panel R, so the WRDS
+    pulls); about 45 minutes each on 8 cores, mostly the random forest. Panel R's
+    forecasts are written to OUTPUT_DIR and never committed (their target comes
+    from CRSP), so they are not a target here.
     """
-    return {
-        "actions": ["python ./src/run_finance1.py"],
-        "file_dep": [
-            "./src/run_finance1.py",
-            "./src/expanding_window.py",
-            "./src/models.py",
-            "./src/penalized.py",
-            "./src/build_predictors.py",
-            DATA_DIR / "finance1_panel_G.parquet",
-            DATA_DIR / "finance1_panel_R.parquet",
-        ],
-        "targets": [
-            OUTPUT_DIR / "finance1_r2oos.csv",
-            OUTPUT_DIR / "finance1_forecasts.parquet",
-            OUTPUT_DIR / "finance1_r2oos_robustness.csv",
-        ],
-        "clean": True,
-    }
+    for panel in finance1_files.PANELS:
+        committed = [finance1_files.results(panel), finance1_files.robustness(panel)]
+        if panel in finance1_files.COMMITTED_FORECAST_PANELS:
+            committed.append(finance1_files.forecasts(panel))
+        yield {
+            "name": panel,
+            "doc": f"Rerun Finance 1 on Panel {panel} (about 45 minutes on 8 cores)",
+            "actions": [f"python ./src/run_finance1.py --panels {panel}"],
+            "uptodate": [True],
+            "targets": committed,
+        }
 
 
 def task_finance1_exhibits():
@@ -284,26 +285,19 @@ def task_run_finance1_rules():
 
     The forest scored with 500 CV trees instead of 50, and the networks' CV
     choices on a wider lambda grid, with the robustness run that rule 4 calls
-    for. Slow (about 50 minutes, almost all of it the forest). Like run_finance1,
-    it reruns only when a panel or the model code changes.
+    for. Opt-in like run_finance1: the results are committed, and
+    ``doit -a run_finance1_rules`` reruns them (about 50 minutes, almost all of
+    it the forest). One task for both panels, because rule 4 pools their
+    choices; it needs Panel R, so the WRDS pulls.
     """
     return {
         "actions": ["python ./src/run_finance1_rules.py"],
-        "file_dep": [
-            "./src/run_finance1_rules.py",
-            "./src/run_finance1.py",
-            "./src/expanding_window.py",
-            "./src/models.py",
-            "./src/build_predictors.py",
-            DATA_DIR / "finance1_panel_G.parquet",
-            DATA_DIR / "finance1_panel_R.parquet",
-        ],
+        "uptodate": [True],
         "targets": [
-            OUTPUT_DIR / "finance1_rf_cv_trees.csv",
-            OUTPUT_DIR / "finance1_nn_wide_grid.csv",
-            OUTPUT_DIR / "finance1_nn_centred.csv",
+            finance1_files.rf_cv_trees(),
+            finance1_files.nn_wide_grid(),
+            finance1_files.nn_centred(),
         ],
-        "clean": True,
     }
 
 
