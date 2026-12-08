@@ -89,10 +89,9 @@ The extension (Section~\ref{sec:extension}) compares Ridge and Lasso at monthly,
 semi-annual and annual frequency, one step ahead, so the ratio of predictors to observations
 in the first training window rises from \stat{extPOverNMonthly} to \stat{extPOverNAnnual}.
 Ridge beats Lasso at \stat{extHOneHolds} of the \stat{extRungs} frequencies, significantly at
-\stat{extHOneSignificant}, so the paper's ranking holds at every frequency we tried, on Goyal's data and on our rebuilt
-data alike. Our second
-pre-registered hypothesis, that Ridge's lead narrows as the frequency gets coarser, is
-\stat{extHTwoVerdict}: the lead goes from \stat{extGapMonthly} percentage points of
+\stat{extHOneSignificant}, so the paper's ranking holds at every frequency we tried, on
+Goyal's data and on our rebuilt data alike. Our second pre-registered hypothesis, that Ridge's
+lead narrows as the frequency gets coarser, is \stat{extHTwoVerdict}: the lead goes from \stat{extGapMonthly} percentage points of
 out-of-sample $R^2$ at monthly frequency to \stat{extGapAnnual} at annual frequency. Ridge
 beats the historical mean at \stat{extRidgeBeatsMean} of the \stat{extRungs} frequencies, and
 Lasso trails Ridge at all of them.
@@ -473,8 +472,8 @@ taken from Goyal in both panels (Section~\ref{sec:data}).
 The extension has no values in the paper to match, so its limits concern how far its findings
 reach (Section~\ref{sec:extension}). The verdicts are the same on Goyal's posted predictors
 (Panel~G) and on ours (Panel~R), so they do not hinge on one source; but both panels cover one
-market and the same predictors. At annual frequency the
-first training window has \stat{extFirstWindowAnnual} observations and the test sample
+market and the same predictors. At annual frequency the first training window has
+\stat{extFirstWindowAnnual} observations and the test sample
 \stat{extForecastsAnnual} forecasts, so the 90\% bootstrap band on the Ridge $-$ Lasso gap is
 wide, from \stat{extGapLoAnnual} to \stat{extGapHiAnnual} percentage points. Each
 Diebold--Mariano $p$-value we report is the median across \stat{extSeeds} cross-validation
