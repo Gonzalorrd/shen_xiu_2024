@@ -4,7 +4,8 @@ The runs are opt-in (finance1_files.py), so doit never reruns them on its own,
 and a file left over from an older configuration would go unnoticed. These
 tests compare the committed files with run_finance1.py's,
 run_finance1_rules.py's and run_update.py's settings: panels, models, seeds,
-targets and forecast years. They also check that no Panel R forecast is
+targets and forecast years. They also check that Figure C2's committed lines
+come from the committed update run, and that no Panel R forecast is
 committed, since its target comes from CRSP. They read only committed files,
 so they run in CI.
 """
@@ -13,6 +14,7 @@ import pandas as pd
 import pytest
 
 import expanding_window as ew
+import finance1_exhibits as fx
 import finance1_files as files
 import run_finance1 as rf
 import run_finance1_rules as rr
@@ -116,8 +118,9 @@ def test_rule_4_robustness_runs_are_the_ones_the_rule_selects_on_its_grid():
             assert sorted(seeds) == list(range(rf.N_SEEDS)), (network, panel)
 
 
-def test_the_update_r2oos_is_committed():
-    assert files.update_results().exists(), f"Missing: {files.update_results().name}"
+def test_the_update_files_are_committed():
+    missing = [path.name for path in files.update_files() if not path.exists()]
+    assert not missing, f"Missing from {files.MANUAL_DATA_DIR}: {missing}"
 
 
 def test_the_update_covers_the_replications_panel_r_runs_through_end_date():
@@ -134,3 +137,13 @@ def test_the_update_covers_the_replications_panel_r_runs_through_end_date():
     replication = pd.read_csv(files.results(ru.UPDATE_PANEL))
     runs = set(replication[keys].itertuples(index=False, name=None))
     assert set(update[keys].itertuples(index=False, name=None)) == runs
+
+
+def test_figure_c2s_lines_come_from_the_committed_update_run():
+    """Every model's median seed, 1965 to END_DATE's year, ending at its committed R2oos."""
+    update = pd.read_csv(files.update_results())
+    gains = pd.read_csv(files.update_cumulative_gain())
+    assert set(gains["panel"]) == {ru.UPDATE_PANEL}
+    assert set(gains["model"]) == set(rf.MODELS)
+    assert (gains.groupby("model")["year"].min() == int(rf.FORECAST_START)).all()
+    fx.check_gains_match(gains, update, pd.Timestamp(config("END_DATE")).year)
