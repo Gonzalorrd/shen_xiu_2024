@@ -253,9 +253,10 @@ available (Section~\ref{sec:data}); in it, $P_t$ is CRSP's year-end S\&P~500 lev
 Shiller's dividends, and $R^f_t$ follows Goyal's convention on our rebuilt Treasury-bill rate.
 The rule that made us change the target was written down before we opened GLP's files
 (Appendix~\ref{app:finance1}). The annual rung of the extension (Section~\ref{sec:extension}) is
-close to this design but not the same: it forecasts the log premium on compounded T-bills with
-the \stat{extPredictors} predictors available monthly, where we use GLP's premium and
-\stat{finNPredictors} predictors, so its values need not match Table~\ref{tab:b1}'s.
+close to this design but not the same. It forecasts the log premium on compounded T-bills, with
+the \stat{extPredictors} predictors available monthly, through \stat{extLastForecastYear};
+Table~\ref{tab:b1} forecasts GLP's premium, with \stat{finNPredictors} predictors, through
+\stat{finForecastEnd}. Their values therefore need not match.
 
 \paragraph{Forecasts.} Each forecast of $y_t$ uses the predictors of year $t-1$. As in the paper,
 the training window expands. The first holds the \stat{finFirstWindow} years from
