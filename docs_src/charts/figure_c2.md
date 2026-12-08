@@ -6,3 +6,5 @@
 **What does this add that other charts might not?** It shows whether the post-2021 years move any model's cumulative record, and compares the rebuilt-data paths with the Goyal-data paths in Figure B1.
 
 **Formulas Used:** Same as Figure B1, with the benchmark's total squared error taken over 1965-2025.
+
+**Where it is built:** only where the update's Panel R forecasts exist. They are not committed, because their realized premium is built from CRSP's index level, so on a clean clone `doit` skips this chart and says why. `doit -a run_finance1:R` and then `doit -a run_update`, with access to WRDS, write them, and the next `doit` draws it. Table C2 and the verdict need only committed files.

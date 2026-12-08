@@ -1,4 +1,4 @@
-"""Tests for Table B1 and Figure B1 on synthetic results (no long run needed)."""
+"""Tests for Tables B1 and C2 and Figures B1 and C2 on synthetic results (no long run needed)."""
 
 import numpy as np
 import pandas as pd
@@ -9,13 +9,15 @@ import finance1_exhibits as fx
 import finance1_files as files
 
 
-def _synthetic_run(models=("OLS", "RF", "GBRT"), n_seeds=5, seed=0):
-    """Fake forecasts and R2oos in run_finance1.py's formats, Panels G and R."""
+def _synthetic_run(
+    models=("OLS", "RF", "GBRT"), n_seeds=5, seed=0, panels=("G", "R"), end_year=2021
+):
+    """Fake forecasts and R2oos in run_finance1.py's formats, 1965 to ``end_year``."""
     rng = np.random.default_rng(seed)
-    dates = pd.date_range("1965-12-31", "2021-12-31", freq="YE")
+    dates = pd.date_range("1965-12-31", f"{end_year}-12-31", freq="YE")
     y = rng.standard_normal(len(dates))
     rows = []
-    for panel in ("G", "R"):
+    for panel in panels:
         for model in models:
             for s in [0] if model == "OLS" else range(n_seeds):
                 rows.append(
@@ -164,23 +166,72 @@ def test_table_c2_shows_the_three_ways(tmp_path):
     assert "--" in fx.table_c2_latex(table)  # Ridge and Lasso not run
 
 
-def test_main_update_writes_table_verdict_and_figure(tmp_path):
+def _commit_update(end_year=2025):
+    """Save a synthetic update where run_update.py saves a real one; returns its forecasts.
+
+    The R2oos is committed, with its end year; the forecasts are not, so a test
+    that wants them writes them itself.
+    """
+    update_results, update_forecasts = _synthetic_run(
+        panels=("R",), end_year=end_year, seed=1
+    )
+    update_results.assign(end_year=end_year).to_csv(files.update_results(), index=False)
+    return update_forecasts
+
+
+def test_main_update_builds_table_c2_and_the_verdict_from_committed_files(
+    committed, tmp_path
+):
+    """No forecasts at all: Table C2 and the verdict read committed R2oos only."""
     results, forecasts = _synthetic_run()
-    results.to_csv(tmp_path / fx.RESULTS_FILE, index=False)
-    update_forecasts = forecasts[forecasts["panel"] == "R"]
-    update_forecasts.to_parquet(tmp_path / fx.UPDATE_FORECASTS_FILE)
-    update = update_forecasts.groupby(["model", "seed"]).apply(
-        ew.r2oos, include_groups=False
-    )
-    update.rename("r2oos").reset_index().to_csv(
-        tmp_path / fx.UPDATE_RESULTS_FILE, index=False
-    )
+    _commit(results, forecasts)
+    files.forecasts("R").unlink()  # never committed
+    _commit_update(end_year=2025)
     fx.main_update(tmp_path)
-    for name in [
-        "table_c2.csv",
-        "table_c2.tex",
-        "update_verdict.txt",
-        "figure_c2.html",
-        "figure_c2.png",
-    ]:
+    for name in ["table_c2.csv", "table_c2.tex", "update_verdict.txt"]:
         assert (tmp_path / name).stat().st_size > 0
+    table = pd.read_csv(tmp_path / "table_c2.csv")
+    assert "Rebuilt (R), 1965-2025" in table.columns  # the committed end year
+    assert "2025" in (tmp_path / "update_verdict.txt").read_text(encoding="utf-8")
+    assert not (tmp_path / "figure_c2.png").exists()  # main_figure_c2's job
+
+
+def test_update_end_year_refuses_r2oos_from_runs_with_different_end_years():
+    mixed = pd.DataFrame({"model": ["OLS", "RF"], "end_year": [2024, 2025]})
+    with pytest.raises(ValueError, match="mixes end years"):
+        fx.update_end_year(mixed)
+
+
+def test_figure_c2_is_skipped_with_a_message_without_the_update_forecasts(
+    committed, tmp_path, capsys
+):
+    """A clean clone has no Panel R forecasts: no figure, and it says why."""
+    _commit_update()
+    assert fx.main_figure_c2(tmp_path) is False
+    message = capsys.readouterr().out
+    assert "Skipping Figure C2" in message and "doit -a run_update" in message
+    assert not list(tmp_path.glob("figure_c2.*"))
+
+
+def test_figure_c2_is_drawn_from_forecasts_that_match_the_committed_r2oos(
+    committed, tmp_path
+):
+    update_forecasts = _commit_update()
+    update_forecasts.to_parquet(files.update_forecasts())
+    assert fx.main_figure_c2(tmp_path) is True
+    for name in ["figure_c2.html", "figure_c2.png"]:
+        assert (tmp_path / name).stat().st_size > 0
+
+
+@pytest.mark.parametrize("change", ["other forecasts", "other end year"])
+def test_figure_c2_refuses_forecasts_from_another_run(committed, tmp_path, change):
+    """Each line must end at the committed R2oos, over the committed years."""
+    update_forecasts = _commit_update()
+    if change == "other forecasts":
+        update_forecasts["y_hat"] += 0.1
+    else:
+        update_forecasts = update_forecasts[update_forecasts["date"].dt.year < 2025]
+    update_forecasts.to_parquet(files.update_forecasts())
+    with pytest.raises(ValueError, match="do not match"):
+        fx.main_figure_c2(tmp_path)
+    assert not list(tmp_path.glob("figure_c2.*"))

@@ -10,12 +10,19 @@ its seed, so a 1965-2025 run would repeat those forecasts exactly; this script
 computes only the new years (2022 onward) and appends them. A test checks that
 this equals running 1965-2025 from scratch.
 
-Outputs (in OUTPUT_DIR):
+Outputs (``finance1_files.py`` says where each goes):
 
 - ``finance1_update_forecasts.parquet``: Panel R forecasts, 1965 to the latest
   year, one row per model, seed and year (same columns as the replication's).
-- ``finance1_update_r2oos.csv``: R2oos over 1965 to the latest year, one row
-  per model and seed. Table C2's third row.
+  Written to OUTPUT_DIR and never committed: the target comes from CRSP.
+- ``finance1_update_r2oos.csv`` (committed): R2oos over 1965 to the latest
+  year, one row per model and seed, with that year in ``end_year``. Table C2's
+  third column.
+
+The R2oos is committed, so doit does not rerun this script on its own:
+``doit -a run_update`` does, after ``doit -a run_finance1:R`` has written the
+Panel R forecasts it extends. Both need Panel R, so the WRDS pulls. A new
+END_DATE therefore takes a rerun on purpose.
 """
 
 import argparse
@@ -25,17 +32,14 @@ import pandas as pd
 from joblib import Parallel, delayed
 
 import build_predictors as bp
+import finance1_files as files
 import run_finance1 as rf
 from settings import config
 
 DATA_DIR = Path(config("DATA_DIR"))
-OUTPUT_DIR = Path(config("OUTPUT_DIR"))
 
 UPDATE_PANEL = "R"
 NEW_YEARS_START = str(int(rf.REPLICATION_END) + 1)  # 2022
-
-FORECASTS_FILE = "finance1_update_forecasts.parquet"
-RESULTS_FILE = "finance1_update_r2oos.csv"
 
 
 def last_year(panel_data):
@@ -72,7 +76,14 @@ def main(argv=None):
     parser.add_argument("--n-jobs", type=int, default=-1)
     args, _ = parser.parse_known_args(argv)  # ALL-CAPS options go to settings.config()
 
-    replication = pd.read_parquet(OUTPUT_DIR / rf.FORECASTS_FILE)
+    source = files.forecasts(UPDATE_PANEL)
+    if not source.exists():
+        raise FileNotFoundError(
+            f"{source} not found. The update extends the replication's Panel "
+            f"{UPDATE_PANEL} forecasts, which are never committed: run "
+            f"`doit -a run_finance1:{UPDATE_PANEL}` first."
+        )
+    replication = pd.read_parquet(source)
     panel_data = bp.load_finance1_panel(UPDATE_PANEL, DATA_DIR)
     end = last_year(panel_data)
     runs = replication.loc[replication["panel"] == UPDATE_PANEL, ["model", "seed"]]
@@ -82,10 +93,12 @@ def main(argv=None):
 
     new_years = new_year_forecasts(panel_data, model_seeds, end, args.n_jobs)
     forecasts = extend(replication, new_years)
-    forecasts.to_parquet(OUTPUT_DIR / FORECASTS_FILE)
+    files.update_forecasts().parent.mkdir(parents=True, exist_ok=True)
+    forecasts.to_parquet(files.update_forecasts())
     labelled = forecasts.assign(target=bp.FINANCE1_TARGET)
-    table = rf.r2oos_table(labelled).drop(columns="target")
-    table.to_csv(OUTPUT_DIR / RESULTS_FILE, index=False)
+    table = rf.r2oos_table(labelled).drop(columns="target").assign(end_year=int(end))
+    files.update_results().parent.mkdir(parents=True, exist_ok=True)
+    table.to_csv(files.update_results(), index=False)
     print(table.groupby("model", sort=False)["r2oos"].median().round(2))
 
 

@@ -291,47 +291,57 @@ def task_finance1_exhibits():
 def task_run_update():
     """Extend the Panel R forecasts from 2021 to the last year in Panel R (END_DATE).
 
-    Changing END_DATE rebuilds Panel R, which reruns this task; the 1965-2021
-    forecasts are reused from run_finance1, so only the new years are computed.
+    Opt-in like run_finance1: the update's R2oos is committed, with the year it
+    ends in, so this task does nothing while that file exists. ``doit -a
+    run_update`` reruns it, after ``doit -a run_finance1:R`` has written the
+    Panel R forecasts it extends; both need the WRDS pulls. The 1965-2021
+    forecasts are reused, so only the new years are computed. A new END_DATE
+    therefore takes this rerun on purpose; the update's forecasts go to
+    OUTPUT_DIR and are never committed (their target comes from CRSP).
     """
     return {
         "actions": ["python ./src/run_update.py"],
-        "file_dep": [
-            "./src/run_update.py",
-            "./src/run_finance1.py",
-            "./src/expanding_window.py",
-            "./src/models.py",
-            "./src/penalized.py",
-            "./src/build_predictors.py",
-            DATA_DIR / "finance1_panel_R.parquet",
-            OUTPUT_DIR / "finance1_forecasts.parquet",
-        ],
-        "targets": [
-            OUTPUT_DIR / "finance1_update_forecasts.parquet",
-            OUTPUT_DIR / "finance1_update_r2oos.csv",
-        ],
-        "clean": True,
+        "uptodate": [True],
+        "targets": [finance1_files.update_results()],
     }
 
 
 def task_update_exhibits():
-    """Table C2 (the Finance 1 row three ways), the verdict and Figure C2."""
-    return {
+    """Table C2 (the Finance 1 row three ways) and the verdict; Figure C2 where it can.
+
+    Table C2 and the verdict are built from committed R2oos alone. Figure C2 also
+    needs the update's Panel R forecasts, which are never committed: without them
+    its subtask says so, draws nothing, and tries again on the next ``doit``.
+    """
+    yield {
+        "name": "table_c2",
         "actions": ["python ./src/finance1_exhibits.py update"],
         "file_dep": [
             "./src/finance1_exhibits.py",
-            OUTPUT_DIR / "finance1_r2oos.csv",
-            OUTPUT_DIR / "finance1_update_r2oos.csv",
-            OUTPUT_DIR / "finance1_update_forecasts.parquet",
+            "./src/finance1_files.py",
+            *[finance1_files.results(panel) for panel in finance1_files.PANELS],
+            finance1_files.update_results(),
         ],
         "targets": [
             OUTPUT_DIR / "table_c2.tex",
             OUTPUT_DIR / "table_c2.csv",
             OUTPUT_DIR / "update_verdict.txt",
-            OUTPUT_DIR / "figure_c2.html",
-            OUTPUT_DIR / "figure_c2.png",
         ],
         "clean": True,
+    }
+    yield {
+        "name": "figure_c2",
+        "actions": ["python ./src/finance1_exhibits.py figure_c2"],
+        ## Not the forecasts: a missing file_dep is an error, and a clean clone has
+        ## none. finance1_exhibits.py checks that they match the committed R2oos.
+        "file_dep": [
+            "./src/finance1_exhibits.py",
+            "./src/finance1_files.py",
+            finance1_files.update_results(),
+        ],
+        "targets": [OUTPUT_DIR / "figure_c2.html", OUTPUT_DIR / "figure_c2.png"],
+        "clean": True,
+        "verbosity": 2,  # show why Figure C2 was skipped
     }
 
 

@@ -1,11 +1,13 @@
 """Finance 1 exhibits: Table B1 and Figure B1 (Appendix B.5); Table C2 and Figure C2 (C.5).
 
-``python finance1_exhibits.py update`` builds the update's exhibits from
-run_update.py's outputs: Table C2 (the Finance 1 row three ways: Goyal's data
-1965-2021, our rebuilt data 1965-2021, our rebuilt data 1965-latest), the
-verdict (``update_verdict.txt``: do the B.6(3) signs and rankings still hold
-over 1965-latest?), and Figure C2 (Figure B1 on Panel R through the latest
-year, with the years after 2021 shaded).
+``python finance1_exhibits.py update`` builds Table C2 (the Finance 1 row three
+ways: Goyal's data 1965-2021, our rebuilt data 1965-2021, our rebuilt data
+1965-latest) and the verdict (``update_verdict.txt``: do the B.6(3) signs and
+rankings still hold over 1965-latest?) from committed R2oos alone: the
+replication's and run_update.py's. ``python finance1_exhibits.py figure_c2``
+draws Figure C2 (Figure B1 on Panel R through the latest year, with the years
+after 2021 shaded). It needs the update's Panel R forecasts, which are never
+committed, so without them it says so and draws nothing.
 
 The replication's exhibits read run_finance1.py's committed results
 (``finance1_files.py``: the R2oos of both panels and the Panel G forecasts), so
@@ -336,8 +338,6 @@ def figure_b1_png(paths, path, title=B1_TITLE, shade_from=None):
 ## Update: Table C2, the verdict and Figure C2 (Appendix C.5)
 ###############################################################################
 
-UPDATE_RESULTS_FILE = "finance1_update_r2oos.csv"
-UPDATE_FORECASTS_FILE = "finance1_update_forecasts.parquet"
 UPDATE_PANEL = "R"
 NEW_YEARS_START = 2022
 
@@ -430,13 +430,20 @@ def verdict_text(checks, end_year):
     return text
 
 
+def update_end_year(update_results):
+    """The update's last forecast year, which run_update.py stores in every row."""
+    years = sorted(update_results["end_year"].unique())
+    if len(years) != 1:
+        raise ValueError(f"The update's R2oos mixes end years: {years}.")
+    return int(years[0])
+
+
 def main_update(output_dir=OUTPUT_DIR):
-    """Table C2, the verdict and Figure C2 from the replication and update outputs."""
+    """Table C2 and the verdict, from the committed R2oos (no forecasts needed)."""
     output_dir = Path(output_dir)
-    results = pd.read_csv(output_dir / RESULTS_FILE)
-    update_results = pd.read_csv(output_dir / UPDATE_RESULTS_FILE)
-    forecasts = pd.read_parquet(output_dir / UPDATE_FORECASTS_FILE)
-    end_year = int(pd.DatetimeIndex(forecasts["date"]).year.max())
+    results = load_results()
+    update_results = pd.read_csv(files.update_results())
+    end_year = update_end_year(update_results)
 
     table = table_c2(results, update_results, end_year)
     table.to_csv(output_dir / "table_c2.csv", index=False)
@@ -445,6 +452,55 @@ def main_update(output_dir=OUTPUT_DIR):
     verdict = verdict_text(verdict_checks(medians), end_year)
     (output_dir / "update_verdict.txt").write_text(verdict + "\n", encoding="utf-8")
     print(verdict)
+
+
+def check_forecasts_match(forecasts, update_results, end_year):
+    """Refuse local forecasts from a different run than the committed R2oos.
+
+    Figure C2's lines must end at the committed values, so every model and seed's
+    forecasts must give its committed R2oos, over the same years.
+    """
+    last_year = int(pd.DatetimeIndex(forecasts["date"]).year.max())
+    keys = ["model", "seed"]
+    ordered = forecasts.sort_values("date")
+    gains = ordered.groupby(keys).apply(
+        lambda rows: cumulative_gain(rows).iloc[-1], include_groups=False
+    )
+    committed = update_results.set_index(keys)["r2oos"]
+    same_runs = set(gains.index) == set(committed.index)
+    if (
+        last_year != end_year
+        or not same_runs
+        or not np.allclose(gains.loc[committed.index], committed, rtol=1e-9, atol=1e-9)
+    ):
+        raise ValueError(
+            f"The Panel {UPDATE_PANEL} forecasts in {files.update_forecasts()} do not "
+            f"match the committed {files.update_results().name}. Rerun "
+            f"`doit -a run_finance1:{UPDATE_PANEL}` and `doit -a run_update`."
+        )
+
+
+def main_figure_c2(output_dir=OUTPUT_DIR):
+    """Figure C2, if the update's Panel R forecasts are here; otherwise say why not.
+
+    They are never committed (their target comes from CRSP), so a clean clone has
+    none: ``doit -a run_finance1:R`` and then ``doit -a run_update`` write them,
+    with WRDS access. Returns whether the figure was drawn.
+    """
+    output_dir = Path(output_dir)
+    source = files.update_forecasts()
+    if not source.exists():
+        print(
+            f"Skipping Figure C2: {source.name} not found. The Panel {UPDATE_PANEL} "
+            "forecasts are never committed (their target comes from CRSP); "
+            f"`doit -a run_finance1:{UPDATE_PANEL}` and `doit -a run_update` write "
+            "them, with WRDS access."
+        )
+        return False
+    forecasts = pd.read_parquet(source)
+    update_results = pd.read_csv(files.update_results())
+    end_year = update_end_year(update_results)
+    check_forecasts_match(forecasts, update_results, end_year)
 
     update_results = update_results.assign(panel=UPDATE_PANEL)
     paths = figure_b1_paths(update_results, forecasts, panel=UPDATE_PANEL)
@@ -456,6 +512,7 @@ def main_update(output_dir=OUTPUT_DIR):
         output_dir / "figure_c2.html", include_plotlyjs="cdn"
     )
     figure_b1_png(paths, output_dir / "figure_c2.png", title, NEW_YEARS_START)
+    return True
 
 
 ###############################################################################
@@ -493,8 +550,11 @@ if __name__ == "__main__":
     # defaults to cp1252, which cannot encode it.
     sys.stdout.reconfigure(encoding="utf-8")
     # `python finance1_exhibits.py` builds Table B1 / Figure B1;
-    # `python finance1_exhibits.py update` builds Table C2, the verdict and Figure C2.
+    # `python finance1_exhibits.py update` builds Table C2 and the verdict;
+    # `python finance1_exhibits.py figure_c2` draws Figure C2, if it can.
     if "update" in sys.argv[1:]:
         main_update()
+    elif "figure_c2" in sys.argv[1:]:
+        main_figure_c2()
     else:
         main()
