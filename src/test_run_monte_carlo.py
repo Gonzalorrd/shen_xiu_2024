@@ -30,6 +30,10 @@ def test_output_has_one_row_per_panel_replication_and_method(small_run):
     assert (counts == SMALL["n_replications"]).all()
 
 
+def test_every_row_records_the_seed_it_was_drawn_with(small_run):
+    assert set(small_run["master_seed"]) == {TEST_SEED}
+
+
 def test_results_do_not_depend_on_the_number_of_workers(small_run):
     """Appendix A.4: the output is identical for any number of parallel workers."""
     two_workers = rmc.run_monte_carlo(

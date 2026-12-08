@@ -270,6 +270,13 @@ def config(
         ) from e
 
 
+# The two Monte Carlo draws files are committed (they are small and simulated, not
+# raw data) so a clean clone builds the exhibits and the report without the 40-minute
+# run. One definition here keeps the run scripts, the tests and dodo.py in step.
+MC_PYTHON_DRAWS = config("MANUAL_DATA_DIR") / "monte_carlo_deltas.parquet"
+MC_GLMNET_DRAWS = config("MANUAL_DATA_DIR") / "monte_carlo_deltas_glmnet.parquet"
+
+
 def create_directories():
     config("DATA_DIR").mkdir(parents=True, exist_ok=True)
     config("OUTPUT_DIR").mkdir(parents=True, exist_ok=True)

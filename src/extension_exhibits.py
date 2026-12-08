@@ -20,7 +20,7 @@ any result existed; ``h1_verdict`` and ``h2_verdict`` implement them.
 Ridge's penalty is reported as lambda / sd(y), where sd(y) is the 1/n standard
 deviation of the training target at that forecast origin. glmnet's lambda scales
 with sd(y), which differs across frequencies; lambda / sd(y) is the penalty the
-fit actually applies (``interim_contracts``), so it can be compared across rungs.
+fit actually applies (``penalized.py``), so it can be compared across rungs.
 
 Run ``python src/extension_exhibits.py`` (Panel G) or ``... R``.
 """
@@ -130,7 +130,8 @@ def training_target_sd(panel, freq):
     """1/n standard deviation of the training target at each forecast origin.
 
     The training window for origin t holds y_s for first_train <= s < t
-    (``interim_contracts.run_expanding_window``).
+    (``run_extension.run_expanding_window``, which moves to ``expanding_window.run``
+    when the extension switches to the shared engine).
     """
     first_train, _, _ = rx.rung_dates(freq)
     _, y = rx.design_matrices(panel)
@@ -370,6 +371,19 @@ def chart_c4_html(yearly, path):
 # ---------------------------------------------------------------------------
 
 
+def panel_prefix(panel_name):
+    """Prefix of the numbers' names: ``ext`` for Panel G, ``extPanelR`` for Panel R.
+
+    The report loads both numbers files, so the two panels need different names.
+    """
+    return "ext" if panel_name == "G" else f"extPanel{panel_name}"
+
+
+def with_prefix(numbers, prefix):
+    """Rename ``ext...`` keys to ``<prefix>...``."""
+    return {prefix + name.removeprefix("ext"): value for name, value in numbers.items()}
+
+
 def report_numbers(results, yearly, diagnostics):
     """Every number Section 5 prints, as {command name: formatted string}."""
     by = results_by_rung(results)
@@ -424,7 +438,7 @@ def main(panel_name="G"):
     figure_c4(yearly, OUTPUT_DIR / f"figure_c4_extension{suffix}.png")
     chart_c3_html(results, OUTPUT_DIR / f"figure_c3_extension{suffix}.html")
     chart_c4_html(yearly, OUTPUT_DIR / f"figure_c4_extension{suffix}.html")
-    numbers = report_numbers(results, yearly, diagnostics)
+    numbers = with_prefix(report_numbers(results, yearly, diagnostics), panel_prefix(panel_name))
     write_numbers(OUTPUT_DIR / f"extension_numbers{suffix}.tex", numbers)
 
 

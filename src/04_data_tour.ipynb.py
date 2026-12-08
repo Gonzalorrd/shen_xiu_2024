@@ -338,8 +338,102 @@ known
 #
 # *To be added: the Figure 5 simulation does not use these panels; a note on
 # how its design mirrors Finance 1 (n, p, signal strength).*
-#
+
+# %% [markdown]
 # ### 8.3 Extension (Fernando)
 #
-# *To be added: the frequency ladder in use, overlapping targets, and the
-# point-in-time inflation.*
+# The extension asks whether Ridge's advantage over Lasso depends on how
+# often we forecast. It uses the frequency panels of section 5 (Panel G):
+#
+# - **One step ahead at every frequency** (design B). At each rung we forecast
+#   the next period's return: the next month, quarter, half-year or year.
+#   Targets never overlap, so every rung covers the same months, cut into
+#   fewer and longer periods.
+# - **Expanding window.** Training starts in 1948 and the first forecast is in
+#   1965, as in Finance 1. Ridge and Lasso are re-tuned at every forecast date
+#   by 10-fold CV on the same folds, and the whole run is repeated over 20
+#   seeds; numbers are medians across seeds. OLS is the unregularized reference.
+# - **Point-in-time inflation.** The 14 monthly predictors use `infl_pit`
+#   instead of `infl`, so every forecast uses only data published by then
+#   (section 6).
+#
+# The table shows the ladder as the extension uses it, read from its output.
+# Equal "months covered" on every row confirms that the targets tile the
+# sample without overlapping. The last column is the predictor-to-observation
+# ratio in the first window: it grows as the frequency gets coarser.
+
+# %%
+import extension_exhibits as ee
+import run_extension as rx
+
+results, _ = ee.load_outputs("G")
+by_model = ee.results_by_rung(results)
+ridge, lasso, ols = by_model["ridge"], by_model["lasso"], by_model["ols"]
+gap = by_model["ridge_minus_lasso"]
+
+uses_pit = "infl_pit" in rx.EXTENSION_PREDICTORS and "infl" not in rx.EXTENSION_PREDICTORS
+print(
+    f"{len(rx.EXTENSION_PREDICTORS)} predictors; release-lagged inflation (infl_pit) "
+    f"instead of infl: {uses_pit}"
+)
+ladder_in_use = pd.DataFrame(
+    {
+        "months per period": ridge["months"],
+        "forecasts": ridge["n_forecasts"],
+        "months covered": ridge["months"] * ridge["n_forecasts"],
+        "first forecast": pd.to_datetime(ridge["first_forecast"]).dt.date,
+        "last forecast": pd.to_datetime(ridge["last_forecast"]).dt.date,
+        "first window (obs.)": ridge["n_train_first"].astype(int),
+        "p / n, first window": ridge["p_over_n_first"].round(2),
+    }
+)
+ladder_in_use
+
+# %% [markdown]
+# **Results.** Out-of-sample R² against the historical mean, in percent, and
+# the Ridge − Lasso gap in percentage points, with its 90% block-bootstrap
+# band. The Diebold–Mariano p-value tests whether Ridge's squared errors are
+# smaller than Lasso's (one-sided).
+
+# %%
+results_table = pd.DataFrame(
+    {
+        "Ridge (%)": 100 * ridge["r2oos"],
+        "Lasso (%)": 100 * lasso["r2oos"],
+        "OLS (%)": 100 * ols["r2oos"],
+        "Ridge - Lasso (pp)": 100 * gap["r2oos"],
+        "band, 5%": 100 * gap["r2oos_boot_lo"],
+        "band, 95%": 100 * gap["r2oos_boot_hi"],
+        "DM p-value": gap["dm_pvalue"],
+        "seeds with Ridge ahead (%)": 100 * gap["share_seeds_ridge_better"],
+    }
+).round(3)
+results_table
+
+# %% [markdown]
+# The two hypotheses and their decision rules were committed in the README
+# before any result existed, and `extension_exhibits.py` applies them. H1:
+# Ridge beats Lasso at every frequency. H2: the gap narrows as the frequency
+# gets coarser.
+
+# %%
+holds, significant = ee.h1_verdict(gap["r2oos"], gap["dm_pvalue"])
+print(
+    f"H1: Ridge ahead at {holds} of {len(gap)} frequencies, significant at "
+    f"{significant} (one-sided DM, {ee.SIGNIFICANCE:.0%} level)."
+)
+print(f"H2: {ee.h2_verdict(gap['r2oos'])}.")
+print(
+    f"Ridge beats the historical mean at {int((ridge['r2oos'] > 0).sum())} "
+    f"of {len(ridge)} frequencies."
+)
+
+# %% [markdown]
+# Figure C3 of the report shows the same numbers. Section 5 of the report
+# reads the H2 result with Figure C4: nothing points to stronger signals at
+# coarser frequencies, while coarser rungs leave fewer observations per
+# predictor (the p / n column above). That suggests Lasso suffers more from
+# small samples than Ridge does, though the diagnostics do not test it.
+
+# %%
+Image(filename=str(OUTPUT_DIR / "figure_c3_extension.png"))
