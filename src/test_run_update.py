@@ -59,11 +59,11 @@ def folders(panel, tmp_path, monkeypatch):
     return manual, output
 
 
-def test_main_commits_the_r2oos_with_its_end_year_and_keeps_the_forecasts_local(
+def test_main_commits_the_r2oos_and_figure_c2s_gains_and_keeps_the_forecasts_local(
     panel, folders
 ):
-    """The R2oos goes under MANUAL_DATA_DIR, which git tracks; the forecasts, whose
-    target comes from CRSP, go to OUTPUT_DIR only."""
+    """The R2oos and Figure C2's cumulative gains go under MANUAL_DATA_DIR, which git
+    tracks; the forecasts, whose target comes from CRSP, go to OUTPUT_DIR only."""
     manual, output = folders
     replication = rf.run_one(panel, "R", TARGET, "OLS", 0).drop(columns="target")
     files.forecasts("R").parent.mkdir(parents=True)
@@ -79,6 +79,12 @@ def test_main_commits_the_r2oos_with_its_end_year_and_keeps_the_forecasts_local(
     assert not list(manual.glob("*.parquet"))
     assert forecasts["date"].dt.year.max() == 2025 and len(forecasts) == 61
     assert results["r2oos"].iloc[0] == pytest.approx(ew.r2oos(forecasts))
+
+    gains = pd.read_csv(files.update_cumulative_gain())
+    assert files.update_cumulative_gain().parent == manual
+    assert "y" not in gains.columns  # an aggregate, not the forecasts
+    assert gains["year"].tolist() == list(range(1965, 2026))
+    assert gains["cumulative_gain"].iloc[-1] == pytest.approx(results["r2oos"].iloc[0])
 
 
 def test_main_needs_the_replications_panel_r_forecasts(folders):

@@ -18,11 +18,15 @@ Outputs (``finance1_files.py`` says where each goes):
 - ``finance1_update_r2oos.csv`` (committed): R2oos over 1965 to the latest
   year, one row per model and seed, with that year in ``end_year``. Table C2's
   third column.
+- ``finance1_update_cumulative_gain.csv`` (committed): Figure C2's lines, each
+  model's cumulative gain over the benchmark by year under its median seed
+  (``finance1_exhibits.update_cumulative_gain``). An aggregate, like R2oos, so
+  Figure C2 needs neither the forecasts nor WRDS.
 
-The R2oos is committed, so doit does not rerun this script on its own:
-``doit -a run_update`` does, after ``doit -a run_finance1:R`` has written the
-Panel R forecasts it extends. Both need Panel R, so the WRDS pulls. A new
-END_DATE therefore takes a rerun on purpose.
+The R2oos and the cumulative gains are committed, so doit does not rerun this
+script on its own: ``doit -a run_update`` does, after ``doit -a
+run_finance1:R`` has written the Panel R forecasts it extends. Both need
+Panel R, so the WRDS pulls. A new END_DATE therefore takes a rerun on purpose.
 """
 
 import argparse
@@ -32,6 +36,7 @@ import pandas as pd
 from joblib import Parallel, delayed
 
 import build_predictors as bp
+import finance1_exhibits as fx
 import finance1_files as files
 import run_finance1 as rf
 from settings import config
@@ -99,6 +104,8 @@ def main(argv=None):
     table = rf.r2oos_table(labelled).drop(columns="target").assign(end_year=int(end))
     files.update_results().parent.mkdir(parents=True, exist_ok=True)
     table.to_csv(files.update_results(), index=False)
+    gains = fx.update_cumulative_gain(table, forecasts)
+    gains.to_csv(files.update_cumulative_gain(), index=False)
     print(table.groupby("model", sort=False)["r2oos"].median().round(2))
 
 

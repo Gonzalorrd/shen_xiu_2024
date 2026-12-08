@@ -2,17 +2,19 @@
 
 The long Finance 1 runs are opt-in, like the Monte Carlo's. Their results are
 committed under MANUAL_DATA_DIR, so a clean clone builds Tables B1 and C2,
-Figure B1 and the report's numbers without rerunning them (about two and a half
-hours) and without WRDS. Only files that are safe to share are committed:
+Figures B1 and C2 and the report's numbers without rerunning them (about two
+and a half hours) and without WRDS. Only files that are safe to share are
+committed:
 
 - aggregates: R2oos for every panel, model and seed (the main target, the
-  robustness rows and the update), and the diagnostics behind rules 3 and 4
-  (R2oos, and the networks' cross-validation choices of lambda);
+  robustness rows and the update), the diagnostics behind rules 3 and 4
+  (R2oos, and the networks' cross-validation choices of lambda), and the lines
+  of Figure C2 (each model's cumulative gain over the benchmark, by year);
 - the Panel G forecasts, which are built from Goyal's posted data.
 
 The Panel R forecasts, the replication's and the update's, are never committed:
 their target is built from CRSP's index level, which is licensed through WRDS.
-They are written to OUTPUT_DIR, which git ignores, and only Figure C2 needs them.
+They are written to OUTPUT_DIR, which git ignores.
 """
 
 from pathlib import Path
@@ -64,9 +66,19 @@ def update_results():
     return MANUAL_DATA_DIR / "finance1_update_r2oos.csv"
 
 
+def update_cumulative_gain():
+    """Figure C2's lines: each model's cumulative gain by year, under its median seed (committed)."""
+    return MANUAL_DATA_DIR / "finance1_update_cumulative_gain.csv"
+
+
 def update_forecasts():
     """The update's Panel R forecasts through the last year: never committed (CRSP)."""
     return OUTPUT_DIR / "finance1_update_forecasts.parquet"
+
+
+def update_files():
+    """The results of run_update.py that are committed."""
+    return [update_results(), update_cumulative_gain()]
 
 
 def replication_files():
