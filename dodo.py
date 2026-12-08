@@ -823,6 +823,12 @@ def task_alpha_star_diagnostic():
 REPORT_INPUTS = [
     MC_NUMBERS,
     *mc_exhibit_files(MC_RUNS),
+    OUTPUT_DIR / "finance1_numbers.tex",
+    OUTPUT_DIR / "table_b1.tex",
+    OUTPUT_DIR / "figure_b1.png",
+    OUTPUT_DIR / "table_b1_robustness.tex",
+    OUTPUT_DIR / "table_c2.tex",
+    OUTPUT_DIR / "figure_c2.png",
     OUTPUT_DIR / "data_numbers.tex",
     OUTPUT_DIR / "table_C1.tex",
     OUTPUT_DIR / "figure_C1.png",

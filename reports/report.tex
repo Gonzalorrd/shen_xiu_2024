@@ -68,6 +68,13 @@
 \maketitle
 
 \begin{abstract}
+% Finance 1 and the update (Alexander): one or two sentences, to be merged into the abstract.
+On the annual equity premium, \stat{finTestsPassed} of our \stat{finTestsTotal} pre-registered
+tests pass on the authors' data; the two that fail concern the network with an $\ell_2$
+penalty, whose median out-of-sample $R^2$ is negative where the paper's is positive. Extended
+through \stat{finUpdateEnd} on our rebuilt data, the forecasts keep every sign and ranking they
+had over the paper's years.
+
 % Extension (Fernando): one or two sentences, to be merged into the abstract.
 Our extension reruns the comparison at monthly, quarterly, semi-annual and annual frequency:
 Ridge beats Lasso at \stat{extHOneHolds} of the \stat{extRungs} frequencies, and its lead
@@ -85,6 +92,15 @@ what the extension adds, and where we do not replicate the paper.}
 Of the \stat{mcGlmnetCellsTotal} cells of our replication of Table~1 of
 \citet{shenxiu2024} (the Monte Carlo), \stat{mcGlmnetCellsWithin} fall within the tolerance
 we fixed before running anything.
+
+Of the \stat{finTestsTotal} pre-registered tests of our replication of the Finance~1 row of
+Table~2 (Section~\ref{sec:finance1}), \stat{finTestsPassed} pass on the authors' data. OLS lands
+\stat{finOlsGap} points from the paper's value, and Ridge (\stat{finRidgeG}) beats Lasso
+(\stat{finLassoG}) as in the paper. The two failures concern NN($\ell_2$), the paper's best
+model at \stat{finPaperNnTwo}, whose median is \stat{finNnTwoG}. On our rebuilt data the random
+forest also falls below the benchmark. Extended through \stat{finUpdateEnd} on those data,
+\stat{finVerdictPassedUpdate} of the \stat{finVerdictChecks} sign and ranking checks pass, and
+the checks that fail are the ones that already fail on the same data over the paper's years.
 
 The extension (Section~\ref{sec:extension}) compares Ridge and Lasso at monthly, quarterly,
 semi-annual and annual frequency, one step ahead, so the ratio of predictors to observations
@@ -238,7 +254,10 @@ data, the authors' input. Panel~R rebuilds the predictors from primary sources w
 available (Section~\ref{sec:data}); in it, $P_t$ is CRSP's year-end S\&P~500 level, $D_t$
 Shiller's dividends, and $R^f_t$ follows Goyal's convention on our rebuilt Treasury-bill rate.
 The rule that made us change the target was written down before we opened GLP's files
-(Appendix~\ref{app:finance1}).
+(Appendix~\ref{app:finance1}). The annual rung of the extension (Section~\ref{sec:extension}) is
+close to this design but not the same: it forecasts the log premium on compounded T-bills with
+the \stat{extPredictors} predictors available monthly, where we use GLP's premium and
+\stat{finNPredictors} predictors, so its values need not match Table~\ref{tab:b1}'s.
 
 \paragraph{Forecasts.} Each forecast of $y_t$ uses the predictors of year $t-1$. As in the paper,
 the training window expands. The first holds the \stat{finFirstWindow} years from
@@ -827,10 +846,13 @@ does for standardization. Outcome: only the target differed, so we adopted GLP's
 (Section~\ref{sec:finance1}).
 \item \emph{The vintage of the risk-free rate.} In GLP's file, from 2015, the annual risk-free
 rate is the December Treasury-bill yield; Goyal's current file follows a newer convention. Rule:
-if a vintage of Goyal's file ending in \stat{finForecastEnd}, the authors' last year, used the
-old convention, we would switch to it. Outcome: no such vintage is archived, but the 2020 vintage
-already follows the current convention, so the authors' data, which run to
-\stat{finForecastEnd}, do too, and we kept it.
+if the vintage of Goyal's file ending in \stat{finForecastEnd}, the authors' last year, used the
+old convention, we would switch to it; if no copy of it could be found, the copies found would
+decide, assuming the convention changed only once. Outcome: we found no copy ending in
+\stat{finForecastEnd}, but one archived in April 2021, with data through 2020, already follows
+the current convention. If the convention changed only once, the file the authors
+could have downloaded is built like ours (Section~\ref{sec:data}), so we kept the current
+convention.
 \item \emph{Trees in the forest's cross-validation.} Rule: on Panel~G with ten seeds, compare the
 forest's median $R^2_{oos}$ when candidates are scored with \stat{finRfCvTrees} and with
 \stat{finRfTrees} trees. If the two differ by more than the forest's tolerance
