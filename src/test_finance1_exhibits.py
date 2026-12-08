@@ -6,6 +6,7 @@ import pytest
 
 import expanding_window as ew
 import finance1_exhibits as fx
+import finance1_files as files
 
 
 def _synthetic_run(models=("OLS", "RF", "GBRT"), n_seeds=5, seed=0):
@@ -90,10 +91,35 @@ def test_figure_paths_use_each_models_median_seed():
     )
 
 
-def test_main_writes_table_and_figure_files(tmp_path):
+@pytest.fixture
+def committed(tmp_path, monkeypatch):
+    """Point finance1_files at temporary folders; returns the committed-results one."""
+    manual, output = tmp_path / "manual", tmp_path / "output"
+    manual.mkdir()
+    output.mkdir()
+    monkeypatch.setattr(files, "MANUAL_DATA_DIR", manual)
+    monkeypatch.setattr(files, "OUTPUT_DIR", output)
+    return manual
+
+
+def _commit(results, forecasts):
+    """Save a synthetic run where run_finance1.py saves a real one."""
+    for panel in files.PANELS:
+        results[results["panel"] == panel].to_csv(files.results(panel), index=False)
+        on_panel = forecasts[forecasts["panel"] == panel]
+        on_panel.to_parquet(files.forecasts(panel))
+
+
+def test_main_writes_table_and_figure_files_from_the_committed_results(
+    committed, tmp_path
+):
+    """Table B1 and Figure B1 need only the committed files, not Panel R's forecasts."""
     results, forecasts = _synthetic_run()
-    results.to_csv(tmp_path / fx.RESULTS_FILE, index=False)
-    forecasts.to_parquet(tmp_path / fx.FORECASTS_FILE)
+    _commit(results, forecasts)
+    files.forecasts("R").unlink()  # never committed: a clean clone has no copy
     fx.main(tmp_path)
     for name in ["table_b1.csv", "table_b1.tex", "figure_b1.html", "figure_b1.png"]:
         assert (tmp_path / name).stat().st_size > 0
+    table = pd.read_csv(tmp_path / "table_b1.csv").set_index("model")
+    run = ["OLS", "RF", "GBRT"]  # the synthetic run's models
+    assert table.loc[run, "R_n_seeds"].notna().all()  # Panel R, from its R2oos file

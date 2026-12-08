@@ -1,6 +1,6 @@
 ## Description
 
-The diagnostics behind the two Finance 1 rules fixed before their results were seen, rules 3 and 4. The report's Appendix C states each rule and its outcome. Written by `src/run_finance1_rules.py` (doit task `run_finance1_rules`) and read by `src/finance1_numbers.py`. R² is in percent, as in Table B1.
+The diagnostics behind the two Finance 1 rules fixed before their results were seen, rules 3 and 4. The report's Appendix C states each rule and its outcome. Written by `src/run_finance1_rules.py` and read by `src/finance1_numbers.py`. The three files are committed under `data_manual/`, so the doit task `run_finance1_rules` does nothing while they exist; `doit -a run_finance1_rules` reruns it (about 50 minutes, and it needs Panel R, so WRDS). They hold R² and λ choices only, no forecasts. R² is in percent, as in Table B1.
 
 **Rule 3, trees in the forest's cross-validation** (`finance1_rf_cv_trees.csv`): the random forest on Panel G with seeds 0-9, with each cross-validation candidate scored by 50 trees (the main specification) and by 500.
 

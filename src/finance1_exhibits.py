@@ -1,6 +1,8 @@
 """Table B1 and Figure B1: the Finance 1 replication next to the paper (Appendix B.5).
 
-Reads run_finance1.py's outputs and writes, to OUTPUT_DIR:
+Reads run_finance1.py's committed results (``finance1_files.py``: the R2oos of
+both panels and the Panel G forecasts), so it needs neither the long runs nor
+WRDS, and writes, to OUTPUT_DIR:
 
 - ``table_b1.tex`` and ``table_b1.csv``: our Finance 1 row of Table 2 next to
   the paper's. For each panel, the median R2oos across seeds (the reported
@@ -29,12 +31,10 @@ import pandas as pd
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 
+import finance1_files as files
 from settings import config
 
 OUTPUT_DIR = Path(config("OUTPUT_DIR"))
-
-RESULTS_FILE = "finance1_r2oos.csv"
-FORECASTS_FILE = "finance1_forecasts.parquet"
 
 ## The paper's Finance 1 row of Table 2 (R2oos, percent), in the paper's order.
 PAPER_R2OOS = {
@@ -314,10 +314,17 @@ def figure_b1_png(paths, path, panel=FIGURE_PANEL):
 ###############################################################################
 
 
+def load_results(panels=files.PANELS):
+    """The committed R2oos of the given panels, stacked (one row per panel, model, seed)."""
+    return pd.concat(
+        [pd.read_csv(files.results(panel)) for panel in panels], ignore_index=True
+    )
+
+
 def main(output_dir=OUTPUT_DIR):
     output_dir = Path(output_dir)
-    results = pd.read_csv(output_dir / RESULTS_FILE)
-    forecasts = pd.read_parquet(output_dir / FORECASTS_FILE)
+    results = load_results()
+    forecasts = pd.read_parquet(files.forecasts(FIGURE_PANEL))
 
     table = table_b1(results)
     table.to_csv(output_dir / "table_b1.csv", index=False)
