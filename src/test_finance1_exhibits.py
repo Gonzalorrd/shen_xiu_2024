@@ -169,13 +169,15 @@ def test_table_c2_shows_the_three_ways(tmp_path):
 def _commit_update(end_year=2025):
     """Save a synthetic update where run_update.py saves a real one; returns its forecasts.
 
-    The R2oos is committed, with its end year; the forecasts are not, so a test
-    that wants them writes them itself.
+    The R2oos, with its end year, and Figure C2's cumulative gains are committed;
+    the forecasts are not, so a test that wants them writes them itself.
     """
     update_results, update_forecasts = _synthetic_run(
         panels=("R",), end_year=end_year, seed=1
     )
     update_results.assign(end_year=end_year).to_csv(files.update_results(), index=False)
+    gains = fx.update_cumulative_gain(update_results, update_forecasts)
+    gains.to_csv(files.update_cumulative_gain(), index=False)
     return update_forecasts
 
 
@@ -202,36 +204,46 @@ def test_update_end_year_refuses_r2oos_from_runs_with_different_end_years():
         fx.update_end_year(mixed)
 
 
-def test_figure_c2_is_skipped_with_a_message_without_the_update_forecasts(
-    committed, tmp_path, capsys
-):
-    """A clean clone has no Panel R forecasts: no figure, and it says why."""
+def test_update_cumulative_gain_holds_figure_c2s_lines_under_each_models_median_seed():
+    """The committed table gives back the paths Figure B1's code draws from the forecasts."""
+    update_results, update_forecasts = _synthetic_run(
+        panels=("R",), end_year=2025, seed=1
+    )
+    gains = fx.update_cumulative_gain(update_results, update_forecasts)
+    assert list(gains.columns) == ["panel", "model", "seed", "year", "cumulative_gain"]
+    paths = fx.figure_b1_paths(update_results, update_forecasts, panel="R")
+    back = fx.cumulative_gain_paths(gains)
+    assert list(back) == list(paths) == ["OLS", "RF", "GBRT"]  # the paper's order
+    for model, path in paths.items():
+        pd.testing.assert_series_equal(back[model], path, check_index_type=False)
+        seed = fx.median_seed(update_results, "R", model)
+        assert set(gains.loc[gains["model"] == model, "seed"]) == {seed}
+    fx.check_gains_match(gains, update_results, 2025)  # matches its own run
+
+
+def test_figure_c2_is_drawn_from_committed_files_alone(committed, tmp_path):
+    """A clean clone has no Panel R forecasts; Figure C2 reads the committed gains."""
     _commit_update()
-    assert fx.main_figure_c2(tmp_path) is False
-    message = capsys.readouterr().out
-    assert "Skipping Figure C2" in message and "doit -a run_update" in message
-    assert not list(tmp_path.glob("figure_c2.*"))
-
-
-def test_figure_c2_is_drawn_from_forecasts_that_match_the_committed_r2oos(
-    committed, tmp_path
-):
-    update_forecasts = _commit_update()
-    update_forecasts.to_parquet(files.update_forecasts())
-    assert fx.main_figure_c2(tmp_path) is True
+    assert not files.update_forecasts().exists()  # never committed
+    fx.main_figure_c2(tmp_path)
     for name in ["figure_c2.html", "figure_c2.png"]:
         assert (tmp_path / name).stat().st_size > 0
 
 
-@pytest.mark.parametrize("change", ["other forecasts", "other end year"])
-def test_figure_c2_refuses_forecasts_from_another_run(committed, tmp_path, change):
-    """Each line must end at the committed R2oos, over the committed years."""
-    update_forecasts = _commit_update()
-    if change == "other forecasts":
-        update_forecasts["y_hat"] += 0.1
+@pytest.mark.parametrize("change", ["other run", "other end year", "other seed"])
+def test_figure_c2_refuses_gains_that_do_not_match_the_committed_r2oos(
+    committed, tmp_path, change
+):
+    """Each line must be its median seed's, end at its R2oos, in the committed end year."""
+    _commit_update()
+    gains = pd.read_csv(files.update_cumulative_gain())
+    if change == "other run":
+        gains["cumulative_gain"] += 0.1
+    elif change == "other end year":
+        gains = gains[gains["year"] < 2025]
     else:
-        update_forecasts = update_forecasts[update_forecasts["date"].dt.year < 2025]
-    update_forecasts.to_parquet(files.update_forecasts())
-    with pytest.raises(ValueError, match="do not match"):
+        gains.loc[gains["model"] == "RF", "seed"] += 1
+    gains.to_csv(files.update_cumulative_gain(), index=False)
+    with pytest.raises(ValueError, match="does not match"):
         fx.main_figure_c2(tmp_path)
     assert not list(tmp_path.glob("figure_c2.*"))

@@ -6,8 +6,9 @@ ways: Goyal's data 1965-2021, our rebuilt data 1965-2021, our rebuilt data
 rankings still hold over 1965-latest?) from committed R2oos alone: the
 replication's and run_update.py's. ``python finance1_exhibits.py figure_c2``
 draws Figure C2 (Figure B1 on Panel R through the latest year, with the years
-after 2021 shaded). It needs the update's Panel R forecasts, which are never
-committed, so without them it says so and draws nothing.
+after 2021 shaded) from the cumulative gains run_update.py commits, so it
+needs neither the update's Panel R forecasts, which are never committed, nor
+WRDS.
 
 The replication's exhibits read run_finance1.py's committed results
 (``finance1_files.py``: the R2oos of both panels and the Panel G forecasts), so
@@ -454,56 +455,83 @@ def main_update(output_dir=OUTPUT_DIR):
     print(verdict)
 
 
-def check_forecasts_match(forecasts, update_results, end_year):
-    """Refuse local forecasts from a different run than the committed R2oos.
+GAIN_COLUMNS = ["panel", "model", "seed", "year", "cumulative_gain"]
 
-    Figure C2's lines must end at the committed values, so every model and seed's
-    forecasts must give its committed R2oos, over the same years.
+
+def update_cumulative_gain(update_results, forecasts):
+    """Figure C2's lines as a table: each model's cumulative gain by year, under its median seed.
+
+    run_update.py writes it next to the update's R2oos, from the forecasts. Like
+    the R2oos it is an aggregate, the numbers Figure C2 plots, so it is
+    committed and the figure needs neither the forecasts nor WRDS.
     """
-    last_year = int(pd.DatetimeIndex(forecasts["date"]).year.max())
-    keys = ["model", "seed"]
-    ordered = forecasts.sort_values("date")
-    gains = ordered.groupby(keys).apply(
-        lambda rows: cumulative_gain(rows).iloc[-1], include_groups=False
-    )
-    committed = update_results.set_index(keys)["r2oos"]
-    same_runs = set(gains.index) == set(committed.index)
-    if (
-        last_year != end_year
-        or not same_runs
-        or not np.allclose(gains.loc[committed.index], committed, rtol=1e-9, atol=1e-9)
-    ):
+    results = update_results.assign(panel=UPDATE_PANEL)
+    paths = figure_b1_paths(results, forecasts, panel=UPDATE_PANEL)
+    pieces = [
+        path.rename("cumulative_gain").reset_index().assign(
+            panel=UPDATE_PANEL, model=model, seed=median_seed(results, UPDATE_PANEL, model)
+        )
+        for model, path in paths.items()
+    ]  # fmt: skip
+    return pd.concat(pieces, ignore_index=True)[GAIN_COLUMNS]
+
+
+def cumulative_gain_paths(gains):
+    """Back from the table to Figure B1's paths: model -> cumulative gain by year."""
+    paths = {}
+    for model in PAPER_R2OOS:
+        rows = gains[gains["model"] == model].sort_values("year")
+        if len(rows):
+            paths[model] = pd.Series(
+                rows["cumulative_gain"].to_numpy(),
+                index=pd.Index(rows["year"].to_numpy(), name="year"),
+            )
+    return paths
+
+
+def check_gains_match(gains, update_results, end_year):
+    """Refuse cumulative gains from a different run than the committed R2oos.
+
+    Each model's line must be its median seed's, cover the same consecutive
+    years up to the committed end year, and end at that seed's committed R2oos.
+    """
+    results = update_results.assign(panel=UPDATE_PANEL)
+    r2oos = results.set_index(["model", "seed"])["r2oos"]
+    problems = []
+    if set(gains["model"]) != set(results["model"]):
+        problems.append("not the same models")
+    first_years = None
+    for model, rows in gains.sort_values("year").groupby("model"):
+        if model not in set(results["model"]):
+            continue
+        seed = median_seed(results, UPDATE_PANEL, model)
+        years = rows["year"].tolist()
+        first_years = first_years or years
+        if set(rows["seed"]) != {seed}:
+            problems.append(f"{model} is not under its median seed, {seed}")
+        if years != first_years or years != list(range(years[0], end_year + 1)):
+            problems.append(f"{model} does not cover the years to {end_year}")
+        last = rows["cumulative_gain"].iloc[-1]
+        if not np.isclose(last, r2oos.loc[(model, seed)], rtol=1e-9, atol=1e-9):
+            problems.append(f"{model} does not end at its R2oos")
+    if problems:
         raise ValueError(
-            f"The Panel {UPDATE_PANEL} forecasts in {files.update_forecasts()} do not "
-            f"match the committed {files.update_results().name}. Rerun "
-            f"`doit -a run_finance1:{UPDATE_PANEL}` and `doit -a run_update`."
+            f"{files.update_cumulative_gain().name} does not match the committed "
+            f"{files.update_results().name}: {'; '.join(problems)}. run_update.py "
+            f"writes both: rerun `doit -a run_finance1:{UPDATE_PANEL}` and "
+            "`doit -a run_update`."
         )
 
 
 def main_figure_c2(output_dir=OUTPUT_DIR):
-    """Figure C2, if the update's Panel R forecasts are here; otherwise say why not.
-
-    They are never committed (their target comes from CRSP), so a clean clone has
-    none: ``doit -a run_finance1:R`` and then ``doit -a run_update`` write them,
-    with WRDS access. Returns whether the figure was drawn.
-    """
+    """Figure C2, from the committed cumulative gains and R2oos (no forecasts needed)."""
     output_dir = Path(output_dir)
-    source = files.update_forecasts()
-    if not source.exists():
-        print(
-            f"Skipping Figure C2: {source.name} not found. The Panel {UPDATE_PANEL} "
-            "forecasts are never committed (their target comes from CRSP); "
-            f"`doit -a run_finance1:{UPDATE_PANEL}` and `doit -a run_update` write "
-            "them, with WRDS access."
-        )
-        return False
-    forecasts = pd.read_parquet(source)
     update_results = pd.read_csv(files.update_results())
     end_year = update_end_year(update_results)
-    check_forecasts_match(forecasts, update_results, end_year)
+    gains = pd.read_csv(files.update_cumulative_gain())
+    check_gains_match(gains, update_results, end_year)
 
-    update_results = update_results.assign(panel=UPDATE_PANEL)
-    paths = figure_b1_paths(update_results, forecasts, panel=UPDATE_PANEL)
+    paths = cumulative_gain_paths(gains)
     title = (
         f"Figure C2. Cumulative gain over the prevailing mean, Panel {UPDATE_PANEL}, "
         f"1965-{end_year} (years after 2021 shaded)"
@@ -512,7 +540,6 @@ def main_figure_c2(output_dir=OUTPUT_DIR):
         output_dir / "figure_c2.html", include_plotlyjs="cdn"
     )
     figure_b1_png(paths, output_dir / "figure_c2.png", title, NEW_YEARS_START)
-    return True
 
 
 ###############################################################################
@@ -551,7 +578,7 @@ if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     # `python finance1_exhibits.py` builds Table B1 / Figure B1;
     # `python finance1_exhibits.py update` builds Table C2 and the verdict;
-    # `python finance1_exhibits.py figure_c2` draws Figure C2, if it can.
+    # `python finance1_exhibits.py figure_c2` draws Figure C2.
     if "update" in sys.argv[1:]:
         main_update()
     elif "figure_c2" in sys.argv[1:]:

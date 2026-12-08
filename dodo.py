@@ -291,27 +291,28 @@ def task_finance1_exhibits():
 def task_run_update():
     """Extend the Panel R forecasts from 2021 to the last year in Panel R (END_DATE).
 
-    Opt-in like run_finance1: the update's R2oos is committed, with the year it
-    ends in, so this task does nothing while that file exists. ``doit -a
-    run_update`` reruns it, after ``doit -a run_finance1:R`` has written the
-    Panel R forecasts it extends; both need the WRDS pulls. The 1965-2021
-    forecasts are reused, so only the new years are computed. A new END_DATE
-    therefore takes this rerun on purpose; the update's forecasts go to
-    OUTPUT_DIR and are never committed (their target comes from CRSP).
+    Opt-in like run_finance1: the update's R2oos, with the year it ends in, and
+    Figure C2's cumulative gains are committed, so this task does nothing while
+    those files exist. ``doit -a run_update`` reruns it, after ``doit -a
+    run_finance1:R`` has written the Panel R forecasts it extends; both need the
+    WRDS pulls. The 1965-2021 forecasts are reused, so only the new years are
+    computed. A new END_DATE therefore takes this rerun on purpose; the update's
+    forecasts go to OUTPUT_DIR and are never committed (their target comes from
+    CRSP).
     """
     return {
         "actions": ["python ./src/run_update.py"],
         "uptodate": [True],
-        "targets": [finance1_files.update_results()],
+        "targets": finance1_files.update_files(),
     }
 
 
 def task_update_exhibits():
-    """Table C2 (the Finance 1 row three ways) and the verdict; Figure C2 where it can.
+    """Table C2 (the Finance 1 row three ways), the verdict and Figure C2.
 
-    Table C2 and the verdict are built from committed R2oos alone. Figure C2 also
-    needs the update's Panel R forecasts, which are never committed: without them
-    its subtask says so, draws nothing, and tries again on the next ``doit``.
+    All three are built from committed files: the R2oos of the replication and of
+    the update, and, for Figure C2, the update's cumulative gains. A clean clone
+    therefore needs neither the update's forecasts nor WRDS.
     """
     yield {
         "name": "table_c2",
@@ -332,18 +333,15 @@ def task_update_exhibits():
     }
     yield {
         "name": "figure_c2",
-        "doc": "Figure C2, where the update's Panel R forecasts exist (never committed)",
+        "doc": "Figure C2, from the update's committed cumulative gains",
         "actions": ["python ./src/finance1_exhibits.py figure_c2"],
-        ## Not the forecasts: a missing file_dep is an error, and a clean clone has
-        ## none. finance1_exhibits.py checks that they match the committed R2oos.
         "file_dep": [
             "./src/finance1_exhibits.py",
             "./src/finance1_files.py",
-            finance1_files.update_results(),
+            *finance1_files.update_files(),
         ],
         "targets": [OUTPUT_DIR / "figure_c2.html", OUTPUT_DIR / "figure_c2.png"],
         "clean": True,
-        "verbosity": 2,  # show why Figure C2 was skipped
     }
 
 

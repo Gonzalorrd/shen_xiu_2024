@@ -356,6 +356,22 @@ path = "./data_manual/finance1_update_r2oos.csv"
 docs_path = "./docs_src/dataframes/finance1_update.md"
 
 
+[dataframes.finance1_update_cumulative_gain]
+name = "Finance 1 Update: Cumulative Gain over the Prevailing Mean (Figure C2's lines)"
+description = "For each Finance 1 model on Panel R, under its median seed, the running sum from 1965 of the benchmark's squared forecast errors minus the model's, as a percent of the benchmark's total over 1965 to the last year in the panel (END_DATE, 2025): the lines of Figure C2, each ending at the model's R2oos. Committed, so Figure C2 needs neither the update run nor WRDS."
+sources = ["Derived from Finance 1 Panel R"]
+providers = ["This project (run_update.py)"]
+provider_links = ["https://github.com/Gonzalorrd/shen_xiu_2024"]
+tags = ["Equity Premium", "Return Predictability", "Machine Learning", "Update"]
+access_types = ["Derived"]
+license = "No"
+contact_required = "No"
+restrictions = "None for these aggregates. The Panel R forecasts behind them, built from CRSP data licensed through WRDS, are not committed."
+pull_method = "Computed by src/run_update.py (doit -a run_update, after doit -a run_finance1:R)"
+path = "./data_manual/finance1_update_cumulative_gain.csv"
+docs_path = "./docs_src/dataframes/finance1_update.md"
+
+
 [dataframes.table_c2]
 name = "Table C2: The Finance 1 Row Three Ways"
 description = "One row per model: the paper's out-of-sample R2 and our median across seeds on Goyal's data (Panel G) over 1965-2021, on our rebuilt data (Panel R) over 1965-2021, and on Panel R over 1965 to the last year."
@@ -459,8 +475,8 @@ docs_path = "./docs_src/charts/figure_b1.md"
 
 [charts.figure_c2]
 name = "Figure C2: Cumulative Gain over the Prevailing Mean, Updated through 2025"
-description = "Figure B1 on our rebuilt Panel R through the latest year, with the years after the paper's sample (2022 onward) shaded; each line ends at the model's 1965-2025 R2oos. Drawn only where the update's Panel R forecasts exist: they are not committed, so a clean clone shows it as not built."
-dataframe = "finance1_update_forecasts"
+description = "Figure B1 on our rebuilt Panel R through the latest year, with the years after the paper's sample (2022 onward) shaded; each line ends at the model's 1965-2025 R2oos. Drawn from the committed cumulative gains, so a clean clone builds it without the update's forecasts or WRDS."
+dataframe = "finance1_update_cumulative_gain"
 tags = ["Equity Premium", "Return Predictability", "Machine Learning", "Update"]
 start_date = "1965"
 frequency = "Annual"
