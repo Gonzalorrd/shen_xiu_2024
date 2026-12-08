@@ -289,6 +289,13 @@ notebook_tasks = {
             "./src/build_predictors.py",
             "./src/validate_data.py",
             "./src/test_data_validation.py",
+            # Section 8.2 (Monte Carlo): reads the committed draws, never reruns them
+            "./src/expanding_window.py",
+            "./src/simulate_dgp.py",
+            "./src/monte_carlo_exhibits.py",
+            "./src/make_monte_carlo_numbers.py",
+            "./src/test_monte_carlo_tolerances.py",
+            MC_GLMNET_DRAWS,
             *[DATA_DIR / f"panel_{p}_{f}.parquet" for p in ["G", "R"]
               for f in ["monthly", "quarterly", "semiannual", "annual"]],
             *[DATA_DIR / f"finance1_panel_{p}.parquet" for p in ["G", "R"]],
