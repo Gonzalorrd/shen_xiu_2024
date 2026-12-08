@@ -2,10 +2,11 @@
 
 The runs are opt-in (finance1_files.py), so doit never reruns them on its own,
 and a file left over from an older configuration would go unnoticed. These
-tests compare the committed files with run_finance1.py's and
-run_finance1_rules.py's settings: panels, models, seeds, targets and forecast
-years. They also check that no Panel R forecast is committed, since its target
-comes from CRSP. They read only committed files, so they run in CI.
+tests compare the committed files with run_finance1.py's,
+run_finance1_rules.py's and run_update.py's settings: panels, models, seeds,
+targets and forecast years. They also check that no Panel R forecast is
+committed, since its target comes from CRSP. They read only committed files,
+so they run in CI.
 """
 
 import pandas as pd
@@ -15,6 +16,8 @@ import expanding_window as ew
 import finance1_files as files
 import run_finance1 as rf
 import run_finance1_rules as rr
+import run_update as ru
+from settings import config
 
 N_FORECASTS = 57  # 1965-2021
 
@@ -111,3 +114,23 @@ def test_rule_4_robustness_runs_are_the_ones_the_rule_selects_on_its_grid():
         assert (rows["grid_points"] == len(grid)).all(), network
         for panel, seeds in rows.groupby("panel")["seed"]:
             assert sorted(seeds) == list(range(rf.N_SEEDS)), (network, panel)
+
+
+def test_the_update_r2oos_is_committed():
+    assert files.update_results().exists(), f"Missing: {files.update_results().name}"
+
+
+def test_the_update_covers_the_replications_panel_r_runs_through_end_date():
+    """Every Panel R model and seed of the replication, over 1965 to END_DATE's year.
+
+    The update is opt-in too, so a new END_DATE without ``doit -a run_update``
+    fails here instead of going unnoticed.
+    """
+    update = pd.read_csv(files.update_results())
+    assert set(update["panel"]) == {ru.UPDATE_PANEL}
+    assert set(update["end_year"]) == {pd.Timestamp(config("END_DATE")).year}
+    keys = ["model", "seed"]
+    assert not update.duplicated(keys).any()
+    replication = pd.read_csv(files.results(ru.UPDATE_PANEL))
+    runs = set(replication[keys].itertuples(index=False, name=None))
+    assert set(update[keys].itertuples(index=False, name=None)) == runs

@@ -106,12 +106,14 @@ def seeds_for(model, n_seeds):
     return [0] if model in DETERMINISTIC_MODELS else list(range(n_seeds))
 
 
-def run_one(panel_data, panel, target, model, seed, end=REPLICATION_END):
+def run_one(
+    panel_data, panel, target, model, seed, end=REPLICATION_END, start=FORECAST_START
+):
     """Forecasts of one model under one seed, labelled for stacking."""
     out = ew.run(
         panel_data,
         make_model(model, seed),
-        FORECAST_START,
+        start,
         target=target,
         predictors=bp.FINANCE1_PREDICTORS,
         first_train=FIRST_TRAIN,
