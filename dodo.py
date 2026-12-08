@@ -254,6 +254,32 @@ def task_validate_data():
     }
 
 
+def task_data_numbers():
+    """In-text numbers of the report's Data and update section (data_numbers.tex).
+
+    Frozen thresholds and the OLS anchor come from the two test files, so they are
+    dependencies too.
+    """
+    return {
+        "actions": ["python ./src/make_data_numbers.py"],
+        "file_dep": [
+            "./src/make_data_numbers.py",
+            "./src/write_latex_numbers.py",
+            "./src/test_data_validation.py",
+            "./src/test_build_predictors.py",
+            DATA_DIR / "table_C1.parquet",
+            DATA_DIR / "panel_R_monthly.parquet",
+            DATA_DIR / "finance1_panel_G.parquet",
+            DATA_DIR / "goyal_monthly.parquet",
+            DATA_DIR / "fred_monthly.parquet",
+            DATA_DIR / "crsp_sp500_monthly.parquet",
+            DATA_DIR / "crsp_treasury_monthly.parquet",
+        ],
+        "targets": [OUTPUT_DIR / "data_numbers.tex"],
+        "clean": True,
+    }
+
+
 ## Notebooks run by doit and published on the ChartBook site. Add an entry per
 ## notebook: {"path": ..., "file_dep": [data it reads], "targets": [...]}.
 notebook_tasks = {
@@ -623,6 +649,10 @@ def task_alpha_star_diagnostic():
 REPORT_INPUTS = [
     MC_NUMBERS,
     *mc_exhibit_files(MC_RUNS),
+    OUTPUT_DIR / "data_numbers.tex",
+    OUTPUT_DIR / "table_C1.tex",
+    OUTPUT_DIR / "figure_C1.png",
+    OUTPUT_DIR / "figure_C1_caption.tex",
     OUTPUT_DIR / "extension_numbers.tex",
     OUTPUT_DIR / "extension_numbers_R.tex",
     OUTPUT_DIR / "table_c3_extension.tex",
