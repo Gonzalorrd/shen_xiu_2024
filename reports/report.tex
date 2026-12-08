@@ -68,12 +68,10 @@
 \maketitle
 
 \begin{abstract}
-% Finance 1 and the update (Alexander): one or two sentences, to be merged into the abstract.
+% Finance 1 (Alexander): one sentence, to be merged into the abstract.
 On the annual equity premium, \stat{finTestsPassed} of our \stat{finTestsTotal} pre-registered
-tests pass on the authors' data; the two that fail concern the network with an $\ell_2$
-penalty, whose median out-of-sample $R^2$ is negative where the paper's is positive. Extended
-through \stat{finUpdateEnd} on our rebuilt data, the forecasts keep every sign and ranking they
-had over the paper's years.
+tests pass on the authors' data, both failures concerning the network with an $\ell_2$ penalty,
+and on our rebuilt data the years we add through \stat{finUpdateEnd} change no sign or ranking.
 
 % Extension (Fernando): one or two sentences, to be merged into the abstract.
 Our extension reruns the comparison at monthly, quarterly, semi-annual and annual frequency:
@@ -716,9 +714,18 @@ For the Monte Carlo, the cells outside the tolerance fixed before the run are:
 
 For Finance~1, on the authors' data we do not reproduce NN($\ell_2$): its median is
 \stat{finNnTwoG} against the paper's \stat{finPaperNnTwo}, so its sign and its ranking against
-NN($\ell_1$) fail, the only two of our \stat{finTestsTotal} tests that do. On our rebuilt data
-RF also falls below the benchmark, and the update inherits both failures
-(Section~\ref{sec:finance1}). Three limitations apply throughout. The paper does not say how
+NN($\ell_1$) fail, the only two of our \stat{finTestsTotal} tests that do. Its range across
+seeds, from \stat{finNnTwoGLow} to \stat{finNnTwoGHigh}, includes the paper's value, and we
+cannot tell which of the choices the paper leaves open explains the gap: the number of seeds
+and which run is reported, the initialization, the points of the $\lambda$ grid, or the
+penalty convention (Section~\ref{sec:finance1}). The reversed ranking also depends on
+NN($\ell_1$)'s grid: on the robustness grid that rule~4 calls for, NN($\ell_2$) ranks above it
+(Appendix~\ref{app:finance1}). On our rebuilt data RF also falls below the benchmark, and the
+update inherits both failures. OLS, which no test checks on those data, falls from
+\stat{finOlsG} to \stat{finOlsR}; with RF's, its change between the two panels is the largest.
+Using every predictor without shrinkage, OLS is the model most exposed to the differences
+between the rebuilt and the posted predictors (Section~\ref{sec:data}); we have not traced its
+loss to individual predictors. Three limitations apply throughout. The paper does not say how
 many seeds it ran or which run it reports, and our ranges across seeds are wide, so its single
 numbers cannot be matched more closely than those ranges allow. Where Table~B2 gives a range,
 the grid points are ours. And the forest's grid is coarser than Table~B2's ranges and compares
