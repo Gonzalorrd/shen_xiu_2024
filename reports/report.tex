@@ -28,7 +28,9 @@
   \IfFileExists{\PathToOutput/#1}{\input{\PathToOutput/#1}}{\typeout{No file \PathToOutput/#1.}}%
 }
 \loadnumbers{monte_carlo_numbers.tex}
+\loadnumbers{data_numbers.tex}
 \loadnumbers{extension_numbers.tex}
+\loadnumbers{extension_numbers_R.tex}
 
 % \stat{name} prints a generated number, or ?? if its file has not been generated yet.
 % Values are stored as \stat@name (see src/write_latex_numbers.py), so a name never
@@ -65,6 +67,12 @@
 \maketitle
 
 \begin{abstract}
+% Extension (Fernando): one or two sentences, to be merged into the abstract.
+Our extension reruns the comparison at monthly, quarterly, semi-annual and annual frequency:
+Ridge beats Lasso at \stat{extHOneHolds} of the \stat{extRungs} frequencies, and its lead
+grows rather than narrows as observations become scarcer, though neither method beats the
+historical mean.
+
 \todobox{everyone, at the end}{Fewer than 150 words: what we replicate, what we update,
 what the extension adds, and where we do not replicate the paper.}
 \end{abstract}
@@ -76,6 +84,17 @@ what the extension adds, and where we do not replicate the paper.}
 Of the \stat{mcGlmnetCellsTotal} cells of our replication of Table~1 of
 \citet{shenxiu2024} (the Monte Carlo), \stat{mcGlmnetCellsWithin} fall within the tolerance
 we fixed before running anything.
+
+The extension (Section~\ref{sec:extension}) compares Ridge and Lasso at monthly, quarterly,
+semi-annual and annual frequency, one step ahead, so the ratio of predictors to observations
+in the first training window rises from \stat{extPOverNMonthly} to \stat{extPOverNAnnual}.
+Ridge beats Lasso at \stat{extHOneHolds} of the \stat{extRungs} frequencies, significantly at
+\stat{extHOneSignificant}, so the paper's ranking holds at every frequency we tried, on
+Goyal's data and on our rebuilt data alike. Our second pre-registered hypothesis, that Ridge's
+lead narrows as the frequency gets coarser, is \stat{extHTwoVerdict}: the lead goes from \stat{extGapMonthly} percentage points of
+out-of-sample $R^2$ at monthly frequency to \stat{extGapAnnual} at annual frequency. Ridge
+beats the historical mean at \stat{extRidgeBeatsMean} of the \stat{extRungs} frequencies, and
+Lasso trails Ridge at all of them.
 
 \todobox{everyone, at the end}{Main findings of each part, in a few sentences each, with
 numbers printed through \texttt{\textbackslash stat}.}
@@ -132,6 +151,11 @@ $\lambda$ on the path, which is the zero predictor.}
 \label{tab:a1}
 \end{table}
 
+Appendix~\ref{app:montecarlo} adds a check of Theorem~2 that does not use cross-validation:
+with Ridge fixed at its optimal tuning, the mean of $\Delta$ at $R^2=5\%$ is about
+\stat{mcAlphaStarGapA} above the theoretical limit $\alpha^*=\stat{mcAlphaStarRealized}$ at
+$n=\stat{mcNObs}$.
+
 \subsection{Where we do not replicate}
 
 \stat{mcGlmnetCellsWithin} of \stat{mcGlmnetCellsTotal} cells are within the tolerance, which
@@ -151,20 +175,25 @@ difference of \stat{mcGlmnetLassoAQOneDiff}; for the third quartile ours is
 
 With our Python implementation, \stat{mcPythonCellsWithin} of \stat{mcPythonCellsTotal}
 cells are within the tolerance, against \stat{mcGlmnetCellsWithin} of
-\stat{mcGlmnetCellsTotal} with \texttt{glmnet}. The difference is concentrated in Ridge: in
+\stat{mcGlmnetCellsTotal} with \texttt{glmnet}. The cells outside are, for Python,
+\stat{mcPythonOutsideList}, and for \texttt{glmnet}, \stat{mcGlmnetOutsideList}. In
 panels A and B our Python run picks the first $\lambda$ in \stat{mcPythonRidgeAZero} and
 \stat{mcPythonRidgeBZero} draws, \texttt{glmnet} in \stat{mcGlmnetRidgeAZero} and
 \stat{mcGlmnetRidgeBZero}, and the paper reports \stat{mcPaperRidgeAZero} and
-\stat{mcPaperRidgeBZero}. When the first $\lambda$ is chosen, the fit is the null model and
-$\Delta$ is zero, so the same gap pushes the third quartile of Ridge in Python up to zero.
+\stat{mcPaperRidgeBZero}. The two runs agree on whether cross-validation picks the first
+$\lambda$ in \stat{mcFirstLambdaAgreement}\% of the \stat{mcDrawsTotal} draws.
 
-We do not have a tested explanation. We checked on a sample of draws that the two runs use
-the same $\lambda$ grid and the same folds, and that the cross-validation curves of
-\texttt{glmnet} differ from the exact Ridge solutions, most visibly at the largest
-$\lambda$. This is consistent with the coordinate descent of \texttt{glmnet} not returning
-exact solutions there, but we did not establish the mechanism. The verdict of
-Section~\ref{sec:montecarlo} is therefore that of \texttt{glmnet}, and the Python run is
-reported next to it.
+This agreement is not how our solver started. Our first version fitted each
+cross-validation fold exactly at the $\lambda$ grid of the full sample. It picked the first
+$\lambda$ clearly more often than \texttt{glmnet} and left several Ridge cells outside the
+tolerance. A reviewer found the reason: \texttt{cv.glmnet} gives every fold its own
+$\lambda$ path, built from the fold's training rows, with the null model at Ridge's first
+$\lambda$, and then reads the fold's solutions at the full-sample $\lambda$ values by linear
+interpolation. We changed our solver to do the same, after seeing the gap. The change
+touches no tolerance, threshold or paper value, and a test compares our cross-validation
+curves with stored output of \texttt{cv.glmnet}. The verdict of
+Section~\ref{sec:montecarlo} remains that of \texttt{glmnet}, designated before we compared
+the two runs, and the Python run is reported next to it.
 
 A second, separate detail concerns the scale of the target. For a Gaussian response,
 \texttt{glmnet} standardizes $y$ and reports $\lambda$ on the original scale, so its Ridge
@@ -184,8 +213,130 @@ numbers through \texttt{\textbackslash stat}.}
 \section{Data and update}
 \label{sec:data}
 
-\todobox{Gonzalo}{Sources, the rebuilt predictors, the validation against Goyal (Table~C1,
-Figure~C1) and what the update through 2025 changes.}
+Every exercise in this report runs on one of two panels built by the same code. Panel~G comes
+from Amit Goyal's posted predictor workbook, the data of \citet{welchgoyal2008} and the source
+of the paper's Finance~1 exercise. Panel~R rebuilds the same inputs from their primary
+sources: CRSP (through WRDS), FRED and Robert Shiller's data. Both panels are monthly from
+\stat{dataStartYear} to \stat{dataEndYear} (\stat{dataNMonths} months, with no gaps), and one
+function aggregates both to quarterly, semi-annual and annual data. Row $t$ holds the
+predictors at the end of period $t$ and the return earned during $t$, so every model forecasts
+$y_t$ with $x_{t-1}$.
+
+\subsection{Sources and construction}
+
+The monthly panels hold \stat{dataNMonthlyPredictors} predictors. The annual Finance~1 panels
+add eqis and ik, for \stat{dataNFinanceOnePredictors}, because Goyal posts eqis only annually
+and ik only quarterly and annually. Prices come from CRSP's month-end S\&P~500 level. Only the
+trailing 12-month dividends and earnings come from Shiller, whose price is a monthly average of
+daily closes. tbl, dfy and infl come from FRED. The returns, svar (from daily returns) and ntis
+(from the NYSE stock file) come from CRSP. Three series are close proxies: lty (FRED's
+long-term Treasury yields), ltr (CRSP's 20-year Treasury index) and ik (BEA investment over
+the capital stock, via FRED).
+
+The remaining \stat{dataNGoyalSourced} series, b/m, eqis and dfr, are taken from Goyal in both
+panels, because their primary inputs are commercial or no longer published: Value Line's book values
+for b/m, the Federal Reserve Bulletin's issuance tables and commercial deal data for eqis, and
+Ibbotson's bond returns for dfr. They are identical in the two panels, so any difference
+between results on Panel~G and Panel~R comes from the series we rebuild.
+
+CPI for a month is released about two weeks after it ends, so infl is not known when the month
+closes. The panels therefore also carry infl\_pit, inflation lagged one month for the release,
+which the extension uses for its real-time forecasts. Finance~1 keeps infl as Goyal posts it,
+as the paper does.
+
+\subsection{Targets}
+
+Finance~1 forecasts the annual equity premium as \citet{giannone2021} define it,
+\[
+  y_t = \log(P_t + D_t) - \log P_{t-1} - \log(1 + R^f_t),
+\]
+with Goyal's annual index level $P$, 12-month dividends $D$ and risk-free rate $R^f$.
+Footnote~16 of the paper says that the data were processed with their methodology, and their
+replication code defines the premium this way. Applied to their own copy of Goyal's file, our
+code reproduces their target to machine precision.
+
+The target changed twice before we reached this definition. Our pre-analysis plan fixed the
+simple premium and noted that neither paper says which premium it uses. That note overlooked
+footnote~16 and the code it points to, which defines the premium. The plan also fixed an
+anchor: ordinary least squares on Panel~G, forecasting
+\stat{dataAnchorFirstYear}--\stat{dataAnchorLastYear}, must give the paper's out-of-sample
+$R^2$ of \stat{dataAnchorPaper}\% within \stat{dataAnchorTol} points, and it said that this
+anchor would reveal which premium the authors used. The simple premium gives
+\stat{dataAnchorSimple}\%, outside that band. After seeing this, we switched to the log
+premium on compounded T-bills, which gives \stat{dataAnchorLog}\%, inside the band.
+Reading their code then gave the definition above, which gives \stat{dataAnchorGlp}\%. We
+adopted it because footnote~16 points to it, not because of its anchor value.
+
+There are two annual risk-free rates. Goyal's convention lets each quarter earn the T-bill
+yield at its start times 3/12 and compounds the quarters; it reproduces his quarterly and
+annual sheets exactly. The alternative compounds the monthly T-bill returns. The two differ
+most in \stat{dataRfGapYear}: \stat{dataRfGoyalPct} against \stat{dataRfCompPct}. The target
+above uses Goyal's convention. The robustness row of Finance~1 uses the same formula with the
+compounded rate, which gives an anchor of \stat{dataAnchorGlpRfcomp}\%. Goyal has changed his
+convention since the 2015 copy of his file that \citet{giannone2021} use, in which the annual
+rate is the December T-bill yield. An archived copy of his page from April 2021, with data
+through 2020, already follows today's rule. Any copy with data through 2021, which the paper's
+sample requires, was posted later, so if the convention changed only once, the file the
+paper's authors could have downloaded is built like ours.
+
+The extension forecasts at several frequencies and needs a target that adds up across months,
+which 12-month dividends do not. It uses the log total return of the S\&P~500 (dividends
+included) minus the log compounded T-bill return, so the $k$-month target is the sum of $k$
+monthly targets.
+
+\subsection{Validation against Goyal}
+
+Table~\ref{tab:C1} compares every rebuilt series with Goyal's. Each must reach a correlation
+threshold that we fixed before the first comparison: \stat{dataCorrMinPrimary} for series from
+Shiller, FRED and the CRSP index files, \stat{dataCorrMinConstructed} for ntis and svar, which
+are built from stock-level or daily data, and \stat{dataCorrMinProxy} for the proxies.
+\stat{dataReconPassed} of \stat{dataReconTested} rebuilt series pass. The closest pass is
+\stat{dataClosestPass} (\stat{dataClosestPassCorr} against \stat{dataClosestPassMin}).
+\stat{dataIdenticalSeries} equal Goyal's in every month, because his file uses the same FRED
+series, so for them the comparison checks only units and dates. Figure~\ref{fig:C1} plots four
+series against Goyal's, with the difference below.
+
+The ik proxy fails: it correlates \stat{dataIkCorr} with Goyal's series, below
+\stat{dataCorrMinProxy}. \citet{welchgoyal2008} take ik from data that John Cochrane supplied,
+with a capital-stock construction that they do not document, and our BEA-based proxy does not
+reproduce it. We report the failure rather than move the threshold. One step needs
+disclosing: after the proxy failed, we briefly took ik from Goyal in Panel~R as well. That went
+beyond the plan, which takes only b/m, eqis and dfr from Goyal, so we went back to the proxy,
+and Panel~R uses it throughout.
+
+\inputgenerated{table_C1.tex}
+
+\begin{figure}[htbp]
+\centering
+\includegenerated{figure_C1.png}{\textwidth}
+\caption[Panel R against Panel G]{\inputgenerated{figure_C1_caption.tex}}
+\label{fig:C1}
+\end{figure}
+
+The test suite checks the rest. d/e $=$ d/p $-$ e/p and tms $=$ lty $-$ tbl hold to
+floating-point precision, and twelve compounded monthly returns equal the annual return. The
+CRSP total return agrees with the return implied by Shiller's series. The panels have no gaps
+and store rates in decimals. Our aggregation function reproduces Goyal's own quarterly and
+annual sheets. One finding came after these tests were frozen. Goyal's index level for
+\stat{dataIndexErrorMonth} is \stat{dataIndexErrorPct} below CRSP's S\&P~500 level, while
+every other month matches it within \stat{dataIndexRtolPct}. The error moves Panel~G's d/p,
+d/y and e/p in that month, and d/y in the next. Panel~R takes its prices from CRSP and is not
+affected. A test records the error, and it fails if the error disappears from a new vintage or
+another one appears.
+
+\subsection{What the update changes}
+
+The update reruns Finance~1 on Panel~R with \texttt{END\_DATE} moved to the end of
+\stat{dataEndYear}. Nothing else changes. Goyal's posted file also runs through
+\stat{dataGoyalLastYear}, so for the new years the rebuild adds independence (two sources that
+agree) rather than recency. Two primary sources stop short of the end of the sample. CRSP's
+30-day T-bill return ends in \stat{dataTbillLastMonth}, so the \stat{dataTbillFilledMonths}
+months after it use the return implied by the 1-month bill yield at the previous month end.
+CPI for \stat{dataCpiMissingMonth} was never published, because of the federal government
+shutdown, so that month's index is the geometric mean of its neighbours, which splits the
+two-month change evenly. Goyal's file does the same. Section~\ref{sec:finance1} reports
+Finance~1 on Goyal's data and on ours over the paper's sample, and on ours through
+\stat{dataEndYear}.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{Extension}
@@ -219,7 +370,11 @@ correction, each model with the benchmark by a Clark--West test, and every $R^2_
 carries a 90\% moving-block bootstrap band (Appendix~\ref{app:inference}). Two
 hypotheses and their decision rules were committed to the repository before any result
 existed: H1, Ridge beats Lasso at every frequency; H2, Ridge's advantage narrows as the
-frequency gets coarser.
+frequency gets coarser. One change came after results existed. The first full run used an
+interim implementation of the cross-validation and the tests, written while the team's
+shared code was not ready; as planned from the start, we then switched to the shared code,
+which also builds each fold's $\lambda$ path as \texttt{cv.glmnet} does. The switch moved
+the estimates slightly and changed neither verdict; the comparison is in pull request \#42.
 
 \paragraph{Results.} H1 holds at \stat{extHOneHolds} of the \stat{extRungs} frequencies
 and is significant at \stat{extHOneSignificant} (Table~\ref{tab:c3}): Ridge beats Lasso
@@ -258,8 +413,16 @@ does not report its grid; we use \texttt{glmnet}'s default, as in our Monte Carl
 (Section~\ref{sec:montecarlo}), and if the paper did too, its setup shares this limit. The Clark--West test rejects
 the benchmark at some frequencies where $R^2_{oos}$ is negative: it tests whether the
 predictors carry information in population, not whether the estimated forecast beats the
-benchmark in this sample. Finally, these results use Goyal's posted predictors (Panel~G);
-the same code runs on our rebuilt predictors (Panel~R).
+benchmark in this sample.
+
+\paragraph{On our rebuilt predictors.} The results above use Goyal's posted predictors
+(Panel~G). Rerun with the same code on the predictors we rebuild from primary sources
+(Panel~R, Section~\ref{sec:data}), the verdicts are the same: Ridge beats Lasso at
+\stat{extPanelRHOneHolds} of the \stat{extRungs} frequencies, significantly at
+\stat{extPanelRHOneSignificant}; H2 is \stat{extPanelRHTwoVerdict}, with the gap going from
+\stat{extPanelRGapMonthly} percentage points at monthly frequency to
+\stat{extPanelRGapAnnual} at annual frequency; and Ridge beats the historical mean at
+\stat{extPanelRRidgeBeatsMean} of the \stat{extRungs} frequencies.
 
 \begin{table}[htbp]
 \centering
@@ -307,6 +470,25 @@ smallest $\lambda$ on the path.}
 For the Monte Carlo, the cells outside the tolerance fixed before the run are:
 \stat{mcGlmnetOutsideList} (Section~\ref{sec:montecarlo}).
 
+For the data, the ik proxy fails its threshold fixed before the comparison
+(\stat{dataIkCorr} against \stat{dataCorrMinProxy}), and b/m, eqis and dfr are not rebuilt but
+taken from Goyal in both panels (Section~\ref{sec:data}).
+
+The extension has no values in the paper to match, so its limits concern how far its findings
+reach (Section~\ref{sec:extension}). The verdicts are the same on Goyal's posted predictors
+(Panel~G) and on ours (Panel~R), so they do not hinge on one source; but both panels cover one
+market and the same predictors. At annual frequency the first training window has
+\stat{extFirstWindowAnnual} observations and the test sample
+\stat{extForecastsAnnual} forecasts, so the 90\% bootstrap band on the Ridge $-$ Lasso gap is
+wide, from \stat{extGapLoAnnual} to \stat{extGapHiAnnual} percentage points. Each
+Diebold--Mariano $p$-value we report is the median across \stat{extSeeds} cross-validation
+seeds, not a single test. In \stat{extRidgeFloorMonthly}\% of monthly forecasts,
+cross-validation picks the smallest $\lambda$ on the path, so there the grid rather than the
+data limits how little Ridge shrinks. Our explanation of why the second hypothesis fails is
+suggested by the diagnostics, not tested. Finally, the first full run used an interim
+implementation of the cross-validation and the tests; we switched to the team's shared code
+after results existed, which moved the estimates slightly and changed neither verdict.
+
 \todobox{everyone}{The same, for each of your parts: what does not match the paper, how large
 the gap is, and what we know or do not know about why.}
 
@@ -322,6 +504,20 @@ which has a long right tail and is within $\pm\stat{mcLassoQThreeTol}$. The numb
 is a binomial count, so its tolerance is $\pm\stat{mcZeroTolLasso}$ for Lasso and
 $\pm\stat{mcZeroTolRidge}$ for Ridge, and $\pm\stat{mcZeroTolFloor}$ when the paper reports
 none.
+
+\paragraph{Theory check without cross-validation.} Theorem~2 gives the limit of $\Delta$ for
+Ridge with a fixed tuning parameter, so it does not depend on cross-validation. We fit the
+paper's Ridge at the optimal value
+$\lambda_n=\tau^{-1}\sigma_\varepsilon^2\theta_1/\sigma_\beta^2$ on the same
+\stat{mcReplications} samples of each panel. With the constants of our design the limit is
+$\alpha^*=\stat{mcAlphaStarRealized}$; the paper's nominal value, $-\theta_2$, is
+\stat{mcAlphaStarNominal}. Ridge beats the zero predictor in every panel. At $R^2=5\%$ the
+mean of $\Delta$ is \stat{mcAlphaStarMeanA} in panel A and \stat{mcAlphaStarMeanB} in panel B,
+which is \stat{mcAlphaStarGapA} and \stat{mcAlphaStarGapB} above the limit, or
+\stat{mcAlphaStarSEsA} and \stat{mcAlphaStarSEsB} standard errors of the mean, so it is not
+simulation noise; in panel C, which is not a weak-signal case, it
+is \stat{mcAlphaStarMeanC}. As planned, we set no tolerance on this check. We have no tested
+explanation for the gap at $R^2=5\%$: the theorem is a limit and $n=\stat{mcNObs}$.
 
 \section{Our Python implementation of Ridge and Lasso}
 \label{app:python}
@@ -387,6 +583,10 @@ Diebold, F. X. and Mariano, R. S. (1995). Comparing predictive accuracy.
 Friedman, J., Hastie, T. and Tibshirani, R. (2010). Regularization paths for generalized linear
 models via coordinate descent. \textit{Journal of Statistical Software}, 33(1), 1--22.
 
+\bibitem[Giannone et al.(2021)]{giannone2021}
+Giannone, D., Lenza, M. and Primiceri, G. E. (2021). Economic predictions with big data: The
+illusion of sparsity. \textit{Econometrica}, 89(5), 2409--2437.
+
 \bibitem[Harvey et al.(1997)]{harvey1997}
 Harvey, D., Leybourne, S. and Newbold, P. (1997). Testing the equality of prediction mean
 squared errors. \textit{International Journal of Forecasting}, 13(2), 281--291.
@@ -397,6 +597,10 @@ autocorrelation consistent covariance matrix. \textit{Econometrica}, 55(3), 703-
 
 \bibitem[Shen and Xiu(2024)]{shenxiu2024}
 Shen, Z. and Xiu, D. (2024). Can machines learn weak signals? SSRN working paper 4722678.
+
+\bibitem[Welch and Goyal(2008)]{welchgoyal2008}
+Welch, I. and Goyal, A. (2008). A comprehensive look at the empirical performance of equity
+premium prediction. \textit{Review of Financial Studies}, 21(4), 1455--1508.
 \end{thebibliography}
 
 \end{document}

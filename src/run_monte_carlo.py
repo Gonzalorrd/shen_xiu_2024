@@ -15,7 +15,7 @@ worker processes run or in what order. The raw draws are saved to a parquet file
 and the figure and table are rebuilt from it without re-simulating.
 
 Run from the project root:
-    python src/run_monte_carlo.py                       # full run, saves to DATA_DIR
+    python src/run_monte_carlo.py                       # full run, saves to data_manual/ (committed)
     python src/run_monte_carlo.py --n-replications 20 --n-jobs 2 --output small.parquet
 """
 
@@ -31,10 +31,9 @@ from threadpoolctl import threadpool_limits
 
 import penalized
 import simulate_dgp
-from settings import MC_SEED, config
+from settings import MC_PYTHON_DRAWS, MC_SEED
 
-DATA_DIR = config("DATA_DIR")
-OUTPUT_PATH = DATA_DIR / "monte_carlo_deltas.parquet"
+OUTPUT_PATH = MC_PYTHON_DRAWS
 
 N_REPLICATIONS = 1000
 N_FOLDS = 10
@@ -57,6 +56,9 @@ COLUMNS = [
     "selected_first_lambda",
     "lambda_hat",
     "n_nonzero",
+    # The seed the draws came from: a test compares it with settings.MC_SEED, so draws
+    # left over from another seed fail run_pytest instead of reaching the report.
+    "master_seed",
 ]
 
 
@@ -108,6 +110,7 @@ def run_replication(task, master_seed, n_obs, n_features):
                 "selected_first_lambda": fit.selected_first_lambda,
                 "lambda_hat": fit.lambda_hat,
                 "n_nonzero": fit.n_nonzero,
+                "master_seed": master_seed,
             }
         )
     return rows

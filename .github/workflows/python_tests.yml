@@ -32,4 +32,6 @@ jobs:
     - name: Test with pytest
       run: |
         source .venv/bin/activate
-        pytest
+        # Same selection as `doit run_pytest`: the replication tests compare our results
+        # with the paper and are reported by `doit replication_check`, not enforced here.
+        pytest -m "not replication"
