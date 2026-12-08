@@ -345,6 +345,7 @@ def robustness_numbers(results, robustness):
         "finRidgeNegativeRows": _int((ridge < 0).sum()),
         "finOlsSimpleG": _r2(ols_g[simple[0]]),
         "finOlsLogG": _r2(ols_g["eq_prem_log"]),
+        "finOlsLogRfcompG": _r2(ols_g["eq_prem_log_rfcomp"]),
         "finRfGFewSeeds": _r2(rf_g_few),
     }
     claims = {

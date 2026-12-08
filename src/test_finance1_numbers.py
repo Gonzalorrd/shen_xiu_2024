@@ -212,6 +212,16 @@ def test_the_text_names_the_median_the_risk_free_convention_moves_most():
     assert not claims[claim]
 
 
+def test_the_log_premium_anchor_is_given_with_each_risk_free_rate():
+    results, robustness, *_ = _inputs(OUR_FINDINGS)
+    ols_g = (robustness["model"] == "OLS") & (robustness["panel"] == "G")
+    for target, value in [("eq_prem_log", -82.70), ("eq_prem_log_rfcomp", -82.67)]:
+        robustness.loc[ols_g & (robustness["target"] == target), "r2oos"] = value
+    numbers, _ = fn.robustness_numbers(results, robustness)
+    assert numbers["finOlsLogG"] == r"\ensuremath{-}82.70"
+    assert numbers["finOlsLogRfcompG"] == r"\ensuremath{-}82.67"
+
+
 def test_rule_statements_hold_for_outcomes_like_ours():
     results, _, forecasts, *_ = _inputs(OUR_FINDINGS, **TEN_SEEDS)
     numbers, claims = fn.rules_numbers(results, forecasts, _rules(results))

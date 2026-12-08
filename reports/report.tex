@@ -393,9 +393,11 @@ The CRSP premia matter more: \stat{finCrspSameSigns} of their \stat{finCrspCells
 Ridge ranges from \stat{finRidgeRobustMin} to \stat{finRidgeRobustMax} and is slightly negative
 in \stat{finRidgeNegativeRows} of the \stat{finRobustRows} rows, but it beats Lasso in all of
 them. Lasso, GBRT, NN($\ell_1$) and OLS are negative in every row. OLS also shows why the
-definition matters for the anchor: on Panel~G it gives \stat{finOlsSimpleG} with the simple
-premium, outside the tolerance around the paper's \stat{finPaperOls}, and \stat{finOlsLogG} with
-the log premium, inside it. With \stat{finRobustSeeds} seeds these medians are noisier than
+definition matters for the anchor: on Panel~G, with Goyal's annual risk-free rate, it gives
+\stat{finOlsSimpleG} with the simple premium, outside the tolerance around the paper's
+\stat{finPaperOls}, and \stat{finOlsLogG} with the log premium, inside it
+(\stat{finOlsLogRfcompG} with the compounded rate, as in Section~\ref{sec:data}).
+With \stat{finRobustSeeds} seeds these medians are noisier than
 those of Table~\ref{tab:b1}: RF's median on Panel~G is \stat{finRfGFewSeeds} on the first
 \stat{finRobustSeeds} seeds and \stat{finRfG} on all \stat{finNSeeds}.
 
