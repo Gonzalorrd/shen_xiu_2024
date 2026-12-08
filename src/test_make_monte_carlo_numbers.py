@@ -6,6 +6,7 @@ checks of write_latex_numbers (letters-only names, finite numbers, deliberate La
 wrapped). Synthetic draws replace the Monte Carlo output.
 """
 
+import pandas as pd
 import pytest
 
 import make_monte_carlo_numbers as mcn
@@ -61,6 +62,7 @@ def test_the_numbers_file_is_written_for_the_runs_that_exist_and_passes_the_help
     synthetic_draws(zeros_for=100).to_parquet(tmp_path / "glmnet.parquet")
     monkeypatch.setattr(mcn, "DELTAS_PATHS", {"glmnet": tmp_path / "glmnet.parquet", "python": tmp_path / "missing.parquet"})
     monkeypatch.setattr(mcn, "OUTPUT_FILE", tmp_path / "numbers.tex")
+    monkeypatch.setattr(mcn, "ALPHA_STAR_PATH", tmp_path / "no_alpha_star.csv")
     mcn.main()  # write_numbers raises if a name or a value would break the build
     text = (tmp_path / "numbers.tex").read_text(encoding="utf-8")
     assert r"\csname stat@mcSeed\endcsname{32800}" in text
@@ -93,7 +95,55 @@ def test_the_numbers_file_has_the_agreement_only_when_both_runs_exist(tmp_path, 
     draws.to_parquet(tmp_path / "python.parquet")
     monkeypatch.setattr(mcn, "DELTAS_PATHS", {"glmnet": tmp_path / "glmnet.parquet", "python": tmp_path / "python.parquet"})
     monkeypatch.setattr(mcn, "OUTPUT_FILE", tmp_path / "numbers.tex")
+    monkeypatch.setattr(mcn, "ALPHA_STAR_PATH", tmp_path / "no_alpha_star.csv")
     mcn.main()
     text = (tmp_path / "numbers.tex").read_text(encoding="utf-8")
     assert "\\csname stat@mcFirstLambdaAgreement\\endcsname{100.0}" in text
     assert "\\csname stat@mcDrawsTotal\\endcsname{6000}" in text
+
+
+def alpha_star_summary():
+    """A summary shaped like alpha_star_diagnostic.csv: alpha* only where it applies."""
+    return pd.DataFrame(
+        {
+            "r2": [0.05, 0.05, 0.50],
+            "q": [0.2, 0.8, 0.2],
+            "mean": [-0.9, -0.95, -0.3],
+            "mean_se": [0.03, 0.0125, 0.003],
+            "weak_signal": [True, True, False],
+            "alpha_star_realized": [-1.0875, -1.0875, float("nan")],
+            "alpha_star_nominal": [-13 / 12, -13 / 12, float("nan")],
+        }
+    )
+
+
+def test_alpha_star_numbers_give_the_limit_the_means_and_the_gap_of_panel_a():
+    numbers = mcn.alpha_star_numbers(alpha_star_summary())
+    assert numbers["mcAlphaStarRealized"] == wln.format_number(-1.0875, 3)
+    assert numbers["mcAlphaStarNominal"] == wln.format_number(-13 / 12, 3)
+    assert numbers["mcAlphaStarMeanA"] == wln.format_number(-0.9, 3)
+    assert numbers["mcAlphaStarMeanC"] == wln.format_number(-0.3, 3)
+    assert numbers["mcAlphaStarGapA"] == wln.format_number(0.1875, 2)  # -0.9 - (-1.0875)
+    assert numbers["mcAlphaStarGapB"] == wln.format_number(0.1375, 2)  # -0.95 - (-1.0875)
+    # The gap in standard errors: 0.1875 / 0.03 = 6.25 and 0.1375 / 0.0125 = 11.
+    assert numbers["mcAlphaStarSEsA"] == "6"
+    assert numbers["mcAlphaStarSEsB"] == "11"
+    assert "mcAlphaStarGapC" not in numbers and "mcAlphaStarSEsC" not in numbers  # no alpha* there
+
+
+def test_alpha_star_numbers_refuse_a_summary_that_is_not_one_row_per_panel():
+    with pytest.raises(ValueError):
+        mcn.alpha_star_numbers(alpha_star_summary().iloc[:2])
+
+
+def test_the_numbers_file_has_the_alpha_star_numbers_only_when_the_csv_exists(tmp_path, monkeypatch):
+    synthetic_draws(zeros_for=100).to_parquet(tmp_path / "glmnet.parquet")
+    monkeypatch.setattr(mcn, "DELTAS_PATHS", {"glmnet": tmp_path / "glmnet.parquet", "python": tmp_path / "missing.parquet"})
+    monkeypatch.setattr(mcn, "OUTPUT_FILE", tmp_path / "numbers.tex")
+    monkeypatch.setattr(mcn, "ALPHA_STAR_PATH", tmp_path / "alpha.csv")
+    mcn.main()
+    assert "stat@mcAlphaStar" not in (tmp_path / "numbers.tex").read_text(encoding="utf-8")
+    alpha_star_summary().to_csv(tmp_path / "alpha.csv", index=False)
+    mcn.main()  # write_numbers raises if a name or a value would break the build
+    text = (tmp_path / "numbers.tex").read_text(encoding="utf-8")
+    assert "stat@mcAlphaStarGapB" in text and "stat@mcAlphaStarSEsA" in text
