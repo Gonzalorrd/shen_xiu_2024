@@ -228,6 +228,60 @@ def task_build_panel_R():
     }
 
 
+###############################################################
+## Finance 1 replication: Table 2 row (Appendix B)
+###############################################################
+## The long runs are opt-in, like the Monte Carlo's: their results are committed
+## (finance1_files.py lists them, and says why Panel R's forecasts are not).
+import finance1_files  # from ./src, which the top of this file puts on the path
+
+
+def task_run_finance1():
+    """Finance 1 on one panel, 1965-2021: every model under 50 seeds, and the robustness rows.
+
+    Opt-in: the results are committed, so these tasks do nothing while their
+    targets exist (no file_dep and uptodate True on purpose, as for the Monte
+    Carlo: with a file_dep a fresh clone has no doit record and would rerun
+    them). To rerun on purpose: ``doit -a run_finance1:G`` (Goyal's data, no
+    WRDS needed) or ``doit -a run_finance1:R`` (needs Panel R, so the WRDS
+    pulls); about 45 minutes each on 8 cores, mostly the random forest. Panel R's
+    forecasts are written to OUTPUT_DIR and never committed (their target comes
+    from CRSP), so they are not a target here.
+    """
+    for panel in finance1_files.PANELS:
+        committed = [finance1_files.results(panel), finance1_files.robustness(panel)]
+        if panel in finance1_files.COMMITTED_FORECAST_PANELS:
+            committed.append(finance1_files.forecasts(panel))
+        yield {
+            "name": panel,
+            "doc": f"Rerun Finance 1 on Panel {panel} (about 45 minutes on 8 cores)",
+            "actions": [f"python ./src/run_finance1.py --panels {panel}"],
+            "uptodate": [True],
+            "targets": committed,
+        }
+
+
+def task_run_finance1_rules():
+    """Diagnostics of the two Finance 1 rules fixed in advance (report, Appendix C).
+
+    The forest scored with 500 CV trees instead of 50, and the networks' CV
+    choices on a wider lambda grid, with the robustness run that rule 4 calls
+    for. Opt-in like run_finance1: the results are committed, and
+    ``doit -a run_finance1_rules`` reruns them (about 50 minutes, almost all of
+    it the forest). One task for both panels, because rule 4 pools their
+    choices; it needs Panel R, so the WRDS pulls.
+    """
+    return {
+        "actions": ["python ./src/run_finance1_rules.py"],
+        "uptodate": [True],
+        "targets": [
+            finance1_files.rf_cv_trees(),
+            finance1_files.nn_wide_grid(),
+            finance1_files.nn_centred(),
+        ],
+    }
+
+
 def task_validate_data():
     """Table C1 and Figure C1: Panel R reconciled with Goyal (Appendix C.3).
 
