@@ -432,6 +432,15 @@ notebook_tasks = {
             *[DATA_DIR / f"finance1_panel_{p}.parquet" for p in ["G", "R"]],
             DATA_DIR / "table_C1.parquet",
             OUTPUT_DIR / "figure_C1.png",
+            # Section 8.1 (Finance 1): runs OLS live and reads the committed R2oos
+            "./src/expanding_window.py",
+            "./src/models.py",
+            "./src/run_finance1.py",
+            "./src/run_update.py",
+            "./src/finance1_exhibits.py",
+            "./src/finance1_files.py",
+            *[finance1_files.results(panel) for panel in finance1_files.PANELS],
+            finance1_files.update_results(),
             # Section 8.3 (extension)
             "./src/run_extension.py",
             "./src/extension_exhibits.py",
