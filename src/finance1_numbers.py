@@ -1,9 +1,11 @@
 """Every number that Section 3 of the report prints (Finance 1 and the update).
 
 Writes ``finance1_numbers.tex`` to OUTPUT_DIR: one LaTeX command per number,
-named ``fin...``, through write_latex_numbers.py. It reads the outputs of
-run_finance1.py and run_update.py and reuses finance1_exhibits.py, so its
-numbers are the ones in Tables B1 and C2 and in the robustness table.
+named ``fin...``, through write_latex_numbers.py. It reads the committed
+results of run_finance1.py and run_update.py (``finance1_files.py``: the R2oos,
+the robustness rows, the Panel G forecasts and Figure C2's cumulative gains),
+so it needs neither the long runs nor WRDS, and it reuses finance1_exhibits.py,
+so its numbers are the ones in Tables B1 and C2 and in the robustness table.
 
 Section 3 also states some results in words: which tests fail, which model
 falls below the benchmark on the rebuilt data, what the figures show. The
@@ -16,10 +18,10 @@ silently wrong.
 Appendix C also reports the outcomes of rules 3 and 4, which were fixed before
 their diagnostics ran: the forest's trees in cross-validation and the networks'
 lambda grid. Their numbers come from the files that run_finance1_rules.py
-writes (RULE_FILES). Until all of them are in OUTPUT_DIR, those numbers are
-missing and one statement counts as stale.
+writes and that are committed (RULE_FILES). If one is missing, those numbers
+are missing and one statement counts as stale.
 
-Usage (doit runs it after the Finance 1 runs, their exhibits and the update)::
+Usage (doit runs it from the committed results, in any clone)::
 
     python src/finance1_numbers.py
 """
@@ -33,6 +35,7 @@ import pandas as pd
 
 import build_predictors as bp
 import finance1_exhibits as fx
+import finance1_files as files
 import models
 import run_finance1 as rf
 import run_finance1_rules as rr
@@ -56,14 +59,14 @@ MEDIAN_ABS_TOL = {
 REPLICATION_PANEL = "G"
 PANELS = ("G", "R")
 
-## Rules 3 and 4 of Appendix C: run_finance1_rules.py runs their diagnostics and
-## describes the files.
+## Rules 3 and 4 of Appendix C: run_finance1_rules.py runs their diagnostics,
+## and finance1_files.py says where their committed files are.
 RULE_FILES = {
-    "rf_cv_trees": rr.RF_FILE,
-    "nn_wide_grid": rr.WIDE_FILE,
-    "nn_centred": rr.CENTRED_FILE,
+    "rf_cv_trees": files.rf_cv_trees,
+    "nn_wide_grid": files.nn_wide_grid,
+    "nn_centred": files.nn_centred,
 }
-RULES_MISSING = "The outcomes of rules 3 and 4 are in the output folder"
+RULES_MISSING = "The outcomes of rules 3 and 4 are committed"
 ONLY_L1_CENTRED = "Rule 4 gave NN(l1), and only NN(l1), a robustness run"
 
 ## How each model is written inside a command name (LaTeX allows letters only).
@@ -373,9 +376,12 @@ def robustness_numbers(results, robustness):
     return numbers, claims
 
 
-def update_numbers(results, update_results, update_forecasts):
-    """Table C2's last column and the verdict, next to Panels G and R over 1965-2021."""
-    end_year = int(pd.DatetimeIndex(update_forecasts["date"]).year.max())
+def update_numbers(results, update_results, gains):
+    """Table C2's last column and the verdict, next to Panels G and R over 1965-2021.
+
+    ``gains`` holds Figure C2's lines, as run_update.py commits them.
+    """
+    end_year = fx.update_end_year(update_results)
     medians = results.groupby(["panel", "model"])["r2oos"].median()
     update = update_results.groupby("model")["r2oos"].median()
     verdicts = {
@@ -383,11 +389,8 @@ def update_numbers(results, update_results, update_forecasts):
         "R": dict(fx.verdict_checks(medians.loc["R"].to_dict())),
         "Update": dict(fx.verdict_checks(update.to_dict())),
     }
-    ols = update_forecasts[update_forecasts["model"] == "OLS"]
     ## Figure C2: how far the new years move each line from where it stood in 2021.
-    paths = fx.figure_b1_paths(
-        update_results.assign(panel=fx.UPDATE_PANEL), update_forecasts, fx.UPDATE_PANEL
-    )
+    paths = fx.cumulative_gain_paths(gains)
     last_old = fx.NEW_YEARS_START - 1
     move = max(abs(path.iloc[-1] - path.loc[last_old]) for path in paths.values())
     numbers = {f"fin{TOKENS[m]}Update": _r2(update[m]) for m in fx.PAPER_R2OOS}
@@ -400,7 +403,7 @@ def update_numbers(results, update_results, update_forecasts):
             "finVerdictChecks": _int(len(verdicts["Update"])),
             "finUpdateEnd": _int(end_year),
             "finNewYears": _int(end_year - fx.NEW_YEARS_START + 1),
-            "finUpdateForecasts": _int(ols["date"].nunique()),
+            "finUpdateForecasts": _int(paths["OLS"].size),
         }
     )
     failed = {
@@ -568,23 +571,24 @@ def rules_numbers(results, forecasts, rules):
     return numbers, claims
 
 
-def read_rules(output_dir=OUTPUT_DIR):
-    """The files of RULE_FILES as {key: DataFrame}, or None unless all exist."""
-    paths = {key: Path(output_dir) / name for key, name in RULE_FILES.items()}
+def read_rules():
+    """The committed files of RULE_FILES as {key: DataFrame}, or None unless all exist."""
+    paths = {key: path() for key, path in RULE_FILES.items()}
     if not all(path.exists() for path in paths.values()):
         return None
     return {key: pd.read_csv(path) for key, path in paths.items()}
 
 
 def section_numbers(
-    results, robustness, forecasts, update_results, update_forecasts, rules=None
+    results, robustness, forecasts, update_results, update_gains, rules=None
 ):
     """Section 3's and Appendix C's numbers and statements: (numbers, claims).
 
-    ``numbers`` maps a command name to its formatted value; ``claims`` maps each
-    statement the text makes in words to whether the results still support it.
-    ``rules`` is what read_rules returns; without it, the rules' numbers are
-    missing and RULES_MISSING counts as a stale statement.
+    ``forecasts`` are Panel G's, the only ones committed; ``update_gains`` are
+    Figure C2's lines. ``numbers`` maps a command name to its formatted value;
+    ``claims`` maps each statement the text makes in words to whether the
+    results still support it. ``rules`` is what read_rules returns; without it,
+    the rules' numbers are missing and RULES_MISSING counts as a stale statement.
     """
     if rules is None:
         rule_part = ({}, {RULES_MISSING: False})
@@ -595,7 +599,7 @@ def section_numbers(
         design_numbers(results, robustness, forecasts),
         replication_numbers(results, forecasts),
         robustness_numbers(results, robustness),
-        update_numbers(results, update_results, update_forecasts),
+        update_numbers(results, update_results, update_gains),
         rule_part,
     ):
         repeated = numbers.keys() & part_numbers.keys()
@@ -610,12 +614,12 @@ def section_numbers(
 def main(output_dir=OUTPUT_DIR):
     output_dir = Path(output_dir)
     numbers, claims = section_numbers(
-        pd.read_csv(output_dir / fx.RESULTS_FILE),
-        pd.read_csv(output_dir / fx.ROBUSTNESS_FILE),
-        pd.read_parquet(output_dir / fx.FORECASTS_FILE),
-        pd.read_csv(output_dir / fx.UPDATE_RESULTS_FILE),
-        pd.read_parquet(output_dir / fx.UPDATE_FORECASTS_FILE),
-        read_rules(output_dir),
+        fx.load_results(),
+        fx.load_robustness(),
+        pd.read_parquet(files.forecasts(REPLICATION_PANEL)),
+        pd.read_csv(files.update_results()),
+        pd.read_csv(files.update_cumulative_gain()),
+        read_rules(),
     )
     write_numbers(output_dir / NUMBERS_FILE, numbers)
     stale = [claim for claim, holds in claims.items() if not holds]

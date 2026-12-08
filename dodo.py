@@ -349,25 +349,24 @@ def task_update_exhibits():
 
 
 def task_finance1_numbers():
-    """The numbers of Section 3 and Appendix C, and a check of their statements."""
+    """The numbers of Section 3 and Appendix C, and a check of their statements.
+
+    Built from the committed results (finance1_files.py), so a clean clone needs
+    neither the long runs nor WRDS.
+    """
     return {
         "actions": ["python ./src/finance1_numbers.py"],
         "file_dep": [
             "./src/finance1_numbers.py",
             "./src/finance1_exhibits.py",
+            "./src/finance1_files.py",
             "./src/write_latex_numbers.py",
             "./src/run_finance1.py",
             "./src/run_finance1_rules.py",
             "./src/models.py",
             "./src/build_predictors.py",
-            OUTPUT_DIR / "finance1_r2oos.csv",
-            OUTPUT_DIR / "finance1_r2oos_robustness.csv",
-            OUTPUT_DIR / "finance1_forecasts.parquet",
-            OUTPUT_DIR / "finance1_update_r2oos.csv",
-            OUTPUT_DIR / "finance1_update_forecasts.parquet",
-            OUTPUT_DIR / "finance1_rf_cv_trees.csv",
-            OUTPUT_DIR / "finance1_nn_wide_grid.csv",
-            OUTPUT_DIR / "finance1_nn_centred.csv",
+            *finance1_files.replication_files(),
+            *finance1_files.update_files(),
         ],
         "targets": [OUTPUT_DIR / "finance1_numbers.tex"],
         "clean": True,

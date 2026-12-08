@@ -5,6 +5,7 @@ import pandas as pd
 import pytest
 
 import finance1_exhibits as fx
+import finance1_files as files
 import finance1_numbers as fn
 import run_finance1_rules as rr
 
@@ -116,14 +117,15 @@ def _rules(results, gap=-1.0, l2_below=1):
 
 
 def _inputs(shifts, overrides=None, n_seeds=5):
-    """Everything section_numbers reads, in the runners' formats."""
+    """Everything section_numbers reads, in the committed files' formats."""
     results = _results(shifts, overrides, n_seeds)
     first = results[results["seed"] < 3]
     targets = [t for t, _, _ in fx.ROBUSTNESS_COLUMNS if t != fx.MAIN_TARGET]
     robustness = pd.concat([first.assign(target=t) for t in targets], ignore_index=True)
-    update_results = results[results["panel"] == "R"].drop(columns="panel")
+    update_results = results[results["panel"] == "R"].assign(end_year=2025)
     update_forecasts = _forecasts(results[results["panel"] == "R"], last_year=2025)
-    return results, robustness, _forecasts(results), update_results, update_forecasts
+    update_gains = fx.update_cumulative_gain(update_results, update_forecasts)
+    return results, robustness, _forecasts(results), update_results, update_gains
 
 
 def test_tolerances_match_the_pre_registered_tests():
@@ -258,34 +260,49 @@ def test_missing_rule_outputs_count_as_a_stale_statement():
     assert not any(name.startswith("finRule") for name in numbers)
 
 
-def _write_inputs(directory, inputs, rules=None):
-    results, robustness, forecasts, update_results, update_forecasts = inputs
-    results.to_csv(directory / fx.RESULTS_FILE, index=False)
-    robustness.to_csv(directory / fx.ROBUSTNESS_FILE, index=False)
-    forecasts.to_parquet(directory / fx.FORECASTS_FILE)
-    update_results.to_csv(directory / fx.UPDATE_RESULTS_FILE, index=False)
-    update_forecasts.to_parquet(directory / fx.UPDATE_FORECASTS_FILE)
+@pytest.fixture
+def committed(tmp_path, monkeypatch):
+    """Point finance1_files at temporary folders; returns the output one."""
+    manual, output = tmp_path / "manual", tmp_path / "output"
+    manual.mkdir()
+    output.mkdir()
+    monkeypatch.setattr(files, "MANUAL_DATA_DIR", manual)
+    monkeypatch.setattr(files, "OUTPUT_DIR", output)
+    return output
+
+
+def _commit(inputs, rules=None):
+    """Save synthetic inputs where the runners commit the real ones."""
+    results, robustness, forecasts, update_results, update_gains = inputs
+    for panel in fn.PANELS:
+        results[results["panel"] == panel].to_csv(files.results(panel), index=False)
+        on_panel = robustness[robustness["panel"] == panel]
+        on_panel.to_csv(files.robustness(panel), index=False)
+    forecasts[forecasts["panel"] == "G"].to_parquet(files.forecasts("G"))
+    update_results.to_csv(files.update_results(), index=False)
+    update_gains.to_csv(files.update_cumulative_gain(), index=False)
     for key, frame in (rules or {}).items():
-        frame.to_csv(directory / fn.RULE_FILES[key], index=False)
+        frame.to_csv(fn.RULE_FILES[key](), index=False)
 
 
-def test_main_writes_the_numbers_file(tmp_path):
-    _write_inputs(tmp_path, _inputs(OUR_FINDINGS))
-    fn.main(tmp_path)
-    text = (tmp_path / fn.NUMBERS_FILE).read_text(encoding="utf-8")
+def test_main_writes_the_numbers_file_from_the_committed_results(committed):
+    """No Panel R forecasts: Panel G's, the R2oos and Figure C2's lines are enough."""
+    _commit(_inputs(OUR_FINDINGS))
+    assert not files.forecasts("R").exists()  # never committed
+    fn.main(committed)
+    text = (committed / fn.NUMBERS_FILE).read_text(encoding="utf-8")
     assert r"\csname stat@finNSeeds\endcsname{5}" in text
     assert r"\csname stat@finStaleClaims\endcsname{" in text
+    assert r"\csname stat@finUpdatePathMove\endcsname{" in text
     assert "finRule" not in text
 
 
-def test_main_reads_the_rule_outputs_when_all_exist(tmp_path):
+def test_main_reads_the_rule_outputs_when_all_exist(committed):
     inputs = _inputs(OUR_FINDINGS, **TEN_SEEDS)
     rules = _rules(inputs[0])
-    _write_inputs(
-        tmp_path, inputs, {k: v for k, v in rules.items() if k != "nn_wide_grid"}
-    )
-    assert fn.read_rules(tmp_path) is None  # one file missing: none is used
-    _write_inputs(tmp_path, inputs, rules)
-    fn.main(tmp_path)
-    text = (tmp_path / fn.NUMBERS_FILE).read_text(encoding="utf-8")
+    _commit(inputs, {k: v for k, v in rules.items() if k != "nn_wide_grid"})
+    assert fn.read_rules() is None  # one file missing: none is used
+    _commit(inputs, rules)
+    fn.main(committed)
+    text = (committed / fn.NUMBERS_FILE).read_text(encoding="utf-8")
     assert r"\csname stat@finRuleRfGap\endcsname{1.00}" in text
