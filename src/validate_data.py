@@ -154,8 +154,14 @@ def _join(items):
     return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
 
 
+# The data notebook prints the caption as plain text, so the caption names the
+# Finance 1 section in words and table_c1_latex swaps in the report's \ref.
+FINANCE1_SECTION_TEXT = "the report's Finance 1 section"
+FINANCE1_SECTION_REF = "Section~\\ref{sec:finance1}"
+
+
 def table_c1_caption(table, start, end):
-    """Caption stating the takeaway of Table C1, computed from the table."""
+    """Caption stating the takeaway of Table C1, computed from the table (plain text)."""
     tested = _tested(table)
     failed = tested[tested["result"] == "FAIL"]
     passed = tested[tested["result"] == "PASS"]
@@ -181,11 +187,10 @@ def table_c1_caption(table, start, end):
             f" {_join(identical)} equal Goyal's in every month: his file uses the "
             f"same FRED series, so these rows check units and dates only."
         )
-    # The caption is printed in the report, which numbers its own tables and sections,
-    # so it points there with \ref instead of naming the plan's Table C2 or Appendix C.2.
+    # Points to the report's own section, not the plan's Table C2 or Appendix C.2.
     text += (
-        " OLS amplifies even gaps this small: Section~\\ref{sec:finance1} reports "
-        "the Finance 1 results on both panels."
+        " OLS amplifies even gaps this small: the Finance 1 results on both panels "
+        f"are in {FINANCE1_SECTION_TEXT}."
     )
     text += (
         f" Thresholds: {CORR_MIN_PRIMARY} for Shiller, "
@@ -349,6 +354,7 @@ def table_c1_latex(table, caption):
     # In text mode, pdfLaTeX's default font encoding prints | as a dash and < as an
     # inverted exclamation mark; math mode prints both correctly in either engine.
     latex = latex.replace("|gap|", "$|$gap$|$").replace(" < ", " $<$ ")
+    latex = latex.replace(FINANCE1_SECTION_TEXT, FINANCE1_SECTION_REF)
     # Smaller type and column padding for the tabular only (the caption keeps its size);
     # both stay inside the table environment.
     return latex.replace(
