@@ -275,6 +275,22 @@ path = "./_output/table_b1.csv"
 docs_path = "./docs_src/dataframes/finance1_results.md"
 
 
+[dataframes.table_b1_robustness]
+name = "Table B1 Robustness: the Finance 1 Row under Other Premium Definitions"
+description = "Median out-of-sample R2 per panel and model under the main target and five other definitions of the premium, all on the same 5 seeds, so the columns differ only in the target."
+sources = ["Derived from Finance 1 Panels G and R"]
+providers = ["This project (finance1_exhibits.py)"]
+provider_links = ["https://github.com/Gonzalorrd/shen_xiu_2024"]
+tags = ["Equity Premium", "Return Predictability", "Machine Learning", "Replication"]
+access_types = ["Derived"]
+license = "No"
+contact_required = "No"
+restrictions = "Panel R inputs include CRSP data licensed through WRDS; do not redistribute."
+pull_method = "Computed by src/finance1_exhibits.py from finance1_r2oos.csv and finance1_r2oos_robustness.csv"
+path = "./_output/table_b1_robustness.csv"
+docs_path = "./docs_src/dataframes/finance1_results.md"
+
+
 [dataframes.finance1_rf_cv_trees]
 name = "Finance 1 Rule 3: the Forest Scored with 50 and 500 CV Trees"
 description = "Out-of-sample R2 of the random forest on Panel G, seeds 0-9, with each cross-validation candidate scored by 50 trees (the main specification) and by 500: the diagnostic behind rule 3 (report, Appendix C)."
