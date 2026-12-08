@@ -17,7 +17,8 @@ Appendix C of the report states their outcomes, whatever they are.
   width and number of points, moved in steps of ``GRID_STEP`` so that its
   centre is the median choice.
 
-Outputs (in OUTPUT_DIR), which finance1_numbers.py reads:
+Outputs, committed under MANUAL_DATA_DIR (see ``finance1_files.py``), which
+finance1_numbers.py reads:
 
 - ``finance1_rf_cv_trees.csv``: panel, model, cv_trees, seed, r2oos.
 - ``finance1_nn_wide_grid.csv``: panel, model, seed, n_train, log_lambda, one
@@ -26,10 +27,18 @@ Outputs (in OUTPUT_DIR), which finance1_numbers.py reads:
   grid_high, grid_points) and the share of windows at each of its edges
   (at_low_edge, at_high_edge), for every network that rule 4 selects.
 
+All three hold R2oos and lambda choices only, no forecasts, so they are safe to
+commit although rule 4 also runs on Panel R.
+
 Slow: about 50 minutes on an 8-core, 16-thread machine, almost all of it the
 forest scored with 500 trees. The forest and the wider grid share one queue of
 jobs, slowest first; the robustness runs follow, because rule 4 picks them from
 the wider grid's choices. Results do not depend on the number of workers.
+
+The results are committed, so doit does not rerun this script on its own:
+``doit -a run_finance1_rules`` does. It runs both panels together, because rule
+4 pools their choices (it was fixed that way before its results), so it needs
+Panel R and therefore the WRDS pulls.
 
 Usage::
 
@@ -47,12 +56,12 @@ from joblib import Parallel, delayed
 
 import build_predictors as bp
 import expanding_window as ew
+import finance1_files as files
 import models
 import run_finance1 as rf
 from settings import config
 
 DATA_DIR = Path(config("DATA_DIR"))
-OUTPUT_DIR = Path(config("OUTPUT_DIR"))
 
 ## Rule 3.
 RF_PANEL = "G"
@@ -65,10 +74,6 @@ WIDE_LOG_LAMBDAS = tuple(float(v) for v in np.arange(-5.0, 2.0001, 0.5))
 SHARE_BELOW = 0.10
 GRID_STEP = 0.5
 NETWORKS = {"NN_l2": ("l2", models.NN_L2_GRID), "NN_l1": ("l1", models.NN_L1_GRID)}
-
-RF_FILE = "finance1_rf_cv_trees.csv"
-WIDE_FILE = "finance1_nn_wide_grid.csv"
-CENTRED_FILE = "finance1_nn_centred.csv"
 
 
 def _forecasts(panel_data, model):
@@ -169,9 +174,9 @@ def centred_grid(choices, base=models.NN_LOG_LAMBDAS, step=GRID_STEP):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--n-jobs", type=int, default=-1)
-    # settings.config() reads ALL-CAPS options such as --OUTPUT_DIR; leave them to it.
+    # settings.config() reads ALL-CAPS options such as --MANUAL_DATA_DIR; leave them to it.
     args, _ = parser.parse_known_args(argv)
-    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    files.MANUAL_DATA_DIR.mkdir(parents=True, exist_ok=True)
     panels = {panel: bp.load_finance1_panel(panel, DATA_DIR) for panel in bp.PANELS}
     started = time.perf_counter()
 
@@ -189,9 +194,9 @@ def main(argv=None):
     ]
     done = Parallel(n_jobs=args.n_jobs)(forest_jobs + wide_jobs)
     forest = pd.DataFrame(done[: len(forest_jobs)]).sort_values(["cv_trees", "seed"])
-    forest.to_csv(OUTPUT_DIR / RF_FILE, index=False)
+    forest.to_csv(files.rf_cv_trees(), index=False)
     wide = pd.concat(done[len(forest_jobs) :], ignore_index=True)
-    wide.to_csv(OUTPUT_DIR / WIDE_FILE, index=False)
+    wide.to_csv(files.nn_wide_grid(), index=False)
     print(
         f"Forest and wider grid done after {(time.perf_counter() - started) / 60:.1f} min"
     )
@@ -219,7 +224,7 @@ def main(argv=None):
             "grid_points", "at_low_edge", "at_high_edge",
         ],
     )  # fmt: skip
-    centred.to_csv(OUTPUT_DIR / CENTRED_FILE, index=False)
+    centred.to_csv(files.nn_centred(), index=False)
     for network, grid in grids.items():
         medians = centred[centred["model"] == network].groupby("panel")["r2oos"]
         print(f"{network} on {grid}: median R2oos")

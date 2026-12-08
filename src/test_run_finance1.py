@@ -1,7 +1,8 @@
-"""Tests for run_finance1.py on a small synthetic panel (no data or long runs needed).
+"""Tests for run_finance1.py on small synthetic panels (no data or long runs needed).
 
-They check the output contract that test_finance1.py reads, the seed layout,
-that results do not depend on the number of workers, and that --resume reuses
+They check the output contract that test_finance1.py reads, where each panel's
+files go (Panel R's forecasts never under MANUAL_DATA_DIR), the seed layout, that
+results do not depend on the number of workers, and that --resume reuses
 finished blocks.
 """
 
@@ -10,6 +11,7 @@ import pandas as pd
 import pytest
 
 import build_predictors as bp
+import finance1_files as files
 import run_finance1 as rf
 
 FAST_MODELS = ["OLS", "NN_l1"]  # the two quickest; enough to exercise the runner
@@ -19,14 +21,15 @@ TARGET = bp.FINANCE1_TARGET
 
 @pytest.fixture
 def data_dir(tmp_path):
-    """A synthetic annual Finance 1 Panel G for 1947-2021, saved like the real one."""
+    """Synthetic annual Finance 1 Panels G and R for 1947-2021, saved like the real ones."""
     years = pd.date_range("1947-12-31", "2021-12-31", freq="YE", name="date")
-    rng = np.random.default_rng(0)
     columns = bp.FINANCE1_PREDICTORS + bp.FINANCE1_TARGET_COLUMNS
-    panel = pd.DataFrame(
-        rng.standard_normal((len(years), len(columns))), years, columns
-    )
-    panel.to_parquet(tmp_path / bp.finance1_file_name("G"))
+    for seed, name in enumerate(bp.PANELS):
+        rng = np.random.default_rng(seed)
+        panel = pd.DataFrame(
+            rng.standard_normal((len(years), len(columns))), years, columns
+        )
+        panel.to_parquet(tmp_path / bp.finance1_file_name(name))
     return tmp_path
 
 
@@ -78,21 +81,55 @@ def test_resume_reuses_finished_blocks(data_dir, tmp_path):
     assert (rerun["y_hat"] != 123.0).all()
 
 
-def test_main_writes_the_results_contract(data_dir, tmp_path, monkeypatch):
-    """finance1_r2oos.csv has panel, model, seed, r2oos: what test_finance1.py reads."""
-    output_dir = tmp_path / "output"
+@pytest.fixture
+def folders(data_dir, tmp_path, monkeypatch):
+    """Run main() on the synthetic panels, with its outputs in temporary folders."""
+    manual, output = tmp_path / "manual", tmp_path / "output"
     monkeypatch.setattr(rf, "DATA_DIR", data_dir)
-    monkeypatch.setattr(rf, "OUTPUT_DIR", output_dir)
-    rf.main(["--panels", "G", "--models", *FAST_MODELS, "--n-seeds", "2",
+    monkeypatch.setattr(rf, "OUTPUT_DIR", output)
+    monkeypatch.setattr(files, "MANUAL_DATA_DIR", manual)
+    monkeypatch.setattr(files, "OUTPUT_DIR", output)
+    return manual, output
+
+
+def run_main(*panels, models=FAST_MODELS):
+    rf.main(["--panels", *panels, "--models", *models, "--n-seeds", "2",
              "--robustness-n-seeds", "1", "--n-jobs", "1"])  # fmt: skip
 
-    results = pd.read_csv(output_dir / rf.RESULTS_FILE)
+
+def test_main_writes_the_results_contract(folders):
+    """finance1_r2oos_G.csv has panel, model, seed, r2oos: what test_finance1.py reads."""
+    run_main("G")
+    results = pd.read_csv(files.results("G"))
     assert list(results.columns) == ["panel", "model", "seed", "r2oos"]
     assert len(results) == 3  # OLS once, NN_l1 under 2 seeds
-    forecasts = pd.read_parquet(output_dir / rf.FORECASTS_FILE)
+    forecasts = pd.read_parquet(files.forecasts("G"))
     assert len(forecasts) == 3 * N_FORECASTS
 
-    robustness = pd.read_csv(output_dir / rf.ROBUSTNESS_FILE)
+    robustness = pd.read_csv(files.robustness("G"))
     assert list(robustness.columns) == ["panel", "target", "model", "seed", "r2oos"]
     assert set(robustness["target"]) == set(rf.ROBUSTNESS_TARGETS)
     assert len(robustness) == 5 * 2  # five targets x (OLS + one NN_l1 seed)
+
+
+def test_each_panel_gets_its_own_files_and_panel_r_forecasts_stay_out_of_git(folders):
+    """Panel R's target comes from CRSP: its forecasts go to OUTPUT_DIR, never to
+    MANUAL_DATA_DIR, which git tracks. Everything else is committed for both panels."""
+    manual, output = folders
+    run_main("G", "R", models=["OLS"])
+    for panel in bp.PANELS:
+        assert set(pd.read_csv(files.results(panel))["panel"]) == {panel}
+        assert set(pd.read_csv(files.robustness(panel))["panel"]) == {panel}
+        assert set(pd.read_parquet(files.forecasts(panel))["panel"]) == {panel}
+    assert files.forecasts("G").parent == manual
+    assert files.forecasts("R").parent == output
+    assert not list(manual.glob("*_R.parquet"))
+
+
+def test_a_rerun_of_one_panel_leaves_the_other_panels_files_alone(folders):
+    run_main("G", "R", models=["OLS"])
+    before = pd.read_csv(files.results("R"))
+    files.results("G").unlink()
+    run_main("G", models=["OLS"])
+    pd.testing.assert_frame_equal(pd.read_csv(files.results("R")), before)
+    assert files.results("G").exists()
