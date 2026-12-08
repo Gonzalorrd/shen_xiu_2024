@@ -371,6 +371,19 @@ def chart_c4_html(yearly, path):
 # ---------------------------------------------------------------------------
 
 
+def panel_prefix(panel_name):
+    """Prefix of the numbers' names: ``ext`` for Panel G, ``extPanelR`` for Panel R.
+
+    The report loads both numbers files, so the two panels need different names.
+    """
+    return "ext" if panel_name == "G" else f"extPanel{panel_name}"
+
+
+def with_prefix(numbers, prefix):
+    """Rename ``ext...`` keys to ``<prefix>...``."""
+    return {prefix + name.removeprefix("ext"): value for name, value in numbers.items()}
+
+
 def report_numbers(results, yearly, diagnostics):
     """Every number Section 5 prints, as {command name: formatted string}."""
     by = results_by_rung(results)
@@ -425,7 +438,7 @@ def main(panel_name="G"):
     figure_c4(yearly, OUTPUT_DIR / f"figure_c4_extension{suffix}.png")
     chart_c3_html(results, OUTPUT_DIR / f"figure_c3_extension{suffix}.html")
     chart_c4_html(yearly, OUTPUT_DIR / f"figure_c4_extension{suffix}.html")
-    numbers = report_numbers(results, yearly, diagnostics)
+    numbers = with_prefix(report_numbers(results, yearly, diagnostics), panel_prefix(panel_name))
     write_numbers(OUTPUT_DIR / f"extension_numbers{suffix}.tex", numbers)
 
 

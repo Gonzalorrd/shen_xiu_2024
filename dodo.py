@@ -460,9 +460,9 @@ def task_replication_check():
 ## Extension workstream (README, Extension; design B)
 ###############################################################
 
-## Panels the extension runs on. Add "R" to run it on the rebuilt data too
-## (needs the WRDS pulls); the extension code is the same for both panels.
-EXTENSION_PANELS = ["G"]
+## Panels the extension runs on: Goyal's data (the headline) and our rebuilt data (a
+## robustness check, which needs the WRDS pulls). The code is the same for both panels.
+EXTENSION_PANELS = ["G", "R"]
 
 
 def task_run_extension():
@@ -662,6 +662,7 @@ REPORT_INPUTS = [
     OUTPUT_DIR / "figure_C1.png",
     OUTPUT_DIR / "figure_C1_caption.tex",
     OUTPUT_DIR / "extension_numbers.tex",
+    OUTPUT_DIR / "extension_numbers_R.tex",
     OUTPUT_DIR / "table_c3_extension.tex",
     OUTPUT_DIR / "figure_c3_extension.png",
     OUTPUT_DIR / "figure_c4_extension.png",

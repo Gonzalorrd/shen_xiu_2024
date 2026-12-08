@@ -17,7 +17,7 @@ Replication and extension of Shen and Xiu (2024), Can Machines Learn Weak Signal
 - **Data:** Welch–Goyal panels at the four frequencies, aggregated from monthly data with the same rules at every frequency.
   - Target: the log equity premium on compounded T-bills (`TARGET`).
   - Predictors: the 14 monthly Welch–Goyal predictors, with release-lagged inflation (`infl_pit`), so that every forecast uses only published data.
-  - The panels come from `src/build_predictors.py`: Panel G (Goyal's posted workbook) runs by default, and Panel R (rebuilt from primary sources) runs through the same code.
+  - The panels come from `src/build_predictors.py`. Panel G (Goyal's posted workbook) gives the headline results; Panel R (rebuilt from primary sources, needs WRDS) runs through the same code as a robustness check, and its verdicts are the same.
 - **Forecasts:** expanding window, training targets from 1948, out-of-sample forecasts from 1965 through `END_DATE`.
   - Every model is refit and retuned at every forecast origin.
   - To forecast period t, we train on (y_s, x_{s-1}) for s < t, so no training target overlaps the forecast.

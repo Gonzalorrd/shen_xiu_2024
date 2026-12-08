@@ -114,6 +114,22 @@ def test_report_numbers_are_valid_latex_names_and_carry_the_verdicts(tmp_path):
     assert numbers["extLastForecastYear"] == "2025"
 
 
+def test_panel_r_numbers_get_their_own_names_so_both_files_load(tmp_path):
+    """The report loads both numbers files: Panel R's names must not repeat Panel G's."""
+    from write_latex_numbers import write_numbers
+
+    yearly = pd.DataFrame({"freq": ["monthly", "annual"], "year": [2000, 2000],
+                           "lasso_empty": [0.1, 0.2], "ridge_penalty": [0.5, 1.0]})  # fmt: skip
+    diagnostics = pd.DataFrame({"freq": ["monthly", "annual"], "ridge_floor": [0.14, 0.0]})
+    numbers = ex.report_numbers(_fake_results(), yearly, diagnostics)
+    panel_g = ex.with_prefix(numbers, ex.panel_prefix("G"))
+    panel_r = ex.with_prefix(numbers, ex.panel_prefix("R"))
+    assert panel_g == numbers  # Panel G keeps the names Section 5 uses
+    assert set(panel_g).isdisjoint(panel_r)
+    assert panel_r["extPanelRHTwoVerdict"] == numbers["extHTwoVerdict"]
+    write_numbers(tmp_path / "r.tex", panel_r)  # raises on a name LaTeX would reject
+
+
 def test_interactive_charts_have_one_hoverable_trace_per_series(tmp_path):
     """The ChartBook versions of Figures C3 and C4: valid plotly HTML, every series labelled."""
     import json
@@ -134,3 +150,46 @@ def test_interactive_charts_have_one_hoverable_trace_per_series(tmp_path):
     assert [t["name"] for t in c3] == ["Ridge", "Lasso", "Ridge − Lasso"]
     assert len(c4) == 4 and {t["name"] for t in c4} == {"Monthly", "Annual"}  # 2 panels x 2 rungs
     assert all(t.get("hovertemplate") for t in c3 + c4)
+
+
+# ---------------------------------------------------------------------------
+# The verdicts the report states in words (abstract, summary, Section 5, limitations)
+# ---------------------------------------------------------------------------
+
+
+def _generated_numbers(name):
+    """{name: value} from a numbers file in OUTPUT_DIR, or skip if it is not built yet."""
+    import re
+
+    path = ex.OUTPUT_DIR / name
+    if not path.exists():
+        pytest.skip(f"{name} not found in OUTPUT_DIR; run `doit` first.")
+    pattern = r"\\csname stat@(\w+)\\endcsname\{(.*)\}"
+    return dict(re.findall(pattern, path.read_text(encoding="utf-8")))
+
+
+def _as_float(value):
+    return float(value.replace(r"\ensuremath{-}", "-"))
+
+
+@pytest.mark.parametrize("file, prefix", [("extension_numbers.tex", "ext"),
+                                          ("extension_numbers_R.tex", "extPanelR")])  # fmt: skip
+def test_the_verdicts_the_report_states_in_words_match_the_numbers(file, prefix):
+    """Sentences like "its lead grows" or "neither beats the mean" must follow the results."""
+    n = {k.removeprefix(prefix): v for k, v in _generated_numbers(file).items()}
+    rungs = n["Rungs"]
+    tokens = ["Monthly", "Quarterly", "Semiannual", "Annual"]
+    assert n["HOneHolds"] == rungs and n["HOneSignificant"] == rungs  # "at every frequency"
+    assert n["HTwoVerdict"] == "not supported"
+    assert _as_float(n["GapAnnual"]) > _as_float(n["GapMonthly"])  # "its lead grows"
+    assert n["RidgeBeatsMean"] == "0"  # "neither method beats the historical mean"
+    for t in tokens:  # "Lasso trails Ridge at all of them"
+        assert _as_float(n[f"Lasso{t}"]) < _as_float(n[f"Ridge{t}"])
+
+
+def test_panel_r_gives_the_same_verdicts_as_panel_g():
+    """Section 5 and the limitations say the verdicts are the same on both panels."""
+    g = _generated_numbers("extension_numbers.tex")
+    r = _generated_numbers("extension_numbers_R.tex")
+    for name in ["HOneHolds", "HOneSignificant", "HTwoVerdict", "RidgeBeatsMean"]:
+        assert g[f"ext{name}"] == r[f"extPanelR{name}"], name
