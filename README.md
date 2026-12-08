@@ -165,6 +165,30 @@ the `replication` marker: `pytest -m "not replication"` runs the code tests, and
 cell is outside its tolerance. The verdict of Table 1 is the glmnet run; the Python run is
 reported next to it.
 
+## Finance 1 of Table 2, and the update
+
+The Finance 1 replication (seven models, the stochastic ones under 50 seeds, on Goyal's data
+and on our rebuilt data) and its update through `END_DATE` commit their results in
+`data_manual/`: the out-of-sample R² of every run and of the robustness rows, Panel G's
+forecasts, the outcomes of the two rules fixed in advance, and the update's R² and the lines
+of Figure C2. Plain `doit` builds Tables B1 and C2, Figures B1 and C2 and the report's numbers
+from them in seconds, with no WRDS (tasks `finance1_exhibits`, `update_exhibits` and
+`finance1_numbers`). The runs themselves are opt-in, and each overwrites the committed files
+it writes:
+
+```bash
+doit -a run_finance1:G      # Panel G (Goyal's data): about 55 minutes on 8 cores
+doit -a run_finance1:R      # Panel R (needs the WRDS pulls): about 45 minutes
+doit -a run_finance1_rules  # the two rules' diagnostics (needs Panel R): about 50 minutes
+doit -a run_update          # the update through END_DATE, after run_finance1:R: about 3 minutes
+```
+
+The forecasts of Panel R and of the update stay in `_output/` and are never committed,
+because their target comes from CRSP; only aggregates of their errors are. The tests fixed
+before any result existed are in `src/test_finance1.py` (marker `replication`), and
+`src/finance1_numbers.py` rechecks every result that Section 3 of the report states in words:
+if a rerun makes one of them false, the report says so at the top of that section.
+
 ## Tests
 
 ```bash

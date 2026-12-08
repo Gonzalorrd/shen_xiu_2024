@@ -244,17 +244,19 @@ def task_run_finance1():
     Carlo: with a file_dep a fresh clone has no doit record and would rerun
     them). To rerun on purpose: ``doit -a run_finance1:G`` (Goyal's data, no
     WRDS needed) or ``doit -a run_finance1:R`` (needs Panel R, so the WRDS
-    pulls); about 45 minutes each on 8 cores, mostly the random forest. Panel R's
-    forecasts are written to OUTPUT_DIR and never committed (their target comes
-    from CRSP), so they are not a target here.
+    pulls); about 55 and 45 minutes on 8 cores, mostly the random forest. Panel
+    R's forecasts are written to OUTPUT_DIR and never committed (their target
+    comes from CRSP), so they are not a target here.
     """
+    minutes = {"G": 55, "R": 45}  # the last full runs, on 8 cores
     for panel in finance1_files.PANELS:
         committed = [finance1_files.results(panel), finance1_files.robustness(panel)]
         if panel in finance1_files.COMMITTED_FORECAST_PANELS:
             committed.append(finance1_files.forecasts(panel))
+        about = f"about {minutes[panel]} minutes on 8 cores"
         yield {
             "name": panel,
-            "doc": f"Rerun Finance 1 on Panel {panel} (about 45 minutes on 8 cores)",
+            "doc": f"Rerun Finance 1 on Panel {panel} ({about})",
             "actions": [f"python ./src/run_finance1.py --panels {panel}"],
             "uptodate": [True],
             "targets": committed,
