@@ -2,19 +2,18 @@
 
 The design tests pin what makes design B valid: one-step-ahead targets, training
 windows that end before the forecast period, the rung dates, and no overlap
-between any training target and the forecast. The statistics tests check the
-interim Ridge/Lasso/OLS fits against scikit-learn and the forecast-comparison
-tests against hand-computed values. Tests that need the built panels skip until
+between any training target and the forecast. The other tests check how the
+extension calls the shared modules (``penalized.py`` and ``inference.py`` are
+tested in their own files): the fits, the direction of the tests and the bands. Tests that need the built panels skip until
 ``doit build_panel_G`` has run, so CI runs the rest on synthetic data.
 """
 
 import numpy as np
 import pandas as pd
 import pytest
-from sklearn.linear_model import Lasso, Ridge
 
 import build_predictors as bp
-import interim_contracts as ic
+import penalized
 import run_extension as rx
 
 # ---------------------------------------------------------------------------
@@ -83,9 +82,9 @@ def test_training_windows_end_before_each_forecast_so_no_target_overlaps():
 
     def spy(X_train, y_train, origin_number):
         seen.append(len(y_train))
-        return {"ols": ic.fit_ols(X_train, y_train)}
+        return {"ols": rx.fit_ols(X_train, y_train)}
 
-    out = ic.run_expanding_window(X_lagged, y, "1948-12-31", "1965-12-31", "1975-12-31", spy)
+    out = rx.run_expanding_window(X_lagged, y, "1948-12-31", "1965-12-31", "1975-12-31", spy)
     # Annual rung: 1948..1964 is 17 targets, then one more per year.
     assert seen == list(range(17, 17 + len(out)))
     assert (out["n_train"] == seen).all()
@@ -108,21 +107,24 @@ def test_first_window_sizes_match_the_frequency_ladder():
 
 def test_ridge_and_lasso_get_the_same_folds_at_each_origin(monkeypatch):
     folds_seen = {}
+    real_fit_cv = penalized.fit_cv
 
-    def recording_fit_cv(X, y, method, folds=None, seed=None):
-        folds_seen[method] = np.asarray(folds).copy()
-        return real_fit_cv(X, y, method, folds=folds, seed=seed)
+    def recording_fit_cv(X, y, method, folds="random", **kwargs):
+        folds_seen[method] = folds
+        return real_fit_cv(X, y, method, folds=folds, **kwargs)
 
-    real_fit_cv = ic.fit_cv
-    monkeypatch.setattr(ic, "fit_cv", recording_fit_cv)
+    monkeypatch.setattr(penalized, "fit_cv", recording_fit_cv)
     rng = np.random.default_rng(0)
     X, y = rng.normal(size=(40, 3)), rng.normal(size=40)
     rx.make_fit_models(seed_number=0, freq="annual")(X, y, 4)
     assert set(folds_seen) == {"ridge", "lasso"}
-    assert (folds_seen["ridge"] == folds_seen["lasso"]).all()
     # The folds for one origin come only from (seed, rung, origin).
-    expected = ic.random_folds(40, rng=rx.origin_rng(0, "annual", 4))
-    assert (folds_seen["ridge"] == expected).all()
+    expected = penalized.make_folds(40, "random", seed=rx.origin_seed(0, "annual", 4))
+    for method in ("ridge", "lasso"):
+        assert len(folds_seen[method]) == len(expected) == 10
+        for (train, val), (train_ref, val_ref) in zip(folds_seen[method], expected):
+            np.testing.assert_array_equal(train, train_ref)
+            np.testing.assert_array_equal(val, val_ref)
 
 
 def test_forecasts_are_reproducible_and_seeds_change_the_folds():
@@ -157,7 +159,8 @@ def test_summary_reports_every_model_and_the_ridge_lasso_gap():
 
 
 # ---------------------------------------------------------------------------
-# Statistics (interim stand-ins for penalized.py and inference.py)
+# The extension's use of the shared modules (penalized.py and inference.py are
+# tested in their own files; these check how the extension calls them)
 # ---------------------------------------------------------------------------
 
 
@@ -169,127 +172,66 @@ def regression_data():
     return X, y
 
 
-@pytest.mark.parametrize("method", ["ridge", "lasso"])
-def test_fixed_lambda_fit_matches_sklearn_on_standardized_data(regression_data, method):
-    X, y = regression_data
-    lam = 0.07
-    coefs, _ = ic._fit_path(X, y, method, np.array([lam]))
-    Xs, _, scale = ic._standardize(X)
-    if method == "ridge":  # glmnet's effective penalty lam / s_y is sklearn's alpha = n * lam / s_y
-        ref = Ridge(alpha=lam * len(y) / y.std()).fit(Xs, y).coef_
-    else:
-        ref = Lasso(alpha=lam, tol=1e-12, max_iter=10**6).fit(Xs, y).coef_
-    np.testing.assert_allclose(coefs[:, 0] * scale, ref, atol=1e-8)
-
-
-@pytest.mark.parametrize("method", ["ridge", "lasso"])
-def test_path_fits_scale_with_y_as_in_glmnet(regression_data, method):
-    """glmnet standardizes y, so rescaling y by c rescales the path and every fit by c.
-
-    Our returns have sd(y) of 0.04-0.16, far from 1. Ridge with penalty lambda
-    instead of glmnet's lambda / sd(y) fails this test (#15 review).
-    """
-    X, y = regression_data
-    c = 0.05 / y.std()
-
-    def path_fit(target):
-        Xs, _, _ = ic._standardize(X)
-        lambdas = ic.glmnet_lambda_path(Xs, target - target.mean(), method)
-        return lambdas, ic._fit_path(X, target, method, lambdas)[0]
-
-    lambdas, coefs = path_fit(y)
-    lambdas_c, coefs_c = path_fit(c * y)
-    np.testing.assert_allclose(lambdas_c, c * lambdas)
-    np.testing.assert_allclose(coefs_c, c * coefs, rtol=1e-6, atol=1e-12)
-
-
-def test_lasso_lambda_max_is_the_smallest_lambda_that_zeroes_every_coefficient(regression_data):
-    X, y = regression_data
-    Xs, _, _ = ic._standardize(X)
-    path = ic.glmnet_lambda_path(Xs, y - y.mean(), "lasso")
-    coefs, _ = ic._fit_path(X, y, "lasso", path[:2])
-    _, _, scale = ic._standardize(X)
-    # Zero up to rounding at lambda_max (exact zeros depend on library versions).
-    assert ic.count_nonzero(coefs[:, 0], scale, y) == 0
-    assert ic.count_nonzero(coefs[:, 1], scale, y) >= 1
-    assert path[-1] / path[0] == pytest.approx(1e-4)  # n > p
-
-
-def test_rounding_residue_is_not_counted_as_a_selected_predictor(regression_data, monkeypatch):
-    """A Lasso fit that is zero up to rounding counts as selecting nothing."""
-    X, y = regression_data
-
-    def solver_with_residue(Xs, yc, method, lambdas):
-        return np.full((Xs.shape[1], len(lambdas)), 1e-17)
-
-    monkeypatch.setattr(ic, "_coef_path", solver_with_residue)
-    assert ic.fit_cv(X, y, "lasso", seed=0).n_nonzero == 0
-
-
-def test_fit_cv_picks_the_cv_minimizing_lambda_and_lasso_can_select_nothing():
-    rng = np.random.default_rng(2)
-    X, y = rng.normal(size=(40, 5)), rng.normal(size=40)  # pure noise
-    fit = ic.fit_cv(X, y, "lasso", seed=0)
-    assert fit.lambda_ in fit.lambda_path
-    pred = fit.predict(X)
-    if fit.n_nonzero == 0:
-        np.testing.assert_allclose(pred, y.mean())
-
-
 def test_ols_matches_lstsq_with_intercept(regression_data):
     X, y = regression_data
-    fit = ic.fit_ols(X, y)
+    fit = rx.fit_ols(X, y)
     ref = np.linalg.lstsq(np.column_stack([np.ones(len(y)), X]), y, rcond=None)[0]
     assert fit.intercept == pytest.approx(ref[0])
     np.testing.assert_allclose(fit.coef, ref[1:])
 
 
-def test_r2oos_is_zero_at_the_benchmark_and_one_for_a_perfect_forecast():
-    y = np.array([0.1, -0.2, 0.3, 0.0])
-    bench = np.full(4, 0.05)
-    assert ic.r2_oos(y, bench, bench) == pytest.approx(0.0)
-    assert ic.r2_oos(y, y, bench) == pytest.approx(1.0)
+@pytest.mark.parametrize("method", ["ridge", "lasso"])
+def test_penalized_forecast_is_penalized_fit_cv_on_the_given_folds(regression_data, method):
+    X, y = regression_data
+    folds = penalized.make_folds(len(y), "random", seed=0)
+    ref = penalized.fit_cv(X, y, method, folds=folds)
+    fit = rx.fit_penalized(X, y, method, folds)
+    assert fit.lambda_hat == ref.lambda_hat and fit.n_nonzero == ref.n_nonzero
+    np.testing.assert_array_equal(fit.lambdas, ref.lambdas)
+    np.testing.assert_allclose(fit.predict(X[:5]), ref.intercept + X[:5] @ ref.coef)
 
 
-def test_diebold_mariano_matches_hand_computation():
-    e1 = np.array([1.0, -2.0, 1.5, -0.5, 2.0])
-    e2 = np.array([0.5, -1.0, 1.0, -1.0, 1.0])
-    d = e1**2 - e2**2  # [0.75, 3, 1.25, -0.75, 3]
-    T = 5
-    dm = d.mean() / np.sqrt(np.mean((d - d.mean()) ** 2) / T)
-    hln = dm * np.sqrt((T - 1) / T)  # h = 1
-    stat, p_two, p_one = ic.diebold_mariano(e1, e2, h=1)
-    assert stat == pytest.approx(hln)
-    from scipy import stats
-
-    assert p_one == pytest.approx(stats.t(df=4).sf(hln))
-    assert p_two == pytest.approx(2 * p_one)
-
-
-def test_newey_west_with_lags_adds_bartlett_weighted_autocovariances():
-    x = np.array([1.0, 2.0, 0.0, 3.0, 1.0, 2.0])
-    u = x - x.mean()
-    T = len(u)
-    g0, g1 = u @ u / T, u[1:] @ u[:-1] / T
-    assert ic.newey_west_variance(x, 1) == pytest.approx(g0 + 2 * 0.5 * g1)
-
-
-def test_clark_west_matches_hand_computation():
-    y = np.array([0.2, -0.1, 0.3, 0.0, 0.1])
-    ym = np.array([0.1, 0.0, 0.2, 0.05, 0.1])
-    yb = np.full(5, 0.05)
-    f = (y - yb) ** 2 - ((y - ym) ** 2 - (yb - ym) ** 2)
-    expected = f.mean() / np.sqrt(np.mean((f - f.mean()) ** 2) / 5)
-    stat, p = ic.clark_west(y, ym, yb)
-    assert stat == pytest.approx(expected)
-    assert 0 < p < 0.5  # the model helps here, so the one-sided p-value is below one half
+def _forecast_frame(T=80, n_seeds=3, seed=0):
+    """Forecasts where Ridge tracks y, Lasso is noisy and OLS is the benchmark."""
+    rng = np.random.default_rng(seed)
+    dates = pd.date_range("1965-01-31", periods=T, freq="ME")
+    y = rng.normal(0, 1, T)
+    rows = []
+    for s in range(n_seeds):
+        rows.append(
+            pd.DataFrame(
+                {
+                    "date": dates,
+                    "freq": "monthly",
+                    "seed": s,
+                    "y": y,
+                    "benchmark": 0.0,
+                    "n_train": np.arange(204, 204 + T),
+                    "yhat_ridge": 0.6 * y + rng.normal(0, 0.3, T),
+                    "yhat_lasso": rng.normal(0, 0.5, T),
+                    "yhat_ols": 0.0,
+                }
+            )
+        )
+    return pd.concat(rows, ignore_index=True)
 
 
-def test_moving_block_bootstrap_draws_contiguous_blocks():
-    idx = ic.moving_block_bootstrap_indices(20, 4, 10, rng=0)
-    assert idx.shape == (10, 20) and idx.min() >= 0 and idx.max() <= 19
-    blocks = idx.reshape(10, 5, 4)
-    assert np.all(np.diff(blocks, axis=-1) == 1)
+def test_tests_point_the_right_way_and_bands_contain_the_estimate():
+    res = rx.summarize(_forecast_frame(), n_boot=200).set_index("model")
+    gap = res.loc["ridge_minus_lasso"]
+    # DM on e_lasso^2 - e_ridge^2: positive and significant when Ridge is more accurate.
+    assert gap["r2oos"] > 0 and gap["dm_stat"] > 0 and gap["dm_pvalue"] < 0.01
+    # Clark-West: Ridge beats the benchmark; OLS here equals the benchmark (p-value 1).
+    assert res.at["ridge", "cw_pvalue"] < 0.01 and res.at["ols", "cw_pvalue"] == 1.0
+    for m in ["ridge", "lasso", "ridge_minus_lasso"]:
+        assert res.at[m, "r2oos_boot_lo"] <= res.at[m, "r2oos"] <= res.at[m, "r2oos_boot_hi"]
+
+
+def test_bootstrap_band_is_reproducible():
+    fc = _forecast_frame()
+    a = rx.summarize(fc, n_boot=100)
+    b = rx.summarize(fc, n_boot=100)
+    pd.testing.assert_frame_equal(a, b)
 
 
 # ---------------------------------------------------------------------------

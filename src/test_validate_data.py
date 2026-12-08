@@ -97,7 +97,9 @@ def test_table_caption_names_the_failures_and_counts_the_passes():
     assert f"{n_tested - 1} of {n_tested} rebuilt series pass" in caption
     assert f"Failing: {NOISY} (" in caption
     assert "The closest pass is tbl" in caption
-    assert "Table C2 reports the Finance 1 results on both panels" in caption
+    assert vd.FINANCE1_SECTION_TEXT in caption
+    assert "\\" not in caption  # plain text: the data notebook prints it as is
+    assert "Appendix" not in caption  # the report's appendices are not the plan's
 
 
 def test_latex_table_is_sized_for_the_report_and_needs_no_extra_package():
@@ -114,6 +116,7 @@ def test_latex_table_is_sized_for_the_report_and_needs_no_extra_package():
     assert not any(rule in latex for rule in ("\\toprule", "\\midrule", "\\bottomrule"))
     assert "Mean $|$gap$|$" in header
     assert "$<$" in latex and " < " not in latex  # the failing ntis row in the caption
+    assert vd.FINANCE1_SECTION_REF in latex and vd.FINANCE1_SECTION_TEXT not in latex
     assert f"& {len(MONTHS)} &" in latex and f"{len(MONTHS)}.0" not in latex
 
 

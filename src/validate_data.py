@@ -154,8 +154,14 @@ def _join(items):
     return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
 
 
+# The data notebook prints the caption as plain text, so the caption names the
+# Finance 1 section in words and table_c1_latex swaps in the report's \ref.
+FINANCE1_SECTION_TEXT = "the report's Finance 1 section"
+FINANCE1_SECTION_REF = "Section~\\ref{sec:finance1}"
+
+
 def table_c1_caption(table, start, end):
-    """Caption stating the takeaway of Table C1, computed from the table."""
+    """Caption stating the takeaway of Table C1, computed from the table (plain text)."""
     tested = _tested(table)
     failed = tested[tested["result"] == "FAIL"]
     passed = tested[tested["result"] == "PASS"]
@@ -181,16 +187,18 @@ def table_c1_caption(table, start, end):
             f" {_join(identical)} equal Goyal's in every month: his file uses the "
             f"same FRED series, so these rows check units and dates only."
         )
+    # Points to the report's own section, not the plan's Table C2 or Appendix C.2.
     text += (
-        " OLS amplifies even gaps this small: Table C2 reports the Finance 1 "
-        "results on both panels."
+        " OLS amplifies even gaps this small: the Finance 1 results on both panels "
+        f"are in {FINANCE1_SECTION_TEXT}."
     )
     text += (
         f" Thresholds: {CORR_MIN_PRIMARY} for Shiller, "
         f"FRED and CRSP-index series, {CORR_MIN_CONSTRUCTED} for series built from "
         f"stock-level or daily data, {CORR_MIN_PROXY} for proxies. b/m, eqis and "
-        f"dfr are taken from Goyal in both panels (Appendix C.2), so they are not "
-        f"tested. Gaps are absolute, in each series' units: logs for d/p, d/y, e/p and d/e, decimals for the rest."
+        f"dfr are taken from Goyal in both panels, so they are not tested. Gaps are "
+        f"absolute, in each series' units: logs for d/p, d/y, e/p and d/e, decimals "
+        f"for the rest."
     )
     return text
 
@@ -346,6 +354,7 @@ def table_c1_latex(table, caption):
     # In text mode, pdfLaTeX's default font encoding prints | as a dash and < as an
     # inverted exclamation mark; math mode prints both correctly in either engine.
     latex = latex.replace("|gap|", "$|$gap$|$").replace(" < ", " $<$ ")
+    latex = latex.replace(FINANCE1_SECTION_TEXT, FINANCE1_SECTION_REF)
     # Smaller type and column padding for the tabular only (the caption keeps its size);
     # both stay inside the table environment.
     return latex.replace(
