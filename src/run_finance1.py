@@ -1,21 +1,24 @@
 """Run the Finance 1 replication: the Finance 1 row of Table 2 (Shen & Xiu, 2024).
 
-Every model is run through the expanding-window engine on both panels, for the
-paper's sample (forecasts 1965-2021, training from 1948; Appendix B.3). Each
-stochastic model is repeated under ``N_SEEDS`` seeds, which change the CV folds,
-the tree randomness and the SGD order (Appendix B.6(2)); OLS has no randomness
-and runs once.
+Every model is run through the expanding-window engine on each panel asked for,
+for the paper's sample (forecasts 1965-2021, training from 1948; Appendix B.3).
+Each stochastic model is repeated under ``N_SEEDS`` seeds, which change the CV
+folds, the tree randomness and the SGD order (Appendix B.6(2)); OLS has no
+randomness and runs once.
 
-Outputs (in OUTPUT_DIR):
+Outputs, one set per panel (``finance1_files.py`` says where each goes):
 
-- ``finance1_r2oos.csv``: one row per panel, model and seed, with R2oos in
-  percent, for the Finance 1 target ``build_predictors.FINANCE1_TARGET``
-  (GLP's premium, the paper's footnote 16). This is the file the
+- ``finance1_r2oos_{panel}.csv`` (committed): one row per model and seed, with
+  R2oos in percent, for the Finance 1 target ``build_predictors.FINANCE1_TARGET``
+  (GLP's premium, the paper's footnote 16). These are the files the
   pre-registered tests in ``test_finance1.py`` read.
-- ``finance1_forecasts.parquet``: every forecast behind it (y, y_hat, the
-  prevailing-mean benchmark, the chosen lambda), for Table B1 and Figure B1.
-- ``finance1_r2oos_robustness.csv``: the same with a ``target`` column, for
-  the robustness rows, which use ``ROBUSTNESS_N_SEEDS`` seeds:
+- ``finance1_forecasts_{panel}.parquet``: every forecast behind them (y, y_hat,
+  the prevailing-mean benchmark, the chosen lambda), for Table B1 and Figure
+  B1. Panel G's are committed. Panel R's go to OUTPUT_DIR and are never
+  committed, because their target is built from CRSP's index level.
+- ``finance1_r2oos_robustness_{panel}.csv`` (committed): the same with a
+  ``target`` column, for the robustness rows, which use ``ROBUSTNESS_N_SEEDS``
+  seeds:
 
   - ``build_predictors.FINANCE1_TARGET_RFCOMP``: GLP's premium with the
     compounded monthly risk-free rate. The team plan (Section 2.3, item 3) runs
@@ -24,17 +27,24 @@ Outputs (in OUTPUT_DIR):
   - Four premium definitions built from CRSP's S&P 500 return (simple or log
     premium, each with Goyal's or the compounded risk-free rate).
 
-The full run takes about an hour and a half on an 8-core, 16-thread machine,
-mostly for the random forest. Every (panel, target, model, seed) is one job in
-a single queue spread over the CPU cores, slowest models first; results do not
-depend on the number of workers. Finished (panel, target, model) blocks are
-saved under ``OUTPUT_DIR/finance1_runs/``, and ``--resume`` reuses them after an
+The results are committed, so doit does not rerun this script on its own.
+``doit -a run_finance1:G`` reruns Panel G, from Goyal's data (no WRDS needed),
+and ``doit -a run_finance1:R`` reruns Panel R, which needs the WRDS pulls. Each
+panel takes about 45 minutes on an 8-core, 16-thread machine, mostly for the
+random forest. Every (panel, target, model, seed) is one job in a single queue
+spread over the CPU cores, slowest models first; results do not depend on the
+number of workers. Finished (panel, target, model) blocks are saved under
+``OUTPUT_DIR/finance1_runs/``, and ``--resume`` reuses them after an
 interruption (only use it if the code has not changed since).
 
 Usage::
 
-    python src/run_finance1.py                      # full run (what doit runs)
-    python src/run_finance1.py --models OLS NN_l2 --n-seeds 3 --skip-robustness
+    python src/run_finance1.py --panels G      # what `doit -a run_finance1:G` runs
+    python src/run_finance1.py                 # both panels
+
+A shorter run would overwrite the committed files, so send it elsewhere::
+
+    python src/run_finance1.py --models OLS NN_l2 --n-seeds 3 --skip-robustness --MANUAL_DATA_DIR=_output/short
 """
 
 import argparse
@@ -46,6 +56,7 @@ from joblib import Parallel, delayed
 
 import build_predictors as bp
 import expanding_window as ew
+import finance1_files as files
 import models
 from settings import config
 
@@ -67,9 +78,6 @@ ROBUSTNESS_N_SEEDS = 5
 PREMIA = ["eq_prem", "eq_prem_log", "eq_prem_rfcomp", "eq_prem_log_rfcomp"]
 ROBUSTNESS_TARGETS = [bp.FINANCE1_TARGET_RFCOMP, *PREMIA]
 
-RESULTS_FILE = "finance1_r2oos.csv"
-FORECASTS_FILE = "finance1_forecasts.parquet"
-ROBUSTNESS_FILE = "finance1_r2oos_robustness.csv"
 CHECKPOINT_DIR = "finance1_runs"
 
 
@@ -217,17 +225,27 @@ def main(argv=None):
         )
         print(f"Robustness {ROBUSTNESS_TARGETS}: {args.robustness_n_seeds} seeds")
     forecasts = run_blocks(blocks, args.n_jobs, OUTPUT_DIR, args.resume, DATA_DIR)
-
-    is_main = forecasts["target"] == target
-    main_run = forecasts[is_main].drop(columns="target").reset_index(drop=True)
-    main_run.to_parquet(OUTPUT_DIR / FORECASTS_FILE)
     table = r2oos_table(forecasts)
-    results = table[table["target"] == target].drop(columns="target")
-    results.to_csv(OUTPUT_DIR / RESULTS_FILE, index=False)
-    print(results.groupby(["panel", "model"], sort=False)["r2oos"].median().round(2))
-    if not args.skip_robustness:
-        robustness = table[table["target"] != target]
-        robustness.to_csv(OUTPUT_DIR / ROBUSTNESS_FILE, index=False)
+    main_rows = table[table["target"] == target]
+    print(main_rows.groupby(["panel", "model"], sort=False)["r2oos"].median().round(2))
+
+    ## One set of files per panel, so each panel can be rerun on its own.
+    for panel in args.panels:
+        on_panel = (forecasts["panel"] == panel) & (forecasts["target"] == target)
+        main_run = forecasts[on_panel].drop(columns="target").reset_index(drop=True)
+        main_run.to_parquet(_writable(files.forecasts(panel)))
+        rows = table[table["panel"] == panel]
+        results = rows[rows["target"] == target].drop(columns="target")
+        results.to_csv(_writable(files.results(panel)), index=False)
+        if not args.skip_robustness:
+            robustness = rows[rows["target"] != target]
+            robustness.to_csv(_writable(files.robustness(panel)), index=False)
+
+
+def _writable(path):
+    """``path``, after creating its folder."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    return path
 
 
 if __name__ == "__main__":

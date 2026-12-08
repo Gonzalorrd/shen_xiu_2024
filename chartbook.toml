@@ -193,26 +193,43 @@ date_col = "date"
 docs_path = "./docs_src/dataframes/predictor_panels.md"
 
 
-[dataframes.finance1_forecasts]
-name = "Finance 1 Out-of-Sample Forecasts (Table 2 replication)"
-description = "Every out-of-sample forecast behind our Finance 1 row of Table 2: one row per panel (G, R), model, seed and forecast year (1965-2021), with the realized log equity premium (GLP's definition, footnote 16), the model's forecast, the prevailing-mean benchmark and the chosen penalty."
-sources = ["Derived from Finance 1 Panels G and R"]
+[dataframes.finance1_forecasts_G]
+name = "Finance 1 Out-of-Sample Forecasts on Panel G (Table 2 replication)"
+description = "Every out-of-sample forecast behind our Finance 1 row of Table 2 on Panel G (Goyal's posted data): one row per model, seed and forecast year (1965-2021), with the realized log equity premium (GLP's definition, footnote 16), the model's forecast, the prevailing-mean benchmark and the chosen penalty. Committed, so Figure B1 builds without the long run."
+sources = ["Derived from Finance 1 Panel G"]
 providers = ["This project (run_finance1.py)"]
 provider_links = ["https://github.com/Gonzalorrd/shen_xiu_2024"]
 tags = ["Equity Premium", "Return Predictability", "Machine Learning", "Replication"]
 access_types = ["Derived"]
 license = "No"
 contact_required = "No"
-restrictions = "Panel R inputs include CRSP data licensed through WRDS; do not redistribute."
-pull_method = "Computed by src/run_finance1.py"
-path = "./_output/finance1_forecasts.parquet"
+restrictions = "No"
+pull_method = "Computed by src/run_finance1.py (doit -a run_finance1:G)"
+path = "./data_manual/finance1_forecasts_G.parquet"
+date_col = "date"
+docs_path = "./docs_src/dataframes/finance1_forecasts.md"
+
+
+[dataframes.finance1_forecasts_R]
+name = "Finance 1 Out-of-Sample Forecasts on Panel R (Table 2 replication)"
+description = "The same forecasts on Panel R, our data rebuilt from CRSP, FRED and Shiller. Not committed, because the realized premium is built from CRSP's index level: doit -a run_finance1:R writes them, with access to WRDS."
+sources = ["Derived from Finance 1 Panel R"]
+providers = ["This project (run_finance1.py)"]
+provider_links = ["https://github.com/Gonzalorrd/shen_xiu_2024"]
+tags = ["Equity Premium", "Return Predictability", "Machine Learning", "Replication"]
+access_types = ["Derived"]
+license = "No"
+contact_required = "No"
+restrictions = "Built from CRSP data licensed through WRDS: not committed; do not redistribute."
+pull_method = "Computed by src/run_finance1.py (doit -a run_finance1:R)"
+path = "./_output/finance1_forecasts_R.parquet"
 date_col = "date"
 docs_path = "./docs_src/dataframes/finance1_forecasts.md"
 
 
 [dataframes.finance1_r2oos]
 name = "Finance 1 Out-of-Sample R2 by Seed (Table 2 replication)"
-description = "Out-of-sample R2 against the prevailing mean, in percent, for every Finance 1 model, panel (G, R) and seed over 1965-2021: the results the pre-registered tests read and Table B1 summarizes."
+description = "Out-of-sample R2 against the prevailing mean, in percent, for every Finance 1 model, panel (G, R) and seed over 1965-2021: the results the pre-registered tests read and Table B1 summarizes. One committed file per panel."
 sources = ["Derived from Finance 1 Panels G and R"]
 providers = ["This project (run_finance1.py)"]
 provider_links = ["https://github.com/Gonzalorrd/shen_xiu_2024"]
@@ -220,15 +237,15 @@ tags = ["Equity Premium", "Return Predictability", "Machine Learning", "Replicat
 access_types = ["Derived"]
 license = "No"
 contact_required = "No"
-restrictions = "Panel R inputs include CRSP data licensed through WRDS; do not redistribute."
-pull_method = "Computed by src/run_finance1.py"
-path = "./_output/finance1_r2oos.csv"
+restrictions = "None for these aggregates. The Panel R forecasts behind them, built from CRSP data licensed through WRDS, are not committed."
+pull_method = "Computed by src/run_finance1.py (doit -a run_finance1:G, doit -a run_finance1:R)"
+path = "./data_manual/finance1_r2oos_?.csv"
 docs_path = "./docs_src/dataframes/finance1_results.md"
 
 
 [dataframes.finance1_r2oos_robustness]
 name = "Finance 1 Out-of-Sample R2 under Other Premium Definitions"
-description = "The robustness rows of the Table 2 replication: out-of-sample R2 of every Finance 1 model on Panels G and R, 1965-2021, under five other definitions of the premium (GLP's with the compounded risk-free rate, and four built from CRSP's return), with 5 seeds."
+description = "The robustness rows of the Table 2 replication: out-of-sample R2 of every Finance 1 model on Panels G and R, 1965-2021, under five other definitions of the premium (GLP's with the compounded risk-free rate, and four built from CRSP's return), with 5 seeds. One committed file per panel."
 sources = ["Derived from Finance 1 Panels G and R"]
 providers = ["This project (run_finance1.py)"]
 provider_links = ["https://github.com/Gonzalorrd/shen_xiu_2024"]
@@ -236,9 +253,9 @@ tags = ["Equity Premium", "Return Predictability", "Machine Learning", "Replicat
 access_types = ["Derived"]
 license = "No"
 contact_required = "No"
-restrictions = "Panel R inputs include CRSP data licensed through WRDS; do not redistribute."
-pull_method = "Computed by src/run_finance1.py"
-path = "./_output/finance1_r2oos_robustness.csv"
+restrictions = "None for these aggregates. The Panel R forecasts behind them, built from CRSP data licensed through WRDS, are not committed."
+pull_method = "Computed by src/run_finance1.py (doit -a run_finance1:G, doit -a run_finance1:R)"
+path = "./data_manual/finance1_r2oos_robustness_?.csv"
 docs_path = "./docs_src/dataframes/finance1_results.md"
 
 
@@ -252,8 +269,8 @@ tags = ["Equity Premium", "Return Predictability", "Machine Learning", "Replicat
 access_types = ["Derived"]
 license = "No"
 contact_required = "No"
-restrictions = "Panel R inputs include CRSP data licensed through WRDS; do not redistribute."
-pull_method = "Computed by src/finance1_exhibits.py from finance1_r2oos.csv"
+restrictions = "None for these aggregates. The Panel R forecasts behind them, built from CRSP data licensed through WRDS, are not committed."
+pull_method = "Computed by src/finance1_exhibits.py from finance1_r2oos_G.csv and finance1_r2oos_R.csv"
 path = "./_output/table_b1.csv"
 docs_path = "./docs_src/dataframes/finance1_results.md"
 
@@ -269,8 +286,8 @@ access_types = ["Derived"]
 license = "No"
 contact_required = "No"
 restrictions = "No"
-pull_method = "Computed by src/run_finance1_rules.py"
-path = "./_output/finance1_rf_cv_trees.csv"
+pull_method = "Computed by src/run_finance1_rules.py (doit -a run_finance1_rules)"
+path = "./data_manual/finance1_rf_cv_trees.csv"
 docs_path = "./docs_src/dataframes/finance1_rules.md"
 
 
@@ -284,9 +301,9 @@ tags = ["Equity Premium", "Return Predictability", "Machine Learning", "Replicat
 access_types = ["Derived"]
 license = "No"
 contact_required = "No"
-restrictions = "Panel R inputs include CRSP data licensed through WRDS; do not redistribute."
-pull_method = "Computed by src/run_finance1_rules.py"
-path = "./_output/finance1_nn_wide_grid.csv"
+restrictions = "None for these aggregates. The Panel R forecasts behind them, built from CRSP data licensed through WRDS, are not committed."
+pull_method = "Computed by src/run_finance1_rules.py (doit -a run_finance1_rules)"
+path = "./data_manual/finance1_nn_wide_grid.csv"
 docs_path = "./docs_src/dataframes/finance1_rules.md"
 
 
@@ -300,9 +317,9 @@ tags = ["Equity Premium", "Return Predictability", "Machine Learning", "Replicat
 access_types = ["Derived"]
 license = "No"
 contact_required = "No"
-restrictions = "Panel R inputs include CRSP data licensed through WRDS; do not redistribute."
-pull_method = "Computed by src/run_finance1_rules.py"
-path = "./_output/finance1_nn_centred.csv"
+restrictions = "None for these aggregates. The Panel R forecasts behind them, built from CRSP data licensed through WRDS, are not committed."
+pull_method = "Computed by src/run_finance1_rules.py (doit -a run_finance1_rules)"
+path = "./data_manual/finance1_nn_centred.csv"
 docs_path = "./docs_src/dataframes/finance1_rules.md"
 
 
@@ -427,7 +444,7 @@ docs_path = "./docs_src/dataframes/validation_exhibits.md"
 [charts.figure_b1]
 name = "Figure B1: Cumulative Gain over the Prevailing Mean (Finance 1)"
 description = "For each Finance 1 model on Panel G, the running sum of the benchmark's squared forecast errors minus the model's, as a percent of the benchmark's total, 1965-2021; each line ends at the model's R2oos. Shrinkage methods are drawn next to their sparse counterparts."
-dataframe = "finance1_forecasts"
+dataframe = "finance1_forecasts_G"
 tags = ["Equity Premium", "Return Predictability", "Machine Learning", "Replication"]
 start_date = "1965"
 frequency = "Annual"
