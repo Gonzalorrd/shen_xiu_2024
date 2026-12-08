@@ -14,6 +14,7 @@
 \usepackage[letterpaper,top=2.5cm,bottom=2.5cm,left=2.8cm,right=2.8cm]{geometry}
 \usepackage{amsmath,amssymb}
 \usepackage{graphicx}
+\usepackage{booktabs}
 \usepackage{xcolor}
 \usepackage[authoryear]{natbib}
 \usepackage[colorlinks=true, allcolors=blue]{hyperref}
@@ -28,6 +29,7 @@
 }
 \loadnumbers{monte_carlo_numbers.tex}
 \loadnumbers{data_numbers.tex}
+\loadnumbers{extension_numbers.tex}
 
 % \stat{name} prints a generated number, or ?? if its file has not been generated yet.
 % Values are stored as \stat@name (see src/write_latex_numbers.py), so a name never
@@ -150,20 +152,25 @@ difference of \stat{mcGlmnetLassoAQOneDiff}; for the third quartile ours is
 
 With our Python implementation, \stat{mcPythonCellsWithin} of \stat{mcPythonCellsTotal}
 cells are within the tolerance, against \stat{mcGlmnetCellsWithin} of
-\stat{mcGlmnetCellsTotal} with \texttt{glmnet}. The difference is concentrated in Ridge: in
+\stat{mcGlmnetCellsTotal} with \texttt{glmnet}. The cells outside are, for Python,
+\stat{mcPythonOutsideList}, and for \texttt{glmnet}, \stat{mcGlmnetOutsideList}. In
 panels A and B our Python run picks the first $\lambda$ in \stat{mcPythonRidgeAZero} and
 \stat{mcPythonRidgeBZero} draws, \texttt{glmnet} in \stat{mcGlmnetRidgeAZero} and
 \stat{mcGlmnetRidgeBZero}, and the paper reports \stat{mcPaperRidgeAZero} and
-\stat{mcPaperRidgeBZero}. When the first $\lambda$ is chosen, the fit is the null model and
-$\Delta$ is zero, so the same gap pushes the third quartile of Ridge in Python up to zero.
+\stat{mcPaperRidgeBZero}. The two runs agree on whether cross-validation picks the first
+$\lambda$ in \stat{mcFirstLambdaAgreement}\% of the \stat{mcDrawsTotal} draws.
 
-We do not have a tested explanation. We checked on a sample of draws that the two runs use
-the same $\lambda$ grid and the same folds, and that the cross-validation curves of
-\texttt{glmnet} differ from the exact Ridge solutions, most visibly at the largest
-$\lambda$. This is consistent with the coordinate descent of \texttt{glmnet} not returning
-exact solutions there, but we did not establish the mechanism. The verdict of
-Section~\ref{sec:montecarlo} is therefore that of \texttt{glmnet}, and the Python run is
-reported next to it.
+This agreement is not how our solver started. Our first version fitted each
+cross-validation fold exactly at the $\lambda$ grid of the full sample. It picked the first
+$\lambda$ clearly more often than \texttt{glmnet} and left several Ridge cells outside the
+tolerance. A reviewer found the reason: \texttt{cv.glmnet} gives every fold its own
+$\lambda$ path, built from the fold's training rows, with the null model at Ridge's first
+$\lambda$, and then reads the fold's solutions at the full-sample $\lambda$ values by linear
+interpolation. We changed our solver to do the same, after seeing the gap. The change
+touches no tolerance, threshold or paper value, and a test compares our cross-validation
+curves with stored output of \texttt{cv.glmnet}. The verdict of
+Section~\ref{sec:montecarlo} remains that of \texttt{glmnet}, designated before we compared
+the two runs, and the Python run is reported next to it.
 
 A second, separate detail concerns the scale of the target. For a Gaussian response,
 \texttt{glmnet} standardizes $y$ and reports $\lambda$ on the original scale, so its Ridge
@@ -308,9 +315,118 @@ Finance~1 on Goyal's data and on ours over the paper's sample, and on ours throu
 \section{Extension}
 \label{sec:extension}
 
-\todobox{Fernando}{The horizon and frequency extension as agreed at the consultation: Table~C3
-(out-of-sample $R^2$ with the tests of Appendix~\ref{app:inference}), Figure~C3 (bootstrap
-bands) and Figure~C4 (diagnostics).}
+The paper's evidence on the equity premium uses a single, annual frequency, so neither
+the strength of the signal nor the ratio of predictors to observations ever varies, yet
+its theory says the winner between shrinkage and selection depends on both. We rerun the
+comparison of Ridge and Lasso at monthly, quarterly, semi-annual and annual frequency,
+that is, at horizons of $h = 1, 3, 6$ and $12$ months, with one-step-ahead forecasts at
+each frequency. Sampling every $h$ months removes overlapping returns by construction, so
+the paper's random \stat{extFolds}-fold cross-validation and the standard
+forecast-comparison tests apply unchanged. Moving up this ladder shrinks the first training
+window from \stat{extFirstWindowMonthly} to \stat{extFirstWindowAnnual} observations with
+$p = \stat{extPredictors}$ predictors, so $p/n$ rises from \stat{extPOverNMonthly} to
+\stat{extPOverNAnnual} and the problem moves along the $p/n$ axis of the paper's theory.
+
+\paragraph{Design.} The target is the log equity premium and the predictors are the
+\stat{extPredictors} Welch--Goyal predictors available monthly, aggregated to each
+frequency with the rules of Section~\ref{sec:data}; inflation is lagged for its release,
+so every forecast uses only published data. Each model is trained on an expanding window
+of targets from \stat{extFirstTrainYear}, refit and retuned at every forecast origin, and
+evaluated on forecasts from \stat{extFirstForecastYear} to \stat{extLastForecastYear}
+(\stat{extForecastsMonthly}, \stat{extForecastsQuarterly}, \stat{extForecastsSemiannual}
+and \stat{extForecastsAnnual} forecasts). Ridge and Lasso follow \texttt{glmnet}'s
+conventions and share the cross-validation folds at each origin; OLS is a reference and
+the prevailing mean is the benchmark. The folds are random, so every frequency is run
+under \stat{extSeeds} seeds and we report medians across them. Ridge is compared with
+Lasso by a one-sided Diebold--Mariano test with the Harvey--Leybourne--Newbold
+correction, each model with the benchmark by a Clark--West test, and every $R^2_{oos}$
+carries a 90\% moving-block bootstrap band (Appendix~\ref{app:inference}). Two
+hypotheses and their decision rules were committed to the repository before any result
+existed: H1, Ridge beats Lasso at every frequency; H2, Ridge's advantage narrows as the
+frequency gets coarser. One change came after results existed. The first full run used an
+interim implementation of the cross-validation and the tests, written while the team's
+shared code was not ready; as planned from the start, we then switched to the shared code,
+which also builds each fold's $\lambda$ path as \texttt{cv.glmnet} does. The switch moved
+the estimates slightly and changed neither verdict; the comparison is in pull request \#42.
+
+\paragraph{Results.} H1 holds at \stat{extHOneHolds} of the \stat{extRungs} frequencies
+and is significant at \stat{extHOneSignificant} (Table~\ref{tab:c3}): Ridge beats Lasso
+in \stat{extSeedsRidgeBetterMonthly}\% of seeds at monthly frequency and
+\stat{extSeedsRidgeBetterAnnual}\% at annual frequency, and the Diebold--Mariano $p$-value is \stat{extDmPMonthly} at monthly
+frequency and \stat{extDmPAnnual} at annual frequency. H2 is \stat{extHTwoVerdict}: the
+gap widens from \stat{extGapMonthly} percentage points at monthly frequency to
+\stat{extGapQuarterly}, \stat{extGapSemiannual} and \stat{extGapAnnual} points
+(Figure~\ref{fig:c3}). It widens because Lasso falls further below the benchmark as $p/n$
+rises, from \stat{extLassoMonthly}\% to \stat{extLassoAnnual}\%, while Ridge stays closer
+to it, between \stat{extRidgeMonthly}\% and \stat{extRidgeAnnual}\%. Neither method beats
+the historical mean: Ridge does so at \stat{extRidgeBeatsMean} of the \stat{extRungs}
+frequencies, and Lasso trails Ridge at \stat{extHOneHolds} of them.
+
+\paragraph{Why H2 fails.} The ladder was meant to raise the signal per period. The
+diagnostics the theory points to show no sign of that (Figure~\ref{fig:c4}); they do not
+test an explanation, but they suggest one. Ridge's
+out-of-sample $R^2$, which Proposition~1 of the paper ties to signal strength, does not
+rise with $h$. Ridge's cross-validated penalty, which Theorem~3 says falls as signals
+strengthen, does not fall either: its median, as a multiple of the target's standard
+deviation, is \stat{extRidgePenaltyMonthly}, \stat{extRidgePenaltyQuarterly},
+\stat{extRidgePenaltySemiannual} and \stat{extRidgePenaltyAnnual}. What the ladder
+certainly changes is the sample size, and the pattern suggests that whatever signal
+accumulates over longer horizons is offset by having $h$ times fewer observations, with
+selection suffering more from a small sample than shrinkage. On average, Lasso keeps no predictor in \stat{extLassoEmptyMonthly}\%,
+\stat{extLassoEmptyQuarterly}\%, \stat{extLassoEmptySemiannual}\% and
+\stat{extLassoEmptyAnnual}\% of forecasts at the four frequencies, less often than in the
+paper's weak-signal simulations (Table~\ref{tab:a1}). Its collapses to the benchmark come
+in episodes, around 2000 and after 2010, mostly at quarterly and monthly frequency; the rest
+of the time it keeps predictors, and its losses come from keeping spurious ones.
+
+\paragraph{Caveats.} In \stat{extRidgeFloorMonthly}\% of monthly forecasts, concentrated
+in the 1990s, cross-validation picks the smallest $\lambda$ on \texttt{glmnet}'s default
+path, so the grid rather than the data limits how little Ridge shrinks there. The paper
+does not report its grid; we use \texttt{glmnet}'s default, as in our Monte Carlo
+(Section~\ref{sec:montecarlo}), and if the paper did too, its setup shares this limit. The Clark--West test rejects
+the benchmark at some frequencies where $R^2_{oos}$ is negative: it tests whether the
+predictors carry information in population, not whether the estimated forecast beats the
+benchmark in this sample. Finally, these results use Goyal's posted predictors (Panel~G);
+the same code runs on our rebuilt predictors (Panel~R).
+
+\begin{table}[htbp]
+\centering
+\resizebox{\textwidth}{!}{\inputgenerated{table_c3_extension.tex}}
+\caption{Ridge beats Lasso at every frequency, and its lead grows as the frequency gets
+coarser; neither beats the historical mean. Out-of-sample $R^2$ (\%) against the
+prevailing mean, forecasts \stat{extFirstForecastYear}--\stat{extLastForecastYear}, median
+across \stat{extSeeds} cross-validation seeds. Ridge $-$ Lasso: median gap in percentage
+points with its 90\% moving-block bootstrap band (\stat{extBootDraws} draws).
+Diebold--Mariano: one-sided, Ridge more accurate than Lasso, with the
+Harvey--Leybourne--Newbold correction. Clark--West: one-sided, each model against the
+prevailing mean. $p/n$ is measured in the first training window.}
+\label{tab:c3}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegenerated{figure_c3_extension.png}{\textwidth}
+\caption{Ridge's lead over Lasso grows from \stat{extGapMonthly} points at monthly frequency
+to \stat{extGapAnnual} at annual frequency, because Lasso falls further below the
+historical mean as $p/n$ rises. Left: out-of-sample $R^2$ of each method; right: their gap.
+Points are medians across \stat{extSeeds} seeds; bars are 90\% moving-block bootstrap
+bands. The horizontal axis is logarithmic in $p/n$.}
+\label{fig:c3}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegenerated{figure_c4_extension.png}{\textwidth}
+\caption{Nothing suggests stronger signals at coarser frequencies: Ridge's penalty does
+not fall with the horizon, and Lasso collapses to the benchmark only in episodes, around
+2000 and after 2010. Left: share of the
+\stat{extSeeds} seeds in which Lasso keeps no predictor, averaged within each year.
+Right: Ridge's cross-validated $\hat\lambda$ divided by the standard deviation of its
+training target, the penalty the fit applies, median across seeds and within each year
+(logarithmic scale). The monthly dip in the 1990s is where cross-validation picks the
+smallest $\lambda$ on the path.}
+\label{fig:c4}
+\end{figure}
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{Where we do not replicate the paper, and limitations}

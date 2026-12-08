@@ -5,172 +5,180 @@ shen_xiu_2024
 
 Replication and extension of Shen and Xiu (2024), Can Machines Learn Weak Signals? Ridge vs Lasso under weak signals: Monte Carlo (Figure 5) and the market equity premium (Table 2, Finance 1), with predictors rebuilt from Shiller, FRED, and CRSP and reconciled against Goyal's posted data.
 
+## Extension
+
+**What we agreed.** We compare Ridge and Lasso on the US equity premium at four frequencies: monthly, quarterly, semi-annual and annual (h = 1, 3, 6 and 12 months). Each frequency uses one-step-ahead forecasts. This applies the paper's method at new frequencies. Sampling every h months removes the overlapping-returns problem by construction, so we don't have to correct for it afterwards. (This is "design B" in our pitch notes, chosen over overlapping h-month targets with HAC corrections.)
+
+**Why it adds something the paper lacks.** In the paper's theory, the winner between shrinkage (Ridge) and selection (Lasso) depends on signal strength. The equity-premium evidence (Table 2, Finance 1) uses a single annual frequency, so signal strength never varies. Moving up the frequency ladder raises the predictable share of each period's return. It also moves the problem along the paper's p/n axis, from 14/204 ≈ 0.07 to 14/17 ≈ 0.82 in the first window. Table 2 also reports no forecast-comparison test and no sensitivity to the random CV folds, so we add both.
+
+**Who would clone it.** A researcher choosing a regularizer for a market-timing model at their own rebalancing frequency, who today has only an annual result to go on. They run `doit` and get Ridge vs. Lasso at that frequency, with proper tests and a diagnostic of whether their problem is in the weak-signal regime. Anyone using the Welch–Goyal predictors can add a predictor or a model and rerun the whole comparison.
+
+**Design.** The code is in `src/run_extension.py`.
+- **Data:** Welch–Goyal panels at the four frequencies, aggregated from monthly data with the same rules at every frequency.
+  - Target: the log equity premium on compounded T-bills (`TARGET`).
+  - Predictors: the 14 monthly Welch–Goyal predictors, with release-lagged inflation (`infl_pit`), so that every forecast uses only published data.
+  - The panels come from `src/build_predictors.py`: Panel G (Goyal's posted workbook) runs by default, and Panel R (rebuilt from primary sources) runs through the same code.
+- **Forecasts:** expanding window, training targets from 1948, out-of-sample forecasts from 1965 through `END_DATE`.
+  - Every model is refit and retuned at every forecast origin.
+  - To forecast period t, we train on (y_s, x_{s-1}) for s < t, so no training target overlaps the forecast.
+  - Forecast counts: 732, 244, 122 and 61.
+- **Models:**
+  - Ridge and Lasso: glmnet-style (`penalized.fit_cv`, which follows `cv.glmnet`), with λ chosen by the paper's random 10-fold CV, and the same folds for both models at each origin.
+  - OLS, for reference.
+  - The prevailing mean, as the benchmark.
+- **Seeds:** the CV folds are random, so every frequency is run under 20 seeds derived from one committed constant. Headline numbers are medians across seeds, the same rule as our Finance 1 replication. Seed ranges are reported.
+- **Inference:**
+  - Out-of-sample R² against the prevailing mean, with 90% moving-block bootstrap bands.
+  - Diebold–Mariano with the Harvey–Leybourne–Newbold correction for Ridge vs. Lasso.
+  - Clark–West for each model vs. the benchmark.
+  - Errors are one-step-ahead and non-overlapping, so no long HAC lag is needed.
+- **Diagnostics from the theory:**
+  - The share of windows in which Lasso keeps no predictor, the real-data counterpart of Table 1's "#Zero".
+  - Ridge's CV-chosen λ̂, which Theorem 3 says falls as signals strengthen.
+
+**Hypotheses and decision rules.** These were fixed before any extension result was computed.
+- **H1: Ridge beats Lasso at every frequency.**
+  - It holds at a frequency if Ridge's median out-of-sample R² exceeds Lasso's.
+  - The difference is significant if the one-sided Diebold–Mariano p-value is below 0.05 (median across seeds).
+  - We report at how many of the four frequencies H1 holds, and how many are significant.
+- **H2: Ridge's advantage narrows as the frequency gets coarser.**
+  - The advantage is the Ridge − Lasso gap in out-of-sample R², in percentage points.
+  - **Supported** if the gap falls at every step from monthly to annual.
+  - **Partly supported** if the gap is smaller at annual than at monthly, but not at every step.
+  - **Not supported** otherwise.
+  - Bootstrap bands on the gap show whether the differences exceed noise.
+- **Caveat we state up front.** Signal per period grows roughly with h, but the number of observations shrinks roughly as n/h, so H2 is not guaranteed. If Ridge's advantage does not depend on frequency, that is a finding, not a failure.
+- **One change after results existed.** The first full run used an interim implementation of the cross-validation and the tests, written while the team's shared `penalized.py` and `inference.py` were not ready. As planned from the start, we switched to the shared code afterwards (#42); it also builds each fold's λ path as `cv.glmnet` does. The estimates moved slightly (the annual Ridge − Lasso gap went from 15.35 to 17.63 pp) and neither verdict changed.
+
+**Tests** (`src/test_extension.py`):
+- the predictors, rung dates and first-window sizes (204, 68, 34, 17);
+- training windows end before each forecast;
+- the monthly target equals the monthly log excess return;
+- the same seed gives identical output, and the output does not depend on the number of workers;
+- Ridge and Lasso receive the same folds at each origin, and their fits equal `penalized.fit_cv` on those folds;
+- the Diebold–Mariano and Clark–West tests point the right way, and the bootstrap bands contain the estimate and are reproducible.
+
+`penalized.py` and `inference.py` have their own tests (`src/test_penalized.py`, `src/test_inference.py`).
+
+**Outputs:**
+- Table C3: R²oos by frequency and model, with the DM and Clark–West tests.
+- Figure C3: R²oos and the Ridge − Lasso gap against p/n, with bootstrap bands.
+- Figure C4: Lasso's active set and Ridge's λ̂ through time, by frequency.
+
 ## Quick Start
 
 The quickest way to run code in this repo is to use the following steps.
 
-You must have TexLive (or another LaTeX distribution) installed on your computer and available in your path.
-You can do this by downloading and installing it from here ([windows](https://tug.org/texlive/windows.html#install)
-and [mac](https://tug.org/mactex/mactex-download.html) installers).
+### 1. What you need
 
+- **Python 3.12**, through conda (recommended: [miniforge](https://github.com/conda-forge/miniforge)) or a plain virtual environment.
+- **A LaTeX distribution** with `latexmk` and `xelatex` on your path (TeX Live; [Windows](https://tug.org/texlive/windows.html#install), [Mac](https://tug.org/mactex/mactex-download.html)), to compile the report. It is a system requirement: neither `environment.yml` nor `requirements.txt` installs it, and CI does not compile the report.
+- **R with the `glmnet` package**, only for the Monte Carlo run with the real `glmnet`. The conda environment installs both; the plain virtual environment does not, and without them that run stops with a clear message and its tests are skipped.
+- **A WRDS account with CRSP access**, to rebuild the predictors from primary sources (Panel R). Everything else downloads from public sources without credentials.
 
-First, you must have the `conda` package manager installed (e.g., via Anaconda). However, I recommend using `mamba`, via [miniforge](https://github.com/conda-forge/miniforge) as it is faster and more lightweight than `conda`.
+### 2. Set up the environment
 
-Create and activate the conda environment:
 ```bash
+git clone https://github.com/Gonzalorrd/shen_xiu_2024.git
+cd shen_xiu_2024
 conda env create -f environment.yml
 conda activate shen_xiu_2024
 ```
 
-Finally, run the project tasks:
+Without conda: `python3.12 -m venv .venv`, activate it, then `pip install -r requirements.txt`.
+
+### 3. Add your WRDS username
+
+```bash
+cp .env.example .env
+```
+
+Then set `WRDS_USERNAME` in `.env`. The first connection to WRDS asks for your password and offers to save it in `~/.pgpass`, so later runs do not ask again. `.env` is git-ignored: never commit it.
+
+### 4. Run the pipeline
+
 ```bash
 doit
 ```
-And that's it!
 
+`doit` runs every step in order and skips steps whose inputs have not changed:
+- it downloads Goyal's predictor workbook, the FRED series and Shiller's data;
+- it pulls CRSP from WRDS;
+- it builds the predictor panels;
+- it runs the analysis and the tests;
+- it builds the ChartBook site, which opens at `docs/index.html` (its interactive charts load plotly from the internet).
 
-### Running R Code
+`doit list` shows every task; `doit <task>` runs one task and whatever it depends on.
 
-This project includes R code. The R dependencies are managed alongside Python dependencies.
+Without WRDS access, `doit` stops at `pull_crsp`. In that case, `doit --continue` still runs everything that does not need CRSP (Panel R and its uses are skipped).
 
-The `environment.yml` file includes R packages. After creating the conda environment, R will be available.
+## How the project is configured
 
-Make sure to uncomment the RMarkdown task from the `dodo.py` file, then run `doit` as before.
+- **`src/settings.py`** holds the committed constants. The sample, `START_DATE` (1947-01) and `END_DATE` (2025-12), cannot be overridden from `.env`, an environment variable or the command line. Trying to override them raises an error, so the same commit always produces the same output. To change the sample, edit those two lines.
+- **`.env`** holds what differs by machine: `WRDS_USERNAME`, and optionally `DATA_DIR` and `OUTPUT_DIR` (defaults `_data/` and `_output/`). `.env.example` lists them.
+- **Changing `END_DATE`** reruns the data pulls and panel builds (their tasks check the sample dates), and through their outputs everything downstream. Tasks that do not depend on the dates, such as the Goyal and Shiller downloads, are not rerun.
 
+## Repository layout
 
-### Other commands
+| Path | What it holds |
+|---|---|
+| `src/pull_*.py` | Downloads from each source (Goyal, FRED, Shiller, CRSP on WRDS). Raw files go to `_data/`. |
+| `src/aggregate.py`, `src/rebuild_inputs.py`, `src/build_predictors.py` | Data cleaning only: tidy predictor panels at monthly, quarterly, semi-annual and annual frequency. `build_predictors.py` documents the panel contract the analysis codes against. |
+| `src/penalized.py`, `src/inference.py` | Ridge and Lasso with `glmnet`'s conventions (λ path, cross-validation), and the forecast-comparison tests (Diebold–Mariano, Clark–West, block bootstrap). |
+| `src/simulate_dgp.py` | The data-generating process of the paper's Figure 5, for the Monte Carlo. |
+| `src/run_*.py`, `src/*_exhibits.py`, `src/make_*.py` | Analysis, and the tables, figures and report numbers it produces. |
+| `src/test_*.py` | Unit and data-validation tests. |
+| `reports/` | The LaTeX report. Every number in it is written by code. |
+| `docs_src/` | Pages of the ChartBook site; `chartbook.toml` registers its dataframes and charts. |
+| `_data/`, `_output/`, `docs/` | Generated by `doit` and git-ignored: delete them and `doit` rebuilds them. CRSP data must never be committed or redistributed. |
 
-#### Unit Tests and Doc Tests
+## Monte Carlo of Figure 5 and Table 1
 
-You can run the unit test, including doctests, with the following command:
-```
-pytest --doctest-modules
-```
-
-You can build the documentation with:
-```
-rm ./src/.pytest_cache/README.md
-jupyter-book build -W ./
-```
-Use `del` instead of rm on Windows
-
-
-#### Setting Environment Variables
-
-You can [export your environment variables](https://stackoverflow.com/questions/43267413/how-to-set-environment-variables-from-env-file)
-from your `.env` files like so, if you wish. This can be done easily in a Linux or Mac terminal with the following command:
-```bash
-set -a  # automatically export all variables
-source .env
-set +a
-```
-On Windows (PowerShell):
-```powershell
-Get-Content .env | ForEach-Object { if ($_ -match '^([^=]+)=(.*)$') { [Environment]::SetEnvironmentVariable($matches[1], $matches[2], 'Process') } }
-```
-
-### Formatting
-
-This project uses [Ruff](https://docs.astral.sh/ruff/) for linting and formatting Python code.
+The Monte Carlo (Ridge against Lasso under weak signals, 1,000 samples for each of three
+panels) has two runs that share the same draws and the same folds. Their draws (about 6,000
+rows each, simulated, not raw data) are committed in `data_manual/`, so plain `doit` builds
+the exhibits, the numbers and the report from them in minutes, with no R and no 40-minute run
+(tasks `monte_carlo_exhibits` and `monte_carlo_numbers`). The runs themselves are opt-in:
+`doit -a monte_carlo:python` repeats the Python run (about 40 minutes on 10 cores) and
+`doit -a monte_carlo:glmnet` the glmnet run (needs R and `glmnet`). Both overwrite the
+committed draws. Each draws file records its seed in a `master_seed` column, and a test
+checks that it equals `MC_SEED`, so draws left over from another seed fail `run_pytest`.
+The commands, to run a step by hand:
 
 ```bash
-# Auto-fix linting issues (e.g., unused imports, undefined names)
+python src/run_monte_carlo.py           # our Python solver (penalized.py); about 40 minutes on 10 cores
+python src/run_monte_carlo_glmnet.py    # the real glmnet through R; needs r-glmnet (in environment.yml)
+python src/make_table_a1.py             # Table A1: ours against the paper's Table 1, with tolerances
+python src/make_figure_a1.py            # Figure A1: the paper's Figure 5
+python src/make_monte_carlo_numbers.py  # the in-text numbers of the report (\stat{...})
+```
+
+Each script reads or writes only `data_manual` and `_output`, and skips a run whose draws do not
+exist. The seed is the constant `MC_SEED` in `settings.py`; it cannot be changed from
+`.env`, the environment or the command line, so two people building the same commit get
+the same draws, whatever the number of worker processes.
+
+The tolerances against the paper are fixed in `src/test_monte_carlo_tolerances.py`, which
+was committed before any result existed. Tests that compare our results with the paper carry
+the `replication` marker: `pytest -m "not replication"` runs the code tests, and
+`doit replication_check` reports how our results compare, without failing the pipeline when a
+cell is outside its tolerance. The verdict of Table 1 is the glmnet run; the Python run is
+reported next to it.
+
+## Tests
+
+```bash
+pytest -m "not replication"
+doit replication_check
+```
+
+The first command runs the unit and data-validation tests, as `doit` does. Tests that need data skip until `doit` has built it. The second compares our results with the paper's tables against tolerances fixed before the runs: a cell outside its tolerance is reported as a finding, not raised as an error, and it says "NOT CHECKED" when the results do not exist yet. GitHub Actions runs `pytest` on Python 3.12 on every push and pull request; tests that need WRDS are skipped there.
+
+## Formatting
+
+The code is linted and formatted with [Ruff](https://docs.astral.sh/ruff/):
+
+```bash
 ruff check . --fix
-
-# Format code (consistent style, spacing, line length)
 ruff format .
-
-# Sort imports, then fix linting issues, then format
-ruff format . && ruff check --select I --fix . && ruff check --fix .
 ```
-
-- `ruff check --fix` applies safe auto-fixes for linting violations
-- `ruff format` formats code similar to Black
-- `--select I` targets only import sorting rules (isort-compatible)
-
-### General Directory Structure
-
- - The `assets` folder is used for things like hand-drawn figures or other
-   pictures that were not generated from code. These things cannot be easily
-   recreated if they are deleted.
-
- - The `_output` folder, on the other hand, contains dataframes and figures that are
-   generated from code. The entire folder should be able to be deleted, because
-   the code can be run again, which would again generate all of the contents.
-
- - The `data_manual` is for data that cannot be easily recreated. This data
-   should be version controlled. Anything in the `_data` folder or in
-   the `_output` folder should be able to be recreated by running the code
-   and can safely be deleted.
-
- - I'm using the `doit` Python module as a task runner. It works like `make` and
-   the associated `Makefile`s. To rerun the code, install `doit`
-   (https://pydoit.org/) and execute the command `doit` from the `src`
-   directory. Note that doit is very flexible and can be used to run code
-   commands from the command prompt, thus making it suitable for projects that
-   use scripts written in multiple different programming languages.
-
- - I'm using the `.env` file as a container for absolute paths that are private
-   to each collaborator in the project. You can also use it for private
-   credentials, if needed. It should not be tracked in Git.
-
-### Data and Output Storage
-
-I'll often use a separate folder for storing data. Any data in the data folder
-can be deleted and recreated by rerunning the PyDoit command (the pulls are in
-the dodo.py file). Any data that cannot be automatically recreated should be
-stored in the "data_manual" folder. Because of the risk of manually-created data
-getting changed or lost, I prefer to keep it under version control if I can.
-Thus, data in the "_data" folder is excluded from Git (see the .gitignore file),
-while the "data_manual" folder is tracked by Git.
-
-Output is stored in the "_output" directory. This includes dataframes, charts, and
-rendered notebooks. When the output is small enough, I'll keep this under
-version control. I like this because I can keep track of how dataframes change as my
-analysis progresses, for example.
-
-Of course, the _data directory and _output directory can be kept elsewhere on the
-machine. To make this easy, I always include the ability to customize these
-locations by defining the path to these directories in environment variables,
-which I intend to be defined in the `.env` file, though they can also simply be
-defined on the command line or elsewhere. The `settings.py` is responsible for
-loading these environment variables and doing some preprocessing on them.
-The `settings.py` file is the entry point for all other scripts to these
-definitions. That is, all code that references these variables and others are
-loaded by importing `config`.
-
-### Naming Conventions
-
- - **`pull_` vs `load_`**: Files or functions that pull data from an external
- data source are prepended with "pull_", as in "pull_fred.py". Functions that
- load data that has been cached in the "_data" folder are prepended with "load_".
- For example, inside of the `pull_CRSP_Compustat.py` file there is both a
- `pull_compustat` function and a `load_compustat` function. The first pulls from
- the web, whereas the other loads cached data from the "_data" directory.
-
-
-### Dependencies and Virtual Environments
-
-#### Working with `conda` environments
-
-This project uses conda for environment management. The dependencies are stored in `environment.yml`.
-
-To create/update the environment:
-```bash
-conda env create -f environment.yml
-# or to update an existing environment:
-conda env update -f environment.yml
-```
-
-To activate the environment:
-```bash
-conda activate shen_xiu_2024
-```
-
-To export the current environment:
-```bash
-conda env export > environment.yml
-```
-
-**Tip:** Consider using `mamba` instead of `conda` for faster package resolution. Install via [miniforge](https://github.com/conda-forge/miniforge).
-
