@@ -430,9 +430,10 @@ print(
 
 # %% [markdown]
 # Figure C3 of the report shows the same numbers. Section 5 of the report
-# explains the H2 result with Figure C4: coarser rungs leave fewer
-# observations per predictor (the p / n column above), and Lasso suffers more
-# from small samples than Ridge does.
+# reads the H2 result with Figure C4: nothing points to stronger signals at
+# coarser frequencies, while coarser rungs leave fewer observations per
+# predictor (the p / n column above). That suggests Lasso suffers more from
+# small samples than Ridge does, though the diagnostics do not test it.
 
 # %%
 Image(filename=str(OUTPUT_DIR / "figure_c3_extension.png"))
