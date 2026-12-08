@@ -315,6 +315,7 @@ def task_update_exhibits():
     """
     yield {
         "name": "table_c2",
+        "doc": "Table C2 and the verdict, from committed R2oos",
         "actions": ["python ./src/finance1_exhibits.py update"],
         "file_dep": [
             "./src/finance1_exhibits.py",
@@ -331,6 +332,7 @@ def task_update_exhibits():
     }
     yield {
         "name": "figure_c2",
+        "doc": "Figure C2, where the update's Panel R forecasts exist (never committed)",
         "actions": ["python ./src/finance1_exhibits.py figure_c2"],
         ## Not the forecasts: a missing file_dep is an error, and a clean clone has
         ## none. finance1_exhibits.py checks that they match the committed R2oos.
