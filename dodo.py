@@ -261,6 +261,30 @@ def task_run_finance1():
         }
 
 
+def task_finance1_exhibits():
+    """Table B1 (our Finance 1 row next to the paper's) and Figure B1 (cumulative gains).
+
+    Built from the committed results, so a clean clone needs neither the long runs
+    nor WRDS.
+    """
+    return {
+        "actions": ["python ./src/finance1_exhibits.py"],
+        "file_dep": [
+            "./src/finance1_exhibits.py",
+            "./src/finance1_files.py",
+            *[finance1_files.results(panel) for panel in finance1_files.PANELS],
+            finance1_files.forecasts("G"),  # Figure B1 is drawn on Panel G
+        ],
+        "targets": [
+            OUTPUT_DIR / "table_b1.tex",
+            OUTPUT_DIR / "table_b1.csv",
+            OUTPUT_DIR / "figure_b1.html",
+            OUTPUT_DIR / "figure_b1.png",
+        ],
+        "clean": True,
+    }
+
+
 def task_run_finance1_rules():
     """Diagnostics of the two Finance 1 rules fixed in advance (report, Appendix C).
 
