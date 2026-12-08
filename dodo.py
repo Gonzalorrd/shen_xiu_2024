@@ -294,6 +294,12 @@ notebook_tasks = {
             *[DATA_DIR / f"finance1_panel_{p}.parquet" for p in ["G", "R"]],
             DATA_DIR / "table_C1.parquet",
             OUTPUT_DIR / "figure_C1.png",
+            # Section 8.3 (extension)
+            "./src/run_extension.py",
+            "./src/extension_exhibits.py",
+            OUTPUT_DIR / "extension_results_G.parquet",
+            OUTPUT_DIR / "extension_diagnostics_G.parquet",
+            OUTPUT_DIR / "figure_c3_extension.png",
         ],  # fmt: skip
         "targets": [],
     },
