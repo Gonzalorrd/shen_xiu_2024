@@ -233,12 +233,14 @@ replication code defines the premium this way. Applied to their own copy of Goya
 code reproduces their target to machine precision.
 
 The target changed twice before we reached this definition. Our pre-analysis plan fixed the
-simple premium and noted that neither paper says which premium it uses. That note was wrong:
-the code of \citet{giannone2021} does say. The plan also fixed an anchor: ordinary least
-squares on Panel~G, forecasting \stat{dataAnchorFirstYear}--\stat{dataAnchorLastYear}, must
-give the paper's out-of-sample $R^2$ of \stat{dataAnchorPaper}\% within \stat{dataAnchorTol}
-points. The simple premium gives \stat{dataAnchorSimple}\%, outside that band. After seeing
-this, we switched to the log premium on compounded T-bills, which gives \stat{dataAnchorLog}\%.
+simple premium and noted that neither paper says which premium it uses. That note overlooked
+footnote~16 and the code it points to, which defines the premium. The plan also fixed an
+anchor: ordinary least squares on Panel~G, forecasting
+\stat{dataAnchorFirstYear}--\stat{dataAnchorLastYear}, must give the paper's out-of-sample
+$R^2$ of \stat{dataAnchorPaper}\% within \stat{dataAnchorTol} points, and it said that this
+anchor would reveal which premium the authors used. The simple premium gives
+\stat{dataAnchorSimple}\%, outside that band. After seeing this, we switched to the log
+premium on compounded T-bills, which gives \stat{dataAnchorLog}\%, inside the band.
 Reading their code then gave the definition above, which gives \stat{dataAnchorGlp}\%. We
 adopted it because footnote~16 points to it, not because of its anchor value.
 
@@ -249,13 +251,15 @@ most in \stat{dataRfGapYear}: \stat{dataRfGoyalPct} against \stat{dataRfCompPct}
 above uses Goyal's convention. The robustness row of Finance~1 uses the same formula with the
 compounded rate, which gives an anchor of \stat{dataAnchorGlpRfcomp}\%. Goyal has changed his
 convention since the 2015 copy of his file that \citet{giannone2021} use, in which the annual
-rate is the December T-bill yield. An archived copy of his page from April 2021 already follows
-today's rule, so the file that the paper's authors could have downloaded, with data through
-2021, is built like ours.
+rate is the December T-bill yield. An archived copy of his page from April 2021, with data
+through 2020, already follows today's rule. Any copy with data through 2021, which the paper's
+sample requires, was posted later, so if the convention changed only once, the file the
+paper's authors could have downloaded is built like ours.
 
 The extension forecasts at several frequencies and needs a target that adds up across months,
-which 12-month dividends do not. It uses the log S\&P~500 return minus the log compounded
-T-bill return, so the $k$-month target is the sum of $k$ monthly targets.
+which 12-month dividends do not. It uses the log total return of the S\&P~500 (dividends
+included) minus the log compounded T-bill return, so the $k$-month target is the sum of $k$
+monthly targets.
 
 \subsection{Validation against Goyal}
 
