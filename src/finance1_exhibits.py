@@ -537,7 +537,9 @@ def main_update(output_dir=OUTPUT_DIR):
     medians = update_results.groupby("model")["r2oos"].median().to_dict()
     verdict = verdict_text(verdict_checks(medians), end_year)
     (output_dir / "update_verdict.txt").write_text(verdict + "\n", encoding="utf-8")
-    print(verdict)
+    # The file keeps "ℓ"; the console gets "l". doit relays a task's output
+    # through its own stdout, which on Windows may be cp1252 and cannot encode "ℓ".
+    print(verdict.replace("ℓ", "l"))
 
 
 GAIN_COLUMNS = ["panel", "model", "seed", "year", "cumulative_gain"]
@@ -671,9 +673,6 @@ def main(output_dir=OUTPUT_DIR):
 if __name__ == "__main__":
     import sys
 
-    # The verdict prints "ℓ". On Windows a redirected stdout (as under doit)
-    # defaults to cp1252, which cannot encode it.
-    sys.stdout.reconfigure(encoding="utf-8")
     # `python finance1_exhibits.py` builds Table B1 / Figure B1;
     # `python finance1_exhibits.py update` builds Table C2 and the verdict;
     # `python finance1_exhibits.py figure_c2` draws Figure C2.

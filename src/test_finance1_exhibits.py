@@ -256,6 +256,21 @@ def test_main_update_builds_table_c2_and_the_verdict_from_committed_files(
     assert not (tmp_path / "figure_c2.png").exists()  # main_figure_c2's job
 
 
+def test_main_update_prints_the_verdict_in_a_windows_console_encoding(
+    committed, tmp_path, capsys, monkeypatch
+):
+    """doit relays the output through its own stdout, which on Windows may be cp1252."""
+    results, forecasts = _synthetic_run()
+    _commit(results, forecasts)
+    _commit_update(end_year=2025)
+    monkeypatch.setattr(fx, "verdict_checks", lambda medians: [("NN(ℓ2) > 0", False)])
+    fx.main_update(tmp_path)
+    assert "NN(ℓ2) > 0" in (tmp_path / "update_verdict.txt").read_text(encoding="utf-8")
+    printed = capsys.readouterr().out
+    assert "NN(l2) > 0" in printed
+    printed.encode("cp1252")  # raises UnicodeEncodeError on "ℓ"
+
+
 def test_update_end_year_refuses_r2oos_from_runs_with_different_end_years():
     mixed = pd.DataFrame({"model": ["OLS", "RF"], "end_year": [2024, 2025]})
     with pytest.raises(ValueError, match="mixes end years"):
