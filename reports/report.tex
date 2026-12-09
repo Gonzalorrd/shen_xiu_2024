@@ -683,7 +683,8 @@ benchmark in this sample.
 \stat{extPanelRHOneSignificant}; H2 is \stat{extPanelRHTwoVerdict}, with the gap going from
 \stat{extPanelRGapMonthly} percentage points at monthly frequency to
 \stat{extPanelRGapAnnual} at annual frequency; and Ridge beats the historical mean at
-\stat{extPanelRRidgeBeatsMean} of the \stat{extRungs} frequencies.
+\stat{extPanelRRidgeBeatsMean} of the \stat{extRungs} frequencies. Appendix~\ref{app:extension-r}
+repeats Table~\ref{tab:c3} and Figures~\ref{fig:c3} and~\ref{fig:c4} on Panel~R.
 
 \begin{table}[htbp]
 \centering
@@ -941,6 +942,46 @@ $R^2$, we resample overlapping blocks of consecutive observations, the same bloc
 $e_2$ so the link between the two forecasts is kept, and take percentile intervals.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{The extension on our rebuilt predictors}
+\label{app:extension-r}
+
+Table~\ref{tab:c3r} and Figures~\ref{fig:c3r} and~\ref{fig:c4r} repeat the extension's exhibits
+on Panel~R, the predictors we rebuild from primary sources (Section~\ref{sec:data}), with the
+same code, seeds and tests as on Panel~G (Section~\ref{sec:extension}).
+
+\begin{table}[htbp]
+\centering
+\resizebox{\textwidth}{!}{\inputgenerated{table_c3_extension_R.tex}}
+\caption{On our rebuilt predictors the verdicts are those of Goyal's data: Ridge beats Lasso at
+\stat{extPanelRHOneHolds} of the \stat{extRungs} frequencies, significantly at
+\stat{extPanelRHOneSignificant}, its lead is far larger at coarse frequencies
+(\stat{extPanelRGapMonthly} percentage points at monthly frequency, \stat{extPanelRGapAnnual} at
+annual frequency), and neither method beats the historical mean. Same layout as
+Table~\ref{tab:c3}, on Panel~R.}
+\label{tab:c3r}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegenerated{figure_c3_extension_R.png}{\textwidth}
+\caption{On our rebuilt predictors too, Lasso falls further below the historical mean as $p/n$
+rises, from \stat{extPanelRLassoMonthly}\% at monthly frequency to \stat{extPanelRLassoAnnual}\%
+at annual frequency, while Ridge stays closer to it. Same layout as Figure~\ref{fig:c3}, on
+Panel~R.}
+\label{fig:c3r}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegenerated{figure_c4_extension_R.png}{\textwidth}
+\caption{On our rebuilt predictors, as on Goyal's, Ridge's penalty shows no steady fall with the
+horizon (median \stat{extPanelRRidgePenaltyMonthly}, \stat{extPanelRRidgePenaltyQuarterly},
+\stat{extPanelRRidgePenaltySemiannual} and \stat{extPanelRRidgePenaltyAnnual} from monthly to
+annual frequency), so the diagnostics again give no sign of stronger signals at coarser
+frequencies. Same layout as Figure~\ref{fig:c4}, on Panel~R.}
+\label{fig:c4r}
+\end{figure}
+
 \begin{thebibliography}{9}
 \bibitem[Clark and West(2007)]{clarkwest2007}
 Clark, T. E. and West, K. D. (2007). Approximately normal tests for equal predictive accuracy

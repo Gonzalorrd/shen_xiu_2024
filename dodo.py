@@ -860,6 +860,9 @@ REPORT_INPUTS = [
     OUTPUT_DIR / "table_c3_extension.tex",
     OUTPUT_DIR / "figure_c3_extension.png",
     OUTPUT_DIR / "figure_c4_extension.png",
+    OUTPUT_DIR / "table_c3_extension_R.tex",
+    OUTPUT_DIR / "figure_c3_extension_R.png",
+    OUTPUT_DIR / "figure_c4_extension_R.png",
 ]
 
 
