@@ -73,6 +73,11 @@ On the annual equity premium, \stat{finTestsPassed} of our \stat{finTestsTotal} 
 tests pass on the authors' data, both failures concerning the network with an $\ell_2$ penalty,
 and on our rebuilt data the years we add through \stat{finUpdateEnd} change no sign or ranking.
 
+% Data and update (Gonzalo): one sentence, to be merged into the abstract.
+We rebuild most of the predictors from primary sources: \stat{dataReconPassed} of the
+\stat{dataReconTested} rebuilt series pass correlation checks against Goyal's that we fixed in
+advance, and the rebuilt data carry the equity-premium forecasts through \stat{dataEndYear}.
+
 % Extension (Fernando): one or two sentences, to be merged into the abstract.
 Our extension reruns the comparison at monthly, quarterly, semi-annual and annual frequency:
 Ridge beats Lasso at \stat{extHOneHolds} of the \stat{extRungs} frequencies, and its lead
@@ -99,6 +104,25 @@ model at \stat{finPaperNnTwo}, whose median is \stat{finNnTwoG}. On our rebuilt 
 forest also falls below the benchmark. Extended through \stat{finUpdateEnd} on those data,
 \stat{finVerdictPassedUpdate} of the \stat{finVerdictChecks} sign and ranking checks pass, and
 the checks that fail are the ones that already fail on the same data over the paper's years.
+
+Finance~1 and the extension run on two monthly panels for
+\stat{dataStartYear}--\stat{dataEndYear}, built by the same code (Section~\ref{sec:data}):
+Panel~G from Goyal's posted workbook, the paper's Finance~1 data, and Panel~R, rebuilt from
+CRSP, FRED and Shiller's data except for the \stat{dataNGoyalSourced} series whose sources are
+commercial or no longer published. Of the \stat{dataReconTested} rebuilt series,
+\stat{dataReconPassed} reach the correlation with Goyal's that we fixed before comparing; the
+exception is ik, whose construction \citet{welchgoyal2008} do not document. The comparison
+also found an error in Goyal's file: his index level for \stat{dataIndexErrorMonth} is
+\stat{dataIndexErrorPct} below CRSP's. Finance~1 forecasts the equity premium as
+\citet{giannone2021} define it, and our code reproduces their target to machine precision on
+their copy of Goyal's file; OLS on Panel~G gives an out-of-sample $R^2$ of
+\stat{dataAnchorGlp}\% for \stat{dataAnchorFirstYear}--\stat{dataAnchorLastYear}, against the
+paper's \stat{dataAnchorPaper}\%. We adopted that definition only after the premium fixed in
+our plan missed the paper's value by more than the \stat{dataAnchorTol} points we allowed,
+and because the paper's footnote~16 points to it. The update reruns Finance~1 on Panel~R
+through \stat{dataEndYear} (Section~\ref{sec:finance1}); since Goyal's file also runs through
+\stat{dataGoyalLastYear}, the rebuild adds an independent second source for the new years,
+not more recent data.
 
 The extension (Section~\ref{sec:extension}) compares Ridge and Lasso at monthly, quarterly,
 semi-annual and annual frequency, one step ahead, so the ratio of predictors to observations
@@ -458,7 +482,8 @@ scaled by the benchmark's total squared error over the whole period.}
 \section{Data and update}
 \label{sec:data}
 
-Every exercise in this report runs on one of two panels built by the same code. Panel~G comes
+Finance~1 and the extension run on one of two panels built by the same code (the Monte Carlo
+simulates its own data). Panel~G comes
 from Amit Goyal's posted predictor workbook, the data of \citet{welchgoyal2008} and the source
 of the paper's Finance~1 exercise. Panel~R rebuilds the same inputs from their primary
 sources: CRSP (through WRDS), FRED and Robert Shiller's data. Both panels are monthly from
