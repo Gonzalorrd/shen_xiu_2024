@@ -122,11 +122,14 @@ doit
 - it pulls CRSP from WRDS;
 - it builds the predictor panels;
 - it runs the analysis and the tests;
+- it compiles the report, `reports/report.pdf`;
 - it builds the ChartBook site, which opens at `docs/index.html` (its interactive charts load plotly from the internet).
 
 `doit list` shows every task; `doit <task>` runs one task and whatever it depends on.
 
-Without WRDS access, `doit` stops at `pull_crsp`. In that case, `doit --continue` still runs everything that does not need CRSP (Panel R and its uses are skipped).
+The CRSP pull logs in to WRDS with the password saved in `~/.pgpass`. If that connection fails, the `wrds` package asks for your username instead of failing outright. A failed first connection has happened to us occasionally; running `doit` again resumes from `pull_crsp` and has always worked.
+
+Without WRDS access, `doit` stops at `pull_crsp`. In that case, `doit --continue` still runs everything that does not need CRSP. Panel R and everything built from it are skipped, and that includes the report and the site, since both draw on Panel R (the data validation and the extension's robustness check).
 
 ## How the project is configured
 
