@@ -535,8 +535,82 @@ fig
 # %% [markdown]
 # ### 8.2 Monte Carlo (Emilio)
 #
-# *To be added: the Figure 5 simulation does not use these panels; a note on
-# how its design mirrors Finance 1 (n, p, signal strength).*
+# The Monte Carlo of Figure 5 and Table 1 does not read these panels. It
+# simulates its own samples (`src/simulate_dgp.py`): *n* observations of *p*
+# correlated predictors, with the signal strength set by the population R²
+# and the sparsity by *q*, the expected share of non-zero coefficients. It is
+# a controlled setting for the question Finance 1 asks on real data: when
+# signals are weak, does Ridge beat Lasso, and how often does Lasso's
+# cross-validation pick the zero predictor?
+#
+# The table puts the three simulated panels next to the Finance 1 design on
+# Panel G. The Finance 1 rows are its first and last training windows, counted
+# from the training pairs (*y_s*, *x_{s-1}*) that the Finance 1 engine
+# (`src/expanding_window.py`) forms.
+
+# %%
+import expanding_window as ew
+import make_monte_carlo_numbers as mcn
+import monte_carlo_exhibits as mce
+import run_finance1 as rf
+import simulate_dgp as dgp
+from settings import MC_GLMNET_DRAWS
+
+# The Table 2 windows, with run_finance1.py's dates, as in section 8.1.
+pairs = ew.make_design(finance1_g, bp.FINANCE1_TARGET, bp.FINANCE1_PREDICTORS)
+pairs = pairs.loc[rf.FIRST_TRAIN : rf.REPLICATION_END]
+origins = pairs.loc[rf.FORECAST_START :].index
+designs = pd.DataFrame(
+    [
+        {"design": f"Monte Carlo, panel {letter}", "n": dgp.N_OBS,
+         "p": dgp.N_FEATURES, "population R² (%)": 100 * r2, "q": q}
+        for (q, r2), letter in mcn.PANEL_LETTERS.items()
+    ]
+    + [
+        # Training pairs before the origin: the window the engine fits for it.
+        {"design": f"Finance 1, window for {origin.year}",
+         "n": pairs.index.get_loc(origin), "p": len(bp.FINANCE1_PREDICTORS),
+         "population R² (%)": np.nan, "q": np.nan}
+        for origin in (origins[0], origins[-1])
+    ]
+).set_index("design")  # fmt: skip
+designs.insert(2, "p / n", (designs["p"] / designs["n"]).round(2))
+designs
+
+# %% [markdown]
+# Finance 1's *p / n* falls from its first window to its last and brackets the
+# simulation's, but with far fewer observations. Its signal strength and
+# sparsity are not observable, so those cells are blank. The paper reads the
+# weak-signal case off the outcomes instead. Table 1 reports, for each panel,
+# the median relative prediction error Δ (below zero when the method beats the
+# zero predictor) and #Zero, the number of samples in which cross-validation
+# picks the largest λ on the path, the zero predictor. Below are ours, from the
+# committed `glmnet` draws, next to the paper's.
+
+# %%
+draws = mce.load_draws(MC_GLMNET_DRAWS)
+n_replications = draws.groupby(["q", "r2", "method"]).size().unique()
+print(f"Replications per panel and method: {', '.join(map(str, n_replications))}")
+table_1 = mce.comparison_table(draws)
+table_1["panel"] = [mcn.PANEL_LETTERS[key] for key in zip(table_1["q"], table_1["r2"])]
+table_1_excerpt = (
+    table_1[table_1["statistic"].isin(["Q2", "#Zero"])]
+    .pivot_table(index=["panel", "method"], columns="statistic", values=["ours", "paper"])
+    .swaplevel(axis=1)
+    .reindex(columns=pd.MultiIndex.from_product([["Q2", "#Zero"], ["ours", "paper"]]))
+    .rename(columns={"Q2": "median Δ"}, level=0)
+    .round(3)
+)
+table_1_excerpt["#Zero"] = table_1_excerpt["#Zero"].astype(int)  # counts of samples
+table_1_excerpt
+
+# %% [markdown]
+# Of the two symptoms, Finance 1 can observe the second: whether Lasso keeps no
+# predictor at a forecast origin. The Finance 1 engine records the number of
+# predictors each model keeps at every origin (`n_selected` in the output of
+# `expanding_window.run`), and the extension records the share of seeds in which
+# Lasso keeps none (`lasso_empty` in its diagnostics), the real-data
+# counterpart of #Zero.
 
 # %% [markdown]
 # ### 8.3 Extension (Fernando)

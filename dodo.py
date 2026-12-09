@@ -471,6 +471,13 @@ notebook_tasks = {
             "./src/finance1_files.py",
             *[finance1_files.results(panel) for panel in finance1_files.PANELS],
             finance1_files.update_results(),
+            # Section 8.2 (Monte Carlo): reads the committed draws, never reruns them;
+            # it also uses expanding_window.py and run_finance1.py, listed above
+            "./src/simulate_dgp.py",
+            "./src/monte_carlo_exhibits.py",
+            "./src/make_monte_carlo_numbers.py",
+            "./src/test_monte_carlo_tolerances.py",
+            MC_GLMNET_DRAWS,
             # Section 8.3 (extension)
             "./src/run_extension.py",
             "./src/extension_exhibits.py",
