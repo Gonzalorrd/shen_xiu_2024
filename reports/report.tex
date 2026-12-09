@@ -68,30 +68,18 @@
 \maketitle
 
 \begin{abstract}
-% Monte Carlo (Emilio): one sentence, to be merged into the abstract.
-In our replication of the paper's Monte Carlo, \stat{mcGlmnetCellsWithin} of the
-\stat{mcGlmnetCellsTotal} cells of its Table~1 fall within the tolerance we fixed before
-running anything, the exceptions being Lasso's quartiles in the weak-signal panel, and a
-fixed-penalty check of Theorem~2 stays above the theoretical limit.
-
-% Finance 1 (Alexander): one sentence, to be merged into the abstract.
-On the annual equity premium, \stat{finTestsPassed} of our \stat{finTestsTotal} pre-registered
-tests pass on the authors' data, both failures concerning the network with an $\ell_2$ penalty,
-and on our rebuilt data the years we add through \stat{finUpdateEnd} change no sign or ranking.
-
-% Data and update (Gonzalo): one sentence, to be merged into the abstract.
-We rebuild most of the predictors from primary sources: \stat{dataReconPassed} of the
-\stat{dataReconTested} rebuilt series pass correlation checks against Goyal's that we fixed in
-advance, and the rebuilt data carry the equity-premium forecasts through \stat{dataEndYear}.
-
-% Extension (Fernando): one or two sentences, to be merged into the abstract.
-Our extension reruns the comparison at monthly, quarterly, semi-annual and annual frequency:
-Ridge beats Lasso at \stat{extHOneHolds} of the \stat{extRungs} frequencies, and its lead
-grows rather than narrows as observations become scarcer, though neither method beats the
-historical mean.
-
-\todobox{everyone, at the end}{Fewer than 150 words: what we replicate, what we update,
-what the extension adds, and where we do not replicate the paper.}
+Shen and Xiu (2024) argue that when signals are weak, Ridge can beat a zero forecast while
+Lasso cannot. We replicate their Monte Carlo and the equity-premium row of their Table~2,
+rebuild the predictors from primary sources, and extend the comparison across frequencies. In
+the Monte Carlo, \stat{mcGlmnetCellsWithin} of \stat{mcGlmnetCellsTotal} cells fall within
+tolerances fixed in advance; the exceptions are Lasso's quartiles in the sparse weak-signal
+panel. On the equity premium, \stat{finTestsPassed} of our \stat{finTestsTotal} pre-registered
+tests pass on the authors' data, both failures concerning the network with an $\ell_2$ penalty.
+Of our \stat{dataReconTested} rebuilt series, \stat{dataReconPassed} pass their correlation
+checks, and on the rebuilt data the years added through \stat{finUpdateEnd} change no sign or ranking.
+At monthly to annual frequency, Ridge beats Lasso at \stat{extHOneHolds} of
+\stat{extRungs} frequencies, and its lead grows rather than narrows as observations become
+scarcer, though neither beats the historical mean.
 \end{abstract}
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -140,9 +128,6 @@ lead narrows as the frequency gets coarser, is \stat{extHTwoVerdict}: the lead g
 out-of-sample $R^2$ at monthly frequency to \stat{extGapAnnual} at annual frequency. Ridge
 beats the historical mean at \stat{extRidgeBeatsMean} of the \stat{extRungs} frequencies, and
 Lasso trails Ridge at all of them.
-
-\todobox{everyone, at the end}{Main findings of each part, in a few sentences each, with
-numbers printed through \texttt{\textbackslash stat}.}
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{Replication of Figure 5 and Table 1: Ridge and Lasso with weak signals}
@@ -785,8 +770,6 @@ suggested by the diagnostics, not tested. Finally, the first full run used an in
 implementation of the cross-validation and the tests; we switched to the team's shared code
 after results existed, which moved the estimates slightly and changed neither verdict.
 
-\todobox{everyone}{The same, for each of your parts: what does not match the paper, how large
-the gap is, and what we know or do not know about why.}
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \appendix
