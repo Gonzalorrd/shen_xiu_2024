@@ -91,8 +91,9 @@ FIGURE_SERIES = {
     "svar": "svar, stock variance",
     "dfy": "dfy, default yield spread",
 }
-# Reference palette (dataviz skill), validated for colorblind separation.
-COLOR_R, COLOR_G = "#2a78d6", "#eb6834"
+# Reference palette (dataviz skill), validated for colorblind separation: slots 1
+# and 2, as in Figures B1, C3 and C4 (finance1_exhibits.py, extension_exhibits.py).
+COLOR_R, COLOR_G = "#257de0", "#f47230"
 INK, INK_SECONDARY, INK_MUTED = "#0b0b0b", "#52514e", "#898781"
 SURFACE, GRID, BASELINE = "#fcfcfb", "#e1e0d9", "#c3c2b7"
 
