@@ -5,6 +5,8 @@ shen_xiu_2024
 
 Replication and extension of Shen and Xiu (2024), Can Machines Learn Weak Signals? Ridge vs Lasso under weak signals: Monte Carlo (Figure 5) and the market equity premium (Table 2, Finance 1), with predictors rebuilt from Shiller, FRED, and CRSP and reconciled against Goyal's posted data.
 
+**ChartBook site:** https://gonzalorrd.github.io/shen_xiu_2024/. It is the site `doit` builds, without the pages that show CRSP-derived values (the Panel R data and forecasts, and the interactive Figure C1), since CRSP data are licensed through WRDS. The aggregates computed from Panel R are shown.
+
 ## Extension
 
 **What we agreed.** We compare Ridge and Lasso on the US equity premium at four frequencies: monthly, quarterly, semi-annual and annual (h = 1, 3, 6 and 12 months). Each frequency uses one-step-ahead forecasts. This applies the paper's method at new frequencies. Sampling every h months removes the overlapping-returns problem by construction, so we don't have to correct for it afterwards. (This is "design B" in our pitch notes, chosen over overlapping h-month targets with HAC corrections.)
