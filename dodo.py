@@ -196,6 +196,10 @@ def task_pull_crsp():
         "file_dep": ["./src/settings.py", "./src/pull_crsp.py"],
         "targets": [DATA_DIR / f"{name}.parquet" for name in CRSP_FILES],
         "clean": True,
+        # Without a saved password the wrds package asks for the username and offers
+        # to create .pgpass with input(), which writes to stdout. doit captures stdout
+        # by default, so those prompts would be invisible and the task would seem to hang.
+        "verbosity": 2,
     }
 
 
