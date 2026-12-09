@@ -12,9 +12,13 @@ dependencies:
   - ipython
   - matplotlib==3.9.2
   - numpy==1.26.4
+  # OpenBLAS, as in the pip wheels and CI. On Windows conda-forge picks MKL otherwise,
+  # and MKL matrix products differ by ~1e-15 from call to call, which breaks the
+  # same-seed test in test_simulate_dgp.py.
+  - libblas=*=*openblas
   - openpyxl==3.1.5
   - pandas-datareader==0.10.0
-  - pandas-market-calendars==4.4.1
+  - pandas-market-calendars==4.4.2  # 4.4.1 is not on conda-forge
   - pandas==2.2.3
   - paramiko==3.5.0
   - plotly==5.24.1
