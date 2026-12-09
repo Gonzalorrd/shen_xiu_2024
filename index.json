@@ -1,0 +1,5331 @@
+{
+  "schema": "chartbook/index/v1",
+  "generated_at": "2026-12-09T04:03:55Z",
+  "generator": {
+    "name": "chartbook",
+    "version": "0.6.0"
+  },
+  "root": "gonzalorrd/shen_xiu_2024",
+  "records": [
+    {
+      "kind": "Pipeline",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024",
+      "name": "shen_xiu_2024",
+      "description": "Replication and extension of Shen and Xiu (2024), Can Machines Learn Weak Signals? Ridge vs Lasso under weak signals: Monte Carlo (Figure 5) and the market equity premium (Table 2, Finance 1), with predictors rebuilt from Shiller, FRED, and CRSP and reconciled against Goyal's posted data.",
+      "maintainer": "Fernando Perez-Millan, Emilio Diaz, Alexander Cruz, Gonzalo Romero",
+      "contributors": [
+        "Fernando Perez-Millan, Emilio Diaz, Alexander Cruz, Gonzalo Romero"
+      ],
+      "repo_url": "https://github.com/Gonzalorrd/shen_xiu_2024",
+      "copyright": "2026",
+      "os_compatibility": [
+        "Windows",
+        "Linux",
+        "macOS"
+      ],
+      "location": {
+        "kind": "path"
+      },
+      "scripts": {
+        "build": "doit"
+      },
+      "assets": [
+        "gonzalorrd/shen_xiu_2024:extension_diagnostics_G",
+        "gonzalorrd/shen_xiu_2024:extension_results_G",
+        "gonzalorrd/shen_xiu_2024:finance1_forecasts_G",
+        "gonzalorrd/shen_xiu_2024:finance1_nn_centred",
+        "gonzalorrd/shen_xiu_2024:finance1_nn_wide_grid",
+        "gonzalorrd/shen_xiu_2024:finance1_panel_G",
+        "gonzalorrd/shen_xiu_2024:finance1_r2oos",
+        "gonzalorrd/shen_xiu_2024:finance1_r2oos_robustness",
+        "gonzalorrd/shen_xiu_2024:finance1_rf_cv_trees",
+        "gonzalorrd/shen_xiu_2024:finance1_update_cumulative_gain",
+        "gonzalorrd/shen_xiu_2024:finance1_update_r2oos",
+        "gonzalorrd/shen_xiu_2024:panel_G_annual",
+        "gonzalorrd/shen_xiu_2024:panel_G_monthly",
+        "gonzalorrd/shen_xiu_2024:panel_G_quarterly",
+        "gonzalorrd/shen_xiu_2024:panel_G_semiannual",
+        "gonzalorrd/shen_xiu_2024:table_C1",
+        "gonzalorrd/shen_xiu_2024:table_b1",
+        "gonzalorrd/shen_xiu_2024:table_b1_robustness",
+        "gonzalorrd/shen_xiu_2024:table_c2",
+        "gonzalorrd/shen_xiu_2024:chart/extension_diagnostics",
+        "gonzalorrd/shen_xiu_2024:chart/extension_r2_by_frequency",
+        "gonzalorrd/shen_xiu_2024:chart/figure_b1",
+        "gonzalorrd/shen_xiu_2024:chart/figure_c2",
+        "gonzalorrd/shen_xiu_2024:notebook/04_data_tour"
+      ],
+      "docs": {
+        "path": "./README.md",
+        "content_hash": "sha256:c53a039e567ef760ff79078987e71f5c6782a664e0adc3e99498fe2962f0f7ed"
+      },
+      "site_dir": {
+        "path": "docs_src/site"
+      },
+      "site_pages": [
+        "index_toc.md",
+        "project_overview.md",
+        "project_overview/data_sources.md",
+        "project_overview/goals.md",
+        "project_overview/methodology.md"
+      ],
+      "code_changed_at": "2026-12-09T04:03:44Z"
+    },
+    {
+      "kind": "Dataframe",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:extension_diagnostics_G",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "extension_diagnostics_G"
+      },
+      "pipeline": "gonzalorrd/shen_xiu_2024",
+      "name": "Extension: Ridge vs. Lasso by Frequency (Diagnostics)",
+      "description": "Per forecast origin and frequency: Lasso's selected predictors, the share of seeds in which it keeps none, Ridge's and Lasso's cross-validated lambdas, and whether Ridge's lambda sits at the bottom of the grid (Panel G).",
+      "location": {
+        "kind": "file",
+        "path": "./_output/extension_diagnostics_G.parquet",
+        "modified_at": "2026-12-08T05:57:48Z"
+      },
+      "content_hash": "sha256:52ee0e46984fb69c6ce98189e7b5c596b35e0a56862737c4929a53c7a713037b",
+      "size_bytes": 41930,
+      "glimpse": "Rows: 1159\nColumns: 9\n$ freq                  <str> 'monthly', 'monthly', 'monthly', 'monthly', 'monthly'\n$ date         <datetime[ns]> 1965-01-31 00:00:00, 1965-02-28 00:00:00, 1965-03-31 00:00:00, 1965-04-30 00:00:00, 1965-05-31 00:00:00\n$ lasso_nsel            <f64> 2.0, 2.0, 2.0, 2.0, 2.0\n$ lasso_empty           <f64> 0.05, 0.15, 0.25, 0.2, 0.1\n$ ridge_lambda          <f64> 0.16969384238096746, 0.15602792037887223, 0.1974925890712052, 0.20202096611561862, 0.18549376332715387\n$ lasso_lambda          <f64> 0.005057592800060633, 0.00487698943722135, 0.005363206755383496, 0.005486181609628608, 0.005282928913268758\n$ ridge_floor           <f64> 0.0, 0.0, 0.0, 0.0, 0.0\n$ n_train               <i64> 204, 205, 206, 207, 208\n$ months                <i64> 1, 1, 1, 1, 1\n\n",
+      "last_dates": {
+        "min": "2025-12-31 00:00:00",
+        "max": "2025-12-31 00:00:00"
+      },
+      "row_count": 1159,
+      "columns": [
+        {
+          "name": "freq",
+          "dtype": "string"
+        },
+        {
+          "name": "date",
+          "dtype": "datetime[ns]"
+        },
+        {
+          "name": "lasso_nsel",
+          "dtype": "float64"
+        },
+        {
+          "name": "lasso_empty",
+          "dtype": "float64"
+        },
+        {
+          "name": "ridge_lambda",
+          "dtype": "float64"
+        },
+        {
+          "name": "lasso_lambda",
+          "dtype": "float64"
+        },
+        {
+          "name": "ridge_floor",
+          "dtype": "float64"
+        },
+        {
+          "name": "n_train",
+          "dtype": "int64"
+        },
+        {
+          "name": "months",
+          "dtype": "int64"
+        }
+      ],
+      "date_range": {
+        "first": "1965-01-31T00:00:00",
+        "last": "2025-12-31T00:00:00"
+      },
+      "access_types": [
+        "Public"
+      ],
+      "contact_required": "No",
+      "date_col": "date",
+      "license": "No",
+      "provider_links": [
+        "https://sites.google.com/view/agoyal145"
+      ],
+      "providers": [
+        "Amit Goyal"
+      ],
+      "pull_method": "Computed by src/run_extension.py from the Panel G predictor panels",
+      "restrictions": "No",
+      "sources": [
+        "Amit Goyal, Welch-Goyal predictor data (updated to 2025)"
+      ],
+      "tags": [
+        "Equity Premium",
+        "Return Predictability",
+        "Ridge",
+        "Lasso",
+        "Extension"
+      ],
+      "docs": {
+        "path": "./docs_src/dataframes/extension_outputs.md",
+        "content_hash": "sha256:56385e752e7ac76581a1365b78d8dab9ce3ed1a66bf56b51ba99ee47c0869b41"
+      }
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:extension_diagnostics_G#freq",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "extension_diagnostics_G",
+        "part": "freq"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:extension_diagnostics_G",
+      "column": "freq",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:extension_diagnostics_G#lasso_nsel",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "extension_diagnostics_G",
+        "part": "lasso_nsel"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:extension_diagnostics_G",
+      "column": "lasso_nsel",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:extension_diagnostics_G#lasso_empty",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "extension_diagnostics_G",
+        "part": "lasso_empty"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:extension_diagnostics_G",
+      "column": "lasso_empty",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:extension_diagnostics_G#ridge_lambda",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "extension_diagnostics_G",
+        "part": "ridge_lambda"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:extension_diagnostics_G",
+      "column": "ridge_lambda",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:extension_diagnostics_G#lasso_lambda",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "extension_diagnostics_G",
+        "part": "lasso_lambda"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:extension_diagnostics_G",
+      "column": "lasso_lambda",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:extension_diagnostics_G#ridge_floor",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "extension_diagnostics_G",
+        "part": "ridge_floor"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:extension_diagnostics_G",
+      "column": "ridge_floor",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:extension_diagnostics_G#n_train",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "extension_diagnostics_G",
+        "part": "n_train"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:extension_diagnostics_G",
+      "column": "n_train",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:extension_diagnostics_G#months",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "extension_diagnostics_G",
+        "part": "months"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:extension_diagnostics_G",
+      "column": "months",
+      "declared": false
+    },
+    {
+      "kind": "Dataframe",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:extension_results_G",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "extension_results_G"
+      },
+      "pipeline": "gonzalorrd/shen_xiu_2024",
+      "name": "Extension: Ridge vs. Lasso by Frequency (Results)",
+      "description": "Out-of-sample R2 of Ridge, Lasso and OLS against the prevailing mean at monthly, quarterly, semi-annual and annual frequency, with the Ridge - Lasso gap, bootstrap bands, Diebold-Mariano and Clark-West tests (Panel G).",
+      "location": {
+        "kind": "file",
+        "path": "./_output/extension_results_G.parquet",
+        "modified_at": "2026-12-08T05:57:48Z"
+      },
+      "content_hash": "sha256:c8efd05c504e5dfa0bc8ca71cc3e5860bf598661857eec48297e7c06122c98a7",
+      "size_bytes": 14694,
+      "glimpse": "Rows: 16\nColumns: 21\n$ freq                              <str> 'monthly', 'monthly', 'monthly', 'monthly', 'quarterly'\n$ months                            <i64> 1, 1, 1, 1, 3\n$ model                             <str> 'ridge', 'lasso', 'ols', 'ridge_minus_lasso', 'ridge'\n$ n_forecasts                       <i64> 732, 732, 732, 732, 244\n$ first_forecast           <datetime[ns]> 1965-01-31 00:00:00, 1965-01-31 00:00:00, 1965-01-31 00:00:00, null, 1965-03-31 00:00:00\n$ last_forecast            <datetime[ns]> 2025-12-31 00:00:00, 2025-12-31 00:00:00, 2025-12-31 00:00:00, null, 2025-12-31 00:00:00\n$ n_train_first                     <f64> 204.0, 204.0, 204.0, null, 68.0\n$ p_over_n_first                    <f64> 0.06862745098039216, 0.06862745098039216, 0.06862745098039216, null, 0.20588235294117646\n$ p_over_n_mean                     <f64> 0.0291745881861144, 0.0291745881861144, 0.0291745881861144, null, 0.08774459980440774\n$ r2oos                             <f64> -0.014329276775891908, -0.031137639236131, -0.052287541718512465, 0.017810816688220044, -0.039202084332160325\n$ r2oos_seed_min                    <f64> -0.022014841401108765, -0.04015332026448415, -0.0522875417185127, 0.00874730785041944, -0.0627055052961745\n$ r2oos_seed_max                    <f64> -0.00861536905861282, -0.02086838273264613, -0.05228754171851224, 0.0210586113839033, -0.01765225870303988\n$ r2oos_boot_lo                     <f64> -0.05170805048265228, -0.0767874311034275, -0.11612503249207452, 0.007512067849908105, -0.15566325858040056\n$ r2oos_boot_hi                     <f64> 0.020803009298312553, 0.00974850425063939, 0.00970040205709588, 0.028643652962721013, 0.0559432024495993\n$ cw_stat                           <f64> 1.321774575634849, 0.895537975107017, 1.8535835002803638, null, 2.160227463208312\n$ cw_pvalue                         <f64> 0.0931242329961161, 0.18533716016540064, 0.0318993849724693, null, 0.0153995945940656\n$ cw_share_reject                   <f64> 0.0, 0.0, 1.0, null, 1.0\n$ share_seeds_ridge_better          <f64> null, null, null, 1.0, null\n$ dm_stat                           <f64> null, null, null, 2.25474434798197, null\n$ dm_pvalue                         <f64> null, null, null, 0.012229117610639705, null\n$ dm_share_reject                   <f64> null, null, null, 0.75, null\n\n",
+      "last_dates": {
+        "min": "N/A",
+        "max": "N/A"
+      },
+      "row_count": 16,
+      "columns": [
+        {
+          "name": "freq",
+          "dtype": "string"
+        },
+        {
+          "name": "months",
+          "dtype": "int64"
+        },
+        {
+          "name": "model",
+          "dtype": "string"
+        },
+        {
+          "name": "n_forecasts",
+          "dtype": "int64"
+        },
+        {
+          "name": "first_forecast",
+          "dtype": "datetime[ns]"
+        },
+        {
+          "name": "last_forecast",
+          "dtype": "datetime[ns]"
+        },
+        {
+          "name": "n_train_first",
+          "dtype": "float64"
+        },
+        {
+          "name": "p_over_n_first",
+          "dtype": "float64"
+        },
+        {
+          "name": "p_over_n_mean",
+          "dtype": "float64"
+        },
+        {
+          "name": "r2oos",
+          "dtype": "float64"
+        },
+        {
+          "name": "r2oos_seed_min",
+          "dtype": "float64"
+        },
+        {
+          "name": "r2oos_seed_max",
+          "dtype": "float64"
+        },
+        {
+          "name": "r2oos_boot_lo",
+          "dtype": "float64"
+        },
+        {
+          "name": "r2oos_boot_hi",
+          "dtype": "float64"
+        },
+        {
+          "name": "cw_stat",
+          "dtype": "float64"
+        },
+        {
+          "name": "cw_pvalue",
+          "dtype": "float64"
+        },
+        {
+          "name": "cw_share_reject",
+          "dtype": "float64"
+        },
+        {
+          "name": "share_seeds_ridge_better",
+          "dtype": "float64"
+        },
+        {
+          "name": "dm_stat",
+          "dtype": "float64"
+        },
+        {
+          "name": "dm_pvalue",
+          "dtype": "float64"
+        },
+        {
+          "name": "dm_share_reject",
+          "dtype": "float64"
+        }
+      ],
+      "access_types": [
+        "Public"
+      ],
+      "contact_required": "No",
+      "license": "No",
+      "provider_links": [
+        "https://sites.google.com/view/agoyal145"
+      ],
+      "providers": [
+        "Amit Goyal"
+      ],
+      "pull_method": "Computed by src/run_extension.py from the Panel G predictor panels",
+      "restrictions": "No",
+      "sources": [
+        "Amit Goyal, Welch-Goyal predictor data (updated to 2025)"
+      ],
+      "tags": [
+        "Equity Premium",
+        "Return Predictability",
+        "Ridge",
+        "Lasso",
+        "Extension"
+      ],
+      "docs": {
+        "path": "./docs_src/dataframes/extension_outputs.md",
+        "content_hash": "sha256:56385e752e7ac76581a1365b78d8dab9ce3ed1a66bf56b51ba99ee47c0869b41"
+      }
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:extension_results_G#freq",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "extension_results_G",
+        "part": "freq"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:extension_results_G",
+      "column": "freq",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:extension_results_G#months",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "extension_results_G",
+        "part": "months"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:extension_results_G",
+      "column": "months",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:extension_results_G#model",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "extension_results_G",
+        "part": "model"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:extension_results_G",
+      "column": "model",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:extension_results_G#n_forecasts",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "extension_results_G",
+        "part": "n_forecasts"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:extension_results_G",
+      "column": "n_forecasts",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:extension_results_G#first_forecast",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "extension_results_G",
+        "part": "first_forecast"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:extension_results_G",
+      "column": "first_forecast",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:extension_results_G#last_forecast",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "extension_results_G",
+        "part": "last_forecast"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:extension_results_G",
+      "column": "last_forecast",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:extension_results_G#n_train_first",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "extension_results_G",
+        "part": "n_train_first"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:extension_results_G",
+      "column": "n_train_first",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:extension_results_G#p_over_n_first",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "extension_results_G",
+        "part": "p_over_n_first"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:extension_results_G",
+      "column": "p_over_n_first",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:extension_results_G#p_over_n_mean",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "extension_results_G",
+        "part": "p_over_n_mean"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:extension_results_G",
+      "column": "p_over_n_mean",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:extension_results_G#r2oos",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "extension_results_G",
+        "part": "r2oos"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:extension_results_G",
+      "column": "r2oos",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:extension_results_G#r2oos_seed_min",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "extension_results_G",
+        "part": "r2oos_seed_min"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:extension_results_G",
+      "column": "r2oos_seed_min",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:extension_results_G#r2oos_seed_max",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "extension_results_G",
+        "part": "r2oos_seed_max"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:extension_results_G",
+      "column": "r2oos_seed_max",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:extension_results_G#r2oos_boot_lo",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "extension_results_G",
+        "part": "r2oos_boot_lo"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:extension_results_G",
+      "column": "r2oos_boot_lo",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:extension_results_G#r2oos_boot_hi",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "extension_results_G",
+        "part": "r2oos_boot_hi"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:extension_results_G",
+      "column": "r2oos_boot_hi",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:extension_results_G#cw_stat",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "extension_results_G",
+        "part": "cw_stat"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:extension_results_G",
+      "column": "cw_stat",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:extension_results_G#cw_pvalue",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "extension_results_G",
+        "part": "cw_pvalue"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:extension_results_G",
+      "column": "cw_pvalue",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:extension_results_G#cw_share_reject",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "extension_results_G",
+        "part": "cw_share_reject"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:extension_results_G",
+      "column": "cw_share_reject",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:extension_results_G#share_seeds_ridge_better",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "extension_results_G",
+        "part": "share_seeds_ridge_better"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:extension_results_G",
+      "column": "share_seeds_ridge_better",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:extension_results_G#dm_stat",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "extension_results_G",
+        "part": "dm_stat"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:extension_results_G",
+      "column": "dm_stat",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:extension_results_G#dm_pvalue",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "extension_results_G",
+        "part": "dm_pvalue"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:extension_results_G",
+      "column": "dm_pvalue",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:extension_results_G#dm_share_reject",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "extension_results_G",
+        "part": "dm_share_reject"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:extension_results_G",
+      "column": "dm_share_reject",
+      "declared": false
+    },
+    {
+      "kind": "Dataframe",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:finance1_forecasts_G",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "finance1_forecasts_G"
+      },
+      "pipeline": "gonzalorrd/shen_xiu_2024",
+      "name": "Finance 1 Out-of-Sample Forecasts on Panel G (Table 2 replication)",
+      "description": "Every out-of-sample forecast behind our Finance 1 row of Table 2 on Panel G (Goyal's posted data): one row per model, seed and forecast year (1965-2021), with the realized log equity premium (GLP's definition, footnote 16), the model's forecast, the prevailing-mean benchmark and the chosen penalty. Committed, so Figure B1 builds without the long run.",
+      "location": {
+        "kind": "file",
+        "path": "./data_manual/finance1_forecasts_G.parquet",
+        "modified_at": "2026-12-08T16:15:15Z"
+      },
+      "content_hash": "sha256:b72cef465b1a4720e37a3d62e1015a5179adf98612dff89a9e09e9ba5c3a3607",
+      "size_bytes": 168774,
+      "glimpse": "Rows: 17157\nColumns: 10\n$ panel               <str> 'G', 'G', 'G', 'G', 'G'\n$ model               <str> 'Ridge', 'Ridge', 'Ridge', 'Ridge', 'Ridge'\n$ seed                <i64> 0, 0, 0, 0, 0\n$ date       <datetime[ns]> 1965-12-31 00:00:00, 1966-12-31 00:00:00, 1967-12-31 00:00:00, 1968-12-31 00:00:00, 1969-12-31 00:00:00\n$ y                   <f64> 0.0772101359494353, -0.15202727040785335, 0.17019045381633952, 0.0511545145446028, -0.1501233061064004\n$ y_hat               <f64> 0.05071267133901418, 0.05031668473044183, 0.0525765557775285, -0.035276214545085754, 0.02417533094380528\n$ benchmark           <f64> 0.12230752411995727, 0.11980211366603938, 0.10549530397793977, 0.10873006146985975, 0.10598836875913323\n$ n_train             <i64> 17, 18, 19, 20, 21\n$ lambda_             <f64> 0.654599175265505, 0.272012813419204, 0.362883125247998, 0.14092431821375162, 0.28392220102545024\n$ n_selected          <f64> 16.0, 16.0, 16.0, 16.0, 16.0\n\n",
+      "last_dates": {
+        "min": "2021-12-31 00:00:00",
+        "max": "2021-12-31 00:00:00"
+      },
+      "row_count": 17157,
+      "columns": [
+        {
+          "name": "panel",
+          "dtype": "string"
+        },
+        {
+          "name": "model",
+          "dtype": "string"
+        },
+        {
+          "name": "seed",
+          "dtype": "int64"
+        },
+        {
+          "name": "date",
+          "dtype": "datetime[ns]"
+        },
+        {
+          "name": "y",
+          "dtype": "float64"
+        },
+        {
+          "name": "y_hat",
+          "dtype": "float64"
+        },
+        {
+          "name": "benchmark",
+          "dtype": "float64"
+        },
+        {
+          "name": "n_train",
+          "dtype": "int64"
+        },
+        {
+          "name": "lambda_",
+          "dtype": "float64"
+        },
+        {
+          "name": "n_selected",
+          "dtype": "float64"
+        }
+      ],
+      "date_range": {
+        "first": "1965-12-31T00:00:00",
+        "last": "2021-12-31T00:00:00"
+      },
+      "access_types": [
+        "Derived"
+      ],
+      "contact_required": "No",
+      "date_col": "date",
+      "license": "No",
+      "provider_links": [
+        "https://github.com/Gonzalorrd/shen_xiu_2024"
+      ],
+      "providers": [
+        "This project (run_finance1.py)"
+      ],
+      "pull_method": "Computed by src/run_finance1.py (doit -a run_finance1:G)",
+      "restrictions": "No",
+      "sources": [
+        "Derived from Finance 1 Panel G"
+      ],
+      "tags": [
+        "Equity Premium",
+        "Return Predictability",
+        "Machine Learning",
+        "Replication"
+      ],
+      "docs": {
+        "path": "./docs_src/dataframes/finance1_forecasts.md",
+        "content_hash": "sha256:0349a3385d2d9c7ef5d917cc99af7c08b5e1442f6fab9f17d776336a5d978d9c"
+      }
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:finance1_forecasts_G#panel",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "finance1_forecasts_G",
+        "part": "panel"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:finance1_forecasts_G",
+      "column": "panel",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:finance1_forecasts_G#model",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "finance1_forecasts_G",
+        "part": "model"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:finance1_forecasts_G",
+      "column": "model",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:finance1_forecasts_G#seed",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "finance1_forecasts_G",
+        "part": "seed"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:finance1_forecasts_G",
+      "column": "seed",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:finance1_forecasts_G#y",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "finance1_forecasts_G",
+        "part": "y"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:finance1_forecasts_G",
+      "column": "y",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:finance1_forecasts_G#y_hat",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "finance1_forecasts_G",
+        "part": "y_hat"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:finance1_forecasts_G",
+      "column": "y_hat",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:finance1_forecasts_G#benchmark",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "finance1_forecasts_G",
+        "part": "benchmark"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:finance1_forecasts_G",
+      "column": "benchmark",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:finance1_forecasts_G#n_train",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "finance1_forecasts_G",
+        "part": "n_train"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:finance1_forecasts_G",
+      "column": "n_train",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:finance1_forecasts_G#lambda_",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "finance1_forecasts_G",
+        "part": "lambda_"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:finance1_forecasts_G",
+      "column": "lambda_",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:finance1_forecasts_G#n_selected",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "finance1_forecasts_G",
+        "part": "n_selected"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:finance1_forecasts_G",
+      "column": "n_selected",
+      "declared": false
+    },
+    {
+      "kind": "Dataframe",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:finance1_nn_centred",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "finance1_nn_centred"
+      },
+      "pipeline": "gonzalorrd/shen_xiu_2024",
+      "name": "Finance 1 Rule 4: Networks on a Centred Lambda Grid",
+      "description": "Out-of-sample R2, Panels G and R, 50 seeds, of each network that rule 4 selects, on a grid of Table B2's width and number of points centred on its median CV choice, with the share of forecast windows at each end of the grid.",
+      "location": {
+        "kind": "file",
+        "path": "./data_manual/finance1_nn_centred.csv",
+        "modified_at": "2026-12-08T16:15:15Z"
+      },
+      "content_hash": "sha256:70b0db21b5fed98d97d33791c78b4a3ae204c27e1c5d4fb57f4da2af1e3f95bf",
+      "size_bytes": 8314,
+      "glimpse": "Rows: 100\nColumns: 9\n$ panel        <str> 'G', 'G', 'G', 'G', 'G'\n$ model        <str> 'NN_l1', 'NN_l1', 'NN_l1', 'NN_l1', 'NN_l1'\n$ seed         <i64> 0, 1, 2, 3, 4\n$ r2oos        <f64> -10.136863961364263, -0.5203241101384926, -46.59832752791435, -3.120479302632595, -11.24968999278735\n$ grid_low     <f64> -3.5, -3.5, -3.5, -3.5, -3.5\n$ grid_high    <f64> -0.5, -0.5, -0.5, -0.5, -0.5\n$ grid_points  <i64> 7, 7, 7, 7, 7\n$ at_low_edge  <f64> 0.05263157894736842, 0.0701754385964912, 0.0350877192982456, 0.087719298245614, 0.0701754385964912\n$ at_high_edge <f64> 0.15789473684210525, 0.0350877192982456, 0.087719298245614, 0.10526315789473684, 0.14035087719298245\n\n",
+      "last_dates": {
+        "min": "N/A",
+        "max": "N/A"
+      },
+      "row_count": 100,
+      "columns": [
+        {
+          "name": "panel",
+          "dtype": "string"
+        },
+        {
+          "name": "model",
+          "dtype": "string"
+        },
+        {
+          "name": "seed",
+          "dtype": "int64"
+        },
+        {
+          "name": "r2oos",
+          "dtype": "float64"
+        },
+        {
+          "name": "grid_low",
+          "dtype": "float64"
+        },
+        {
+          "name": "grid_high",
+          "dtype": "float64"
+        },
+        {
+          "name": "grid_points",
+          "dtype": "int64"
+        },
+        {
+          "name": "at_low_edge",
+          "dtype": "float64"
+        },
+        {
+          "name": "at_high_edge",
+          "dtype": "float64"
+        }
+      ],
+      "access_types": [
+        "Derived"
+      ],
+      "contact_required": "No",
+      "license": "No",
+      "provider_links": [
+        "https://github.com/Gonzalorrd/shen_xiu_2024"
+      ],
+      "providers": [
+        "This project (run_finance1_rules.py)"
+      ],
+      "pull_method": "Computed by src/run_finance1_rules.py (doit -a run_finance1_rules)",
+      "restrictions": "None for these aggregates. The Panel R forecasts behind them, built from CRSP data licensed through WRDS, are not committed.",
+      "sources": [
+        "Derived from Finance 1 Panels G and R"
+      ],
+      "tags": [
+        "Equity Premium",
+        "Return Predictability",
+        "Machine Learning",
+        "Replication"
+      ],
+      "docs": {
+        "path": "./docs_src/dataframes/finance1_rules.md",
+        "content_hash": "sha256:69d5c27a1f942e1ebd41eb0dfd08786f7f6ffb5ce8359eed4b0908975d0067fc"
+      }
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:finance1_nn_centred#panel",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "finance1_nn_centred",
+        "part": "panel"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:finance1_nn_centred",
+      "column": "panel",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:finance1_nn_centred#model",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "finance1_nn_centred",
+        "part": "model"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:finance1_nn_centred",
+      "column": "model",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:finance1_nn_centred#seed",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "finance1_nn_centred",
+        "part": "seed"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:finance1_nn_centred",
+      "column": "seed",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:finance1_nn_centred#r2oos",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "finance1_nn_centred",
+        "part": "r2oos"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:finance1_nn_centred",
+      "column": "r2oos",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:finance1_nn_centred#grid_low",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "finance1_nn_centred",
+        "part": "grid_low"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:finance1_nn_centred",
+      "column": "grid_low",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:finance1_nn_centred#grid_high",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "finance1_nn_centred",
+        "part": "grid_high"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:finance1_nn_centred",
+      "column": "grid_high",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:finance1_nn_centred#grid_points",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "finance1_nn_centred",
+        "part": "grid_points"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:finance1_nn_centred",
+      "column": "grid_points",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:finance1_nn_centred#at_low_edge",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "finance1_nn_centred",
+        "part": "at_low_edge"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:finance1_nn_centred",
+      "column": "at_low_edge",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:finance1_nn_centred#at_high_edge",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "finance1_nn_centred",
+        "part": "at_high_edge"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:finance1_nn_centred",
+      "column": "at_high_edge",
+      "declared": false
+    },
+    {
+      "kind": "Dataframe",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:finance1_nn_wide_grid",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "finance1_nn_wide_grid"
+      },
+      "pipeline": "gonzalorrd/shen_xiu_2024",
+      "name": "Finance 1 Rule 4: the Networks' CV Choices on a Wider Lambda Grid",
+      "description": "The log lambda that cross-validation picks for NN(l2) and NN(l1) in each forecast window, Panels G and R, seeds 0-19, on a grid wider than Table B2's (-5 to 2 instead of -2 to 1): the diagnostic behind rule 4 (report, Appendix C).",
+      "location": {
+        "kind": "file",
+        "path": "./data_manual/finance1_nn_wide_grid.csv",
+        "modified_at": "2026-12-08T16:15:15Z"
+      },
+      "content_hash": "sha256:c62f24bfa3c7c82df352400b89076fa204e9cbe363bb278693b115ca71ed8401",
+      "size_bytes": 88025,
+      "glimpse": "Rows: 4560\nColumns: 5\n$ panel      <str> 'G', 'G', 'G', 'G', 'G'\n$ model      <str> 'NN_l2', 'NN_l2', 'NN_l2', 'NN_l2', 'NN_l2'\n$ seed       <i64> 0, 0, 0, 0, 0\n$ n_train    <i64> 17, 18, 19, 20, 21\n$ log_lambda <f64> 0.0, -0.5, 2.0, 0.0, -1.5\n\n",
+      "last_dates": {
+        "min": "N/A",
+        "max": "N/A"
+      },
+      "row_count": 4560,
+      "columns": [
+        {
+          "name": "panel",
+          "dtype": "string"
+        },
+        {
+          "name": "model",
+          "dtype": "string"
+        },
+        {
+          "name": "seed",
+          "dtype": "int64"
+        },
+        {
+          "name": "n_train",
+          "dtype": "int64"
+        },
+        {
+          "name": "log_lambda",
+          "dtype": "float64"
+        }
+      ],
+      "access_types": [
+        "Derived"
+      ],
+      "contact_required": "No",
+      "license": "No",
+      "provider_links": [
+        "https://github.com/Gonzalorrd/shen_xiu_2024"
+      ],
+      "providers": [
+        "This project (run_finance1_rules.py)"
+      ],
+      "pull_method": "Computed by src/run_finance1_rules.py (doit -a run_finance1_rules)",
+      "restrictions": "None for these aggregates. The Panel R forecasts behind them, built from CRSP data licensed through WRDS, are not committed.",
+      "sources": [
+        "Derived from Finance 1 Panels G and R"
+      ],
+      "tags": [
+        "Equity Premium",
+        "Return Predictability",
+        "Machine Learning",
+        "Replication"
+      ],
+      "docs": {
+        "path": "./docs_src/dataframes/finance1_rules.md",
+        "content_hash": "sha256:69d5c27a1f942e1ebd41eb0dfd08786f7f6ffb5ce8359eed4b0908975d0067fc"
+      }
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:finance1_nn_wide_grid#panel",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "finance1_nn_wide_grid",
+        "part": "panel"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:finance1_nn_wide_grid",
+      "column": "panel",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:finance1_nn_wide_grid#model",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "finance1_nn_wide_grid",
+        "part": "model"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:finance1_nn_wide_grid",
+      "column": "model",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:finance1_nn_wide_grid#seed",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "finance1_nn_wide_grid",
+        "part": "seed"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:finance1_nn_wide_grid",
+      "column": "seed",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:finance1_nn_wide_grid#n_train",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "finance1_nn_wide_grid",
+        "part": "n_train"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:finance1_nn_wide_grid",
+      "column": "n_train",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:finance1_nn_wide_grid#log_lambda",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "finance1_nn_wide_grid",
+        "part": "log_lambda"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:finance1_nn_wide_grid",
+      "column": "log_lambda",
+      "declared": false
+    },
+    {
+      "kind": "Dataframe",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:finance1_panel_G",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "finance1_panel_G"
+      },
+      "pipeline": "gonzalorrd/shen_xiu_2024",
+      "name": "Finance 1 Panel G (annual, 16 predictors)",
+      "description": "All 16 Finance 1 predictors and the equity premium from Goyal's own Annual sheet: the input for the Table 2 replication.",
+      "location": {
+        "kind": "file",
+        "path": "./_data/finance1_panel_G.parquet",
+        "modified_at": "2026-12-08T04:27:24Z"
+      },
+      "content_hash": "sha256:33527278194035bc4d2df64f929b50c057b168d31d45bf8e815e050f2eabe797",
+      "size_bytes": 35784,
+      "glimpse": "Rows: 79\nColumns: 28\n$ d/p                         <f64> -2.902206215543168, -2.793866120687066, -2.687966832647533, -2.630762576031109, -2.824834576982026\n$ d/y                         <f64> -2.902206215543168, -2.8004235212332254, -2.5902671654458267, -2.433732694263292, -2.6724352724316764\n$ e/p                         <f64> -2.251618649402018, -1.8927436102860824, -1.9774279093757183, -1.9722209246486389, -2.276426242066992\n$ d/e                         <f64> -0.6505875661411495, -0.9011225104009837, -0.7105389232718146, -0.65854165138247, -0.5484083349150336\n$ svar                        <f64> 0.019338520081, 0.022099810111, 0.012305915453000006, 0.02146130857, 0.012182239626000008\n$ b/m                         <f64> 0.7253256789578274, 0.840947546531303, 0.796429283861959, 0.7225384419335655, 0.721316346618133\n$ ntis                        <f64> 0.02592159286584231, 0.015014544847642721, 0.0271755819950914, 0.031359199992622835, 0.0361507866845071\n$ tbl                         <f64> 0.0095, 0.0116, 0.011, 0.0134, 0.0173\n$ lty                         <f64> 0.0243, 0.0237, 0.0209, 0.0224, 0.0269\n$ ltr                         <f64> -0.02627466147588864, 0.03385014785511786, 0.0643905296981975, 0.0005048300127130645, -0.039421605282187966\n$ tms                         <f64> 0.0148, 0.0121, 0.0099, 0.009, 0.0096\n$ dfy                         <f64> 0.0066, 0.007399999999999997, 0.0072999999999999975, 0.0053, 0.006\n$ dfr                         <f64> 0.00291082676165455, 0.007508639222166824, -0.0313029053835554, 0.020646982042910045, 0.012518514837358441\n$ infl                        <f64> 0.08837209302325566, 0.02991452991453003, -0.020746887966805017, 0.05932203389830493, 0.06000000000000005\n$ eqis                        <f64> 0.23962986598596042, 0.1571404484909796, 0.19186911254338126, 0.2270227808326787, 0.2648236661929983\n$ ik                          <f64> 0.0346861982, 0.034959023, 0.029395513, 0.034493886, 0.0326824678\n$ ret                         <f64> 0.0490908887698336, 0.0525817218190321, 0.18057448906670182, 0.32945820887233634, 0.23425051693482235\n$ retx                        <f64> -0.0064997859419617665, -0.00840507873751228, 0.0977053133663328, 0.23029882876135033, 0.16019755165275074\n$ rf                          <f64> 0.00485841377408991, 0.010138286149824483, 0.011474020020354692, 0.011726136592259406, 0.014629433518044133\n$ rf_comp                     <f64> 0.005011295205620936, 0.00812988604764486, 0.011156624285101113, 0.012167285608502887, 0.014900682357239514\n$ eq_prem                     <f64> 0.044232474995743676, 0.0424434356692076, 0.16910046904634712, 0.317732072280077, 0.21962108341677822\n$ eq_prem_log                 <f64> 0.043077319141969, 0.0411586905329904, 0.15459248245419455, 0.27311357926260316, 0.1959404612796832\n$ eq_prem_rfcomp              <f64> 0.04407959356421265, 0.04445183577138723, 0.1694178647816007, 0.31729092326383346, 0.21934983457758284\n$ eq_prem_log_rfcomp          <f64> 0.042925188452956856, 0.04314891243985368, 0.154906326940584, 0.272677638300109, 0.195673159170009\n$ eq_prem_glp                 <f64> 0.048601184673975034, 0.04274082527780942, 0.1520965923053396, 0.25491996427324515, 0.1955015960923299\n$ eq_prem_glp_rfcomp          <f64> 0.04844905398496287, 0.0447310471846727, 0.152410436791729, 0.254484023310751, 0.19523429398265563\n$ infl_pit                    <f64> 0.084507042253521, 0.04761904761904767, -0.01652892561983421, 0.037815126050420034, 0.06882591093117374\n$ date               <datetime[ns]> 1947-12-31 00:00:00, 1948-12-31 00:00:00, 1949-12-31 00:00:00, 1950-12-31 00:00:00, 1951-12-31 00:00:00\n\n",
+      "last_dates": {
+        "min": "2025-12-31 00:00:00",
+        "max": "2025-12-31 00:00:00"
+      },
+      "row_count": 79,
+      "columns": [
+        {
+          "name": "d/p",
+          "dtype": "float64"
+        },
+        {
+          "name": "d/y",
+          "dtype": "float64"
+        },
+        {
+          "name": "e/p",
+          "dtype": "float64"
+        },
+        {
+          "name": "d/e",
+          "dtype": "float64"
+        },
+        {
+          "name": "svar",
+          "dtype": "float64"
+        },
+        {
+          "name": "b/m",
+          "dtype": "float64"
+        },
+        {
+          "name": "ntis",
+          "dtype": "float64"
+        },
+        {
+          "name": "tbl",
+          "dtype": "float64"
+        },
+        {
+          "name": "lty",
+          "dtype": "float64"
+        },
+        {
+          "name": "ltr",
+          "dtype": "float64"
+        },
+        {
+          "name": "tms",
+          "dtype": "float64"
+        },
+        {
+          "name": "dfy",
+          "dtype": "float64"
+        },
+        {
+          "name": "dfr",
+          "dtype": "float64"
+        },
+        {
+          "name": "infl",
+          "dtype": "float64"
+        },
+        {
+          "name": "eqis",
+          "dtype": "float64"
+        },
+        {
+          "name": "ik",
+          "dtype": "float64"
+        },
+        {
+          "name": "ret",
+          "dtype": "float64"
+        },
+        {
+          "name": "retx",
+          "dtype": "float64"
+        },
+        {
+          "name": "rf",
+          "dtype": "float64"
+        },
+        {
+          "name": "rf_comp",
+          "dtype": "float64"
+        },
+        {
+          "name": "eq_prem",
+          "dtype": "float64"
+        },
+        {
+          "name": "eq_prem_log",
+          "dtype": "float64"
+        },
+        {
+          "name": "eq_prem_rfcomp",
+          "dtype": "float64"
+        },
+        {
+          "name": "eq_prem_log_rfcomp",
+          "dtype": "float64"
+        },
+        {
+          "name": "eq_prem_glp",
+          "dtype": "float64"
+        },
+        {
+          "name": "eq_prem_glp_rfcomp",
+          "dtype": "float64"
+        },
+        {
+          "name": "infl_pit",
+          "dtype": "float64"
+        },
+        {
+          "name": "date",
+          "dtype": "datetime[ns]"
+        }
+      ],
+      "date_range": {
+        "first": "1947-12-31T00:00:00",
+        "last": "2025-12-31T00:00:00"
+      },
+      "access_types": [
+        "Public"
+      ],
+      "contact_required": "No",
+      "date_col": "date",
+      "license": "No",
+      "provider_links": [
+        "https://sites.google.com/view/agoyal145"
+      ],
+      "providers": [
+        "Amit Goyal"
+      ],
+      "pull_method": "Web download via Python",
+      "restrictions": "No",
+      "sources": [
+        "Amit Goyal, Welch-Goyal predictor data (updated to 2025)"
+      ],
+      "tags": [
+        "Equity Premium",
+        "Return Predictability",
+        "Welch-Goyal"
+      ],
+      "docs": {
+        "path": "./docs_src/dataframes/predictor_panels.md",
+        "content_hash": "sha256:e0fe4dfb797af2f8f027efac88f2d4e467f28f73b6d76bbceac28d99e5d688d1"
+      }
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:finance1_panel_G#svar",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "finance1_panel_G",
+        "part": "svar"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:finance1_panel_G",
+      "column": "svar",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:finance1_panel_G#ntis",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "finance1_panel_G",
+        "part": "ntis"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:finance1_panel_G",
+      "column": "ntis",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:finance1_panel_G#tbl",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "finance1_panel_G",
+        "part": "tbl"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:finance1_panel_G",
+      "column": "tbl",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:finance1_panel_G#lty",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "finance1_panel_G",
+        "part": "lty"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:finance1_panel_G",
+      "column": "lty",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:finance1_panel_G#ltr",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "finance1_panel_G",
+        "part": "ltr"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:finance1_panel_G",
+      "column": "ltr",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:finance1_panel_G#tms",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "finance1_panel_G",
+        "part": "tms"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:finance1_panel_G",
+      "column": "tms",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:finance1_panel_G#dfy",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "finance1_panel_G",
+        "part": "dfy"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:finance1_panel_G",
+      "column": "dfy",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:finance1_panel_G#dfr",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "finance1_panel_G",
+        "part": "dfr"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:finance1_panel_G",
+      "column": "dfr",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:finance1_panel_G#infl",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "finance1_panel_G",
+        "part": "infl"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:finance1_panel_G",
+      "column": "infl",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:finance1_panel_G#eqis",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "finance1_panel_G",
+        "part": "eqis"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:finance1_panel_G",
+      "column": "eqis",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:finance1_panel_G#ik",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "finance1_panel_G",
+        "part": "ik"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:finance1_panel_G",
+      "column": "ik",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:finance1_panel_G#ret",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "finance1_panel_G",
+        "part": "ret"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:finance1_panel_G",
+      "column": "ret",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:finance1_panel_G#retx",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "finance1_panel_G",
+        "part": "retx"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:finance1_panel_G",
+      "column": "retx",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:finance1_panel_G#rf",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "finance1_panel_G",
+        "part": "rf"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:finance1_panel_G",
+      "column": "rf",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:finance1_panel_G#rf_comp",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "finance1_panel_G",
+        "part": "rf_comp"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:finance1_panel_G",
+      "column": "rf_comp",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:finance1_panel_G#eq_prem",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "finance1_panel_G",
+        "part": "eq_prem"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:finance1_panel_G",
+      "column": "eq_prem",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:finance1_panel_G#eq_prem_log",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "finance1_panel_G",
+        "part": "eq_prem_log"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:finance1_panel_G",
+      "column": "eq_prem_log",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:finance1_panel_G#eq_prem_rfcomp",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "finance1_panel_G",
+        "part": "eq_prem_rfcomp"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:finance1_panel_G",
+      "column": "eq_prem_rfcomp",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:finance1_panel_G#eq_prem_log_rfcomp",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "finance1_panel_G",
+        "part": "eq_prem_log_rfcomp"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:finance1_panel_G",
+      "column": "eq_prem_log_rfcomp",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:finance1_panel_G#eq_prem_glp",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "finance1_panel_G",
+        "part": "eq_prem_glp"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:finance1_panel_G",
+      "column": "eq_prem_glp",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:finance1_panel_G#eq_prem_glp_rfcomp",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "finance1_panel_G",
+        "part": "eq_prem_glp_rfcomp"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:finance1_panel_G",
+      "column": "eq_prem_glp_rfcomp",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:finance1_panel_G#infl_pit",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "finance1_panel_G",
+        "part": "infl_pit"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:finance1_panel_G",
+      "column": "infl_pit",
+      "declared": false
+    },
+    {
+      "kind": "Dataframe",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:finance1_r2oos",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "finance1_r2oos"
+      },
+      "pipeline": "gonzalorrd/shen_xiu_2024",
+      "name": "Finance 1 Out-of-Sample R2 by Seed (Table 2 replication)",
+      "description": "Out-of-sample R2 against the prevailing mean, in percent, for every Finance 1 model, panel (G, R) and seed over 1965-2021: the results the pre-registered tests read and Table B1 summarizes. One committed file per panel.",
+      "location": {
+        "kind": "file",
+        "path": "./data_manual/finance1_r2oos_?.csv",
+        "modified_at": "2026-12-08T16:15:15Z"
+      },
+      "content_hash": "sha256:d32c2c49753f14f1b4c4aaba146e6eee421bbc63fdfea16abd1d341fb0c30ec0",
+      "size_bytes": 18380,
+      "file_count": 2,
+      "files": [
+        {
+          "path": "finance1_r2oos_G.csv",
+          "size_bytes": 9200,
+          "content_hash": "sha256:5cf497cb7973131a30dd62a14bc6bab8ee505d6b030707b3a84a43800753fd5e"
+        },
+        {
+          "path": "finance1_r2oos_R.csv",
+          "size_bytes": 9180,
+          "content_hash": "sha256:69b5f61e9a82ff34412a6eb8434ecb138869fc914225bbebe40d712aac90f0c1"
+        }
+      ],
+      "glimpse": "Rows: 602\nColumns: 4\n$ panel <str> 'G', 'G', 'G', 'G', 'G'\n$ model <str> 'Ridge', 'Ridge', 'Ridge', 'Ridge', 'Ridge'\n$ seed  <i64> 0, 1, 2, 3, 4\n$ r2oos <f64> -1.2563479582466286, 0.39797822879973355, 4.3855155670379, 1.0406799584798176, -2.4432552912915684\n\n",
+      "last_dates": {
+        "min": "N/A",
+        "max": "N/A"
+      },
+      "row_count": 602,
+      "columns": [
+        {
+          "name": "panel",
+          "dtype": "string"
+        },
+        {
+          "name": "model",
+          "dtype": "string"
+        },
+        {
+          "name": "seed",
+          "dtype": "int64"
+        },
+        {
+          "name": "r2oos",
+          "dtype": "float64"
+        }
+      ],
+      "access_types": [
+        "Derived"
+      ],
+      "contact_required": "No",
+      "license": "No",
+      "provider_links": [
+        "https://github.com/Gonzalorrd/shen_xiu_2024"
+      ],
+      "providers": [
+        "This project (run_finance1.py)"
+      ],
+      "pull_method": "Computed by src/run_finance1.py (doit -a run_finance1:G, doit -a run_finance1:R)",
+      "restrictions": "None for these aggregates. The Panel R forecasts behind them, built from CRSP data licensed through WRDS, are not committed.",
+      "sources": [
+        "Derived from Finance 1 Panels G and R"
+      ],
+      "tags": [
+        "Equity Premium",
+        "Return Predictability",
+        "Machine Learning",
+        "Replication"
+      ],
+      "docs": {
+        "path": "./docs_src/dataframes/finance1_results.md",
+        "content_hash": "sha256:f838711f5cf625dbea247a43c06336397f846437e4c9cc964740d6a5455f1c78"
+      }
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:finance1_r2oos#panel",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "finance1_r2oos",
+        "part": "panel"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:finance1_r2oos",
+      "column": "panel",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:finance1_r2oos#model",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "finance1_r2oos",
+        "part": "model"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:finance1_r2oos",
+      "column": "model",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:finance1_r2oos#seed",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "finance1_r2oos",
+        "part": "seed"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:finance1_r2oos",
+      "column": "seed",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:finance1_r2oos#r2oos",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "finance1_r2oos",
+        "part": "r2oos"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:finance1_r2oos",
+      "column": "r2oos",
+      "declared": false
+    },
+    {
+      "kind": "Dataframe",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:finance1_r2oos_robustness",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "finance1_r2oos_robustness"
+      },
+      "pipeline": "gonzalorrd/shen_xiu_2024",
+      "name": "Finance 1 Out-of-Sample R2 under Other Premium Definitions",
+      "description": "The robustness rows of the Table 2 replication: out-of-sample R2 of every Finance 1 model on Panels G and R, 1965-2021, under five other definitions of the premium (GLP's with the compounded risk-free rate, and four built from CRSP's return), with 5 seeds. One committed file per panel.",
+      "location": {
+        "kind": "file",
+        "path": "./data_manual/finance1_r2oos_robustness_?.csv",
+        "modified_at": "2026-12-08T16:15:15Z"
+      },
+      "content_hash": "sha256:ff1ee87c3d2392fa812022e363ba43311016f9b5362118b01fca57242bd70ed8",
+      "size_bytes": 13773,
+      "file_count": 2,
+      "files": [
+        {
+          "path": "finance1_r2oos_robustness_G.csv",
+          "size_bytes": 6883,
+          "content_hash": "sha256:55818dcdec4cbfe7a094a6efd87cb0e9846647f8d737b548b7208b294df0de05"
+        },
+        {
+          "path": "finance1_r2oos_robustness_R.csv",
+          "size_bytes": 6890,
+          "content_hash": "sha256:b6211200738ba3008e08c9935ad5aaf1d24b8a79535fd8ca29eefc8ca6bf8216"
+        }
+      ],
+      "glimpse": "Rows: 310\nColumns: 5\n$ panel  <str> 'G', 'G', 'G', 'G', 'G'\n$ target <str> 'eq_prem_glp_rfcomp', 'eq_prem_glp_rfcomp', 'eq_prem_glp_rfcomp', 'eq_prem_glp_rfcomp', 'eq_prem_glp_rfcomp'\n$ model  <str> 'Ridge', 'Ridge', 'Ridge', 'Ridge', 'Ridge'\n$ seed   <i64> 0, 1, 2, 3, 4\n$ r2oos  <f64> -1.2357710385536347, 0.40355057855239185, 4.5964404588294645, 0.8176465782821496, -2.2144271830788487\n\n",
+      "last_dates": {
+        "min": "N/A",
+        "max": "N/A"
+      },
+      "row_count": 310,
+      "columns": [
+        {
+          "name": "panel",
+          "dtype": "string"
+        },
+        {
+          "name": "target",
+          "dtype": "string"
+        },
+        {
+          "name": "model",
+          "dtype": "string"
+        },
+        {
+          "name": "seed",
+          "dtype": "int64"
+        },
+        {
+          "name": "r2oos",
+          "dtype": "float64"
+        }
+      ],
+      "access_types": [
+        "Derived"
+      ],
+      "contact_required": "No",
+      "license": "No",
+      "provider_links": [
+        "https://github.com/Gonzalorrd/shen_xiu_2024"
+      ],
+      "providers": [
+        "This project (run_finance1.py)"
+      ],
+      "pull_method": "Computed by src/run_finance1.py (doit -a run_finance1:G, doit -a run_finance1:R)",
+      "restrictions": "None for these aggregates. The Panel R forecasts behind them, built from CRSP data licensed through WRDS, are not committed.",
+      "sources": [
+        "Derived from Finance 1 Panels G and R"
+      ],
+      "tags": [
+        "Equity Premium",
+        "Return Predictability",
+        "Machine Learning",
+        "Replication"
+      ],
+      "docs": {
+        "path": "./docs_src/dataframes/finance1_results.md",
+        "content_hash": "sha256:f838711f5cf625dbea247a43c06336397f846437e4c9cc964740d6a5455f1c78"
+      }
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:finance1_r2oos_robustness#panel",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "finance1_r2oos_robustness",
+        "part": "panel"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:finance1_r2oos_robustness",
+      "column": "panel",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:finance1_r2oos_robustness#target",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "finance1_r2oos_robustness",
+        "part": "target"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:finance1_r2oos_robustness",
+      "column": "target",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:finance1_r2oos_robustness#model",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "finance1_r2oos_robustness",
+        "part": "model"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:finance1_r2oos_robustness",
+      "column": "model",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:finance1_r2oos_robustness#seed",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "finance1_r2oos_robustness",
+        "part": "seed"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:finance1_r2oos_robustness",
+      "column": "seed",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:finance1_r2oos_robustness#r2oos",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "finance1_r2oos_robustness",
+        "part": "r2oos"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:finance1_r2oos_robustness",
+      "column": "r2oos",
+      "declared": false
+    },
+    {
+      "kind": "Dataframe",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:finance1_rf_cv_trees",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "finance1_rf_cv_trees"
+      },
+      "pipeline": "gonzalorrd/shen_xiu_2024",
+      "name": "Finance 1 Rule 3: the Forest Scored with 50 and 500 CV Trees",
+      "description": "Out-of-sample R2 of the random forest on Panel G, seeds 0-9, with each cross-validation candidate scored by 50 trees (the main specification) and by 500: the diagnostic behind rule 3 (report, Appendix C).",
+      "location": {
+        "kind": "file",
+        "path": "./data_manual/finance1_rf_cv_trees.csv",
+        "modified_at": "2026-12-08T16:15:15Z"
+      },
+      "content_hash": "sha256:ac1791aedd5a6348d11258b61cb5c07097d2aa220c120b37fd7b05383958bbe8",
+      "size_bytes": 642,
+      "glimpse": "Rows: 20\nColumns: 5\n$ panel    <str> 'G', 'G', 'G', 'G', 'G'\n$ model    <str> 'RF', 'RF', 'RF', 'RF', 'RF'\n$ cv_trees <i64> 50, 50, 50, 50, 50\n$ seed     <i64> 0, 1, 2, 3, 4\n$ r2oos    <f64> -2.436191930888665, 5.48219647349032, -3.5643826889891317, 4.85072203382163, -1.702117544339199\n\n",
+      "last_dates": {
+        "min": "N/A",
+        "max": "N/A"
+      },
+      "row_count": 20,
+      "columns": [
+        {
+          "name": "panel",
+          "dtype": "string"
+        },
+        {
+          "name": "model",
+          "dtype": "string"
+        },
+        {
+          "name": "cv_trees",
+          "dtype": "int64"
+        },
+        {
+          "name": "seed",
+          "dtype": "int64"
+        },
+        {
+          "name": "r2oos",
+          "dtype": "float64"
+        }
+      ],
+      "access_types": [
+        "Derived"
+      ],
+      "contact_required": "No",
+      "license": "No",
+      "provider_links": [
+        "https://github.com/Gonzalorrd/shen_xiu_2024"
+      ],
+      "providers": [
+        "This project (run_finance1_rules.py)"
+      ],
+      "pull_method": "Computed by src/run_finance1_rules.py (doit -a run_finance1_rules)",
+      "restrictions": "No",
+      "sources": [
+        "Derived from Finance 1 Panel G"
+      ],
+      "tags": [
+        "Equity Premium",
+        "Return Predictability",
+        "Machine Learning",
+        "Replication"
+      ],
+      "docs": {
+        "path": "./docs_src/dataframes/finance1_rules.md",
+        "content_hash": "sha256:69d5c27a1f942e1ebd41eb0dfd08786f7f6ffb5ce8359eed4b0908975d0067fc"
+      }
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:finance1_rf_cv_trees#panel",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "finance1_rf_cv_trees",
+        "part": "panel"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:finance1_rf_cv_trees",
+      "column": "panel",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:finance1_rf_cv_trees#model",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "finance1_rf_cv_trees",
+        "part": "model"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:finance1_rf_cv_trees",
+      "column": "model",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:finance1_rf_cv_trees#cv_trees",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "finance1_rf_cv_trees",
+        "part": "cv_trees"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:finance1_rf_cv_trees",
+      "column": "cv_trees",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:finance1_rf_cv_trees#seed",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "finance1_rf_cv_trees",
+        "part": "seed"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:finance1_rf_cv_trees",
+      "column": "seed",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:finance1_rf_cv_trees#r2oos",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "finance1_rf_cv_trees",
+        "part": "r2oos"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:finance1_rf_cv_trees",
+      "column": "r2oos",
+      "declared": false
+    },
+    {
+      "kind": "Dataframe",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:finance1_update_cumulative_gain",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "finance1_update_cumulative_gain"
+      },
+      "pipeline": "gonzalorrd/shen_xiu_2024",
+      "name": "Finance 1 Update: Cumulative Gain over the Prevailing Mean (Figure C2's lines)",
+      "description": "For each Finance 1 model on Panel R, under its median seed, the running sum from 1965 of the benchmark's squared forecast errors minus the model's, as a percent of the benchmark's total over 1965 to the last year in the panel (END_DATE, 2025): the lines of Figure C2, each ending at the model's R2oos. Committed, so Figure C2 needs neither the update run nor WRDS.",
+      "location": {
+        "kind": "file",
+        "path": "./data_manual/finance1_update_cumulative_gain.csv",
+        "modified_at": "2026-12-08T16:15:15Z"
+      },
+      "content_hash": "sha256:df62e3619899d5d31522f08f9a829c6a5a58300bb37d0acc08c8ecb49338a41c",
+      "size_bytes": 15028,
+      "glimpse": "Rows: 427\nColumns: 5\n$ panel           <str> 'R', 'R', 'R', 'R', 'R'\n$ model           <str> 'Ridge', 'Ridge', 'Ridge', 'Ridge', 'Ridge'\n$ seed            <i64> 39, 39, 39, 39, 39\n$ year            <i64> 1965, 1966, 1967, 1968, 1969\n$ cumulative_gain <f64> -0.2380905990979923, 2.05651024760478, 1.4203941787796732, 1.40505104194949, 3.752531261712536\n\n",
+      "last_dates": {
+        "min": "N/A",
+        "max": "N/A"
+      },
+      "row_count": 427,
+      "columns": [
+        {
+          "name": "panel",
+          "dtype": "string"
+        },
+        {
+          "name": "model",
+          "dtype": "string"
+        },
+        {
+          "name": "seed",
+          "dtype": "int64"
+        },
+        {
+          "name": "year",
+          "dtype": "int64"
+        },
+        {
+          "name": "cumulative_gain",
+          "dtype": "float64"
+        }
+      ],
+      "access_types": [
+        "Derived"
+      ],
+      "contact_required": "No",
+      "license": "No",
+      "provider_links": [
+        "https://github.com/Gonzalorrd/shen_xiu_2024"
+      ],
+      "providers": [
+        "This project (run_update.py)"
+      ],
+      "pull_method": "Computed by src/run_update.py (doit -a run_update, after doit -a run_finance1:R)",
+      "restrictions": "None for these aggregates. The Panel R forecasts behind them, built from CRSP data licensed through WRDS, are not committed.",
+      "sources": [
+        "Derived from Finance 1 Panel R"
+      ],
+      "tags": [
+        "Equity Premium",
+        "Return Predictability",
+        "Machine Learning",
+        "Update"
+      ],
+      "docs": {
+        "path": "./docs_src/dataframes/finance1_update.md",
+        "content_hash": "sha256:cb514480dcd060851fd4046f647a1c458dc658ac81a64b38cca72550a9bcc41f"
+      }
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:finance1_update_cumulative_gain#panel",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "finance1_update_cumulative_gain",
+        "part": "panel"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:finance1_update_cumulative_gain",
+      "column": "panel",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:finance1_update_cumulative_gain#model",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "finance1_update_cumulative_gain",
+        "part": "model"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:finance1_update_cumulative_gain",
+      "column": "model",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:finance1_update_cumulative_gain#seed",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "finance1_update_cumulative_gain",
+        "part": "seed"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:finance1_update_cumulative_gain",
+      "column": "seed",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:finance1_update_cumulative_gain#year",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "finance1_update_cumulative_gain",
+        "part": "year"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:finance1_update_cumulative_gain",
+      "column": "year",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:finance1_update_cumulative_gain#cumulative_gain",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "finance1_update_cumulative_gain",
+        "part": "cumulative_gain"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:finance1_update_cumulative_gain",
+      "column": "cumulative_gain",
+      "declared": false
+    },
+    {
+      "kind": "Dataframe",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:finance1_update_r2oos",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "finance1_update_r2oos"
+      },
+      "pipeline": "gonzalorrd/shen_xiu_2024",
+      "name": "Finance 1 Update: Out-of-Sample R2 by Seed (Panel R through the latest year)",
+      "description": "Out-of-sample R2 against the prevailing mean, in percent, for every Finance 1 model and seed on Panel R, over 1965 to the last year in the panel (END_DATE, 2025), which each row records in end_year. Committed, so Table C2 needs neither the update run nor WRDS.",
+      "location": {
+        "kind": "file",
+        "path": "./data_manual/finance1_update_r2oos.csv",
+        "modified_at": "2026-12-08T16:15:15Z"
+      },
+      "content_hash": "sha256:16d903b85d4d0210518f6e895b0088d5e8f3a84ed7216101bf5255ba3f320a5b",
+      "size_bytes": 10705,
+      "glimpse": "Rows: 301\nColumns: 5\n$ panel    <str> 'R', 'R', 'R', 'R', 'R'\n$ model    <str> 'GBRT', 'GBRT', 'GBRT', 'GBRT', 'GBRT'\n$ seed     <i64> 0, 1, 2, 3, 4\n$ r2oos    <f64> -16.901067260149972, -13.144912324557678, -29.698300734340634, -4.63486031033342, -10.180292580796358\n$ end_year <i64> 2025, 2025, 2025, 2025, 2025\n\n",
+      "last_dates": {
+        "min": "N/A",
+        "max": "N/A"
+      },
+      "row_count": 301,
+      "columns": [
+        {
+          "name": "panel",
+          "dtype": "string"
+        },
+        {
+          "name": "model",
+          "dtype": "string"
+        },
+        {
+          "name": "seed",
+          "dtype": "int64"
+        },
+        {
+          "name": "r2oos",
+          "dtype": "float64"
+        },
+        {
+          "name": "end_year",
+          "dtype": "int64"
+        }
+      ],
+      "access_types": [
+        "Derived"
+      ],
+      "contact_required": "No",
+      "license": "No",
+      "provider_links": [
+        "https://github.com/Gonzalorrd/shen_xiu_2024"
+      ],
+      "providers": [
+        "This project (run_update.py)"
+      ],
+      "pull_method": "Computed by src/run_update.py (doit -a run_update, after doit -a run_finance1:R)",
+      "restrictions": "None for these aggregates. The Panel R forecasts behind them, built from CRSP data licensed through WRDS, are not committed.",
+      "sources": [
+        "Derived from Finance 1 Panel R"
+      ],
+      "tags": [
+        "Equity Premium",
+        "Return Predictability",
+        "Machine Learning",
+        "Update"
+      ],
+      "docs": {
+        "path": "./docs_src/dataframes/finance1_update.md",
+        "content_hash": "sha256:cb514480dcd060851fd4046f647a1c458dc658ac81a64b38cca72550a9bcc41f"
+      }
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:finance1_update_r2oos#panel",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "finance1_update_r2oos",
+        "part": "panel"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:finance1_update_r2oos",
+      "column": "panel",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:finance1_update_r2oos#model",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "finance1_update_r2oos",
+        "part": "model"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:finance1_update_r2oos",
+      "column": "model",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:finance1_update_r2oos#seed",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "finance1_update_r2oos",
+        "part": "seed"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:finance1_update_r2oos",
+      "column": "seed",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:finance1_update_r2oos#r2oos",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "finance1_update_r2oos",
+        "part": "r2oos"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:finance1_update_r2oos",
+      "column": "r2oos",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:finance1_update_r2oos#end_year",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "finance1_update_r2oos",
+        "part": "end_year"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:finance1_update_r2oos",
+      "column": "end_year",
+      "declared": false
+    },
+    {
+      "kind": "Dataframe",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:panel_G_annual",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "panel_G_annual"
+      },
+      "pipeline": "gonzalorrd/shen_xiu_2024",
+      "name": "Predictor Panel G, Annual (aggregated)",
+      "description": "The 14 predictors and the equity premium at annual frequency, aggregated from Goyal's monthly data (k = 12); the extension's annual rung.",
+      "location": {
+        "kind": "file",
+        "path": "./_data/panel_G_annual.parquet",
+        "modified_at": "2026-12-08T04:27:24Z"
+      },
+      "content_hash": "sha256:cd1a58afee3b987a88b72671fbdf4578b692fb907beed72125353b672380f3fd",
+      "size_bytes": 30665,
+      "glimpse": "Rows: 79\nColumns: 24\n$ d/p                         <f64> -2.902206215543168, -2.793866120687066, -2.687966832647533, -2.630762576031109, -2.824834576982026\n$ d/y                         <f64> -2.902206215543168, -2.8004235212332254, -2.5902671654458267, -2.433732694263292, -2.6724352724316764\n$ e/p                         <f64> -2.251618649402018, -1.8927436102860824, -1.9774279093757183, -1.9722209246486389, -2.276426242066992\n$ d/e                         <f64> -0.6505875661411495, -0.9011225104009837, -0.7105389232718146, -0.65854165138247, -0.5484083349150336\n$ svar                        <f64> 0.019338520081, 0.022099810111, 0.012305915453, 0.02146130857, 0.012182239626\n$ b/m                         <f64> 0.7253256789578274, 0.840947546531303, 0.796429283861959, 0.7225384419335655, 0.721316346618133\n$ ntis                        <f64> 0.02592159286584231, 0.015014544847642721, 0.0271755819950914, 0.031359199992622835, 0.0361507866845071\n$ tbl                         <f64> 0.0095, 0.0116, 0.011, 0.0134, 0.0173\n$ lty                         <f64> 0.0243, 0.0237, 0.0209, 0.0224, 0.0269\n$ ltr                         <f64> -0.02627466147588864, 0.03385014785511786, 0.0643905296981975, 0.0005048300127130645, -0.039421605282187966\n$ tms                         <f64> 0.0148, 0.0121, 0.0099, 0.009, 0.0096\n$ dfy                         <f64> 0.0066, 0.007399999999999997, 0.0072999999999999975, 0.005300000000000003, 0.006\n$ dfr                         <f64> 0.00291082676165455, 0.007508639222166824, -0.0313029053835554, 0.020646982042910045, 0.012518514837358441\n$ infl                        <f64> 0.08837209302325544, 0.029914529914530474, -0.020746887966804572, 0.05932203389830493, 0.06000000000000005\n$ ret                         <f64> 0.0490908887698336, 0.0525817218190321, 0.18057448906670182, 0.32945820887233634, 0.23425051693482235\n$ retx                        <f64> -0.0064997859419617665, -0.00840507873751228, 0.0977053133663328, 0.23029882876135033, 0.16019755165275074\n$ rf                          <f64> 0.00485841377408991, 0.010138286149824483, 0.011474020020354692, 0.011726136592259406, 0.014629433518044133\n$ rf_comp                     <f64> 0.005011295205620936, 0.00812988604764486, 0.011156624285101113, 0.012167285608502887, 0.014900682357239514\n$ eq_prem                     <f64> 0.044232474995743676, 0.0424434356692076, 0.16910046904634712, 0.317732072280077, 0.21962108341677822\n$ eq_prem_log                 <f64> 0.043077319141969, 0.0411586905329904, 0.15459248245419455, 0.27311357926260316, 0.1959404612796832\n$ eq_prem_rfcomp              <f64> 0.04407959356421265, 0.04445183577138723, 0.1694178647816007, 0.31729092326383346, 0.21934983457758284\n$ eq_prem_log_rfcomp          <f64> 0.042925188452956856, 0.04314891243985368, 0.154906326940584, 0.272677638300109, 0.195673159170009\n$ infl_pit                    <f64> 0.084507042253521, 0.04761904761904767, -0.01652892561983421, 0.037815126050420034, 0.06882591093117374\n$ date               <datetime[ns]> 1947-12-31 00:00:00, 1948-12-31 00:00:00, 1949-12-31 00:00:00, 1950-12-31 00:00:00, 1951-12-31 00:00:00\n\n",
+      "last_dates": {
+        "min": "2025-12-31 00:00:00",
+        "max": "2025-12-31 00:00:00"
+      },
+      "row_count": 79,
+      "columns": [
+        {
+          "name": "d/p",
+          "dtype": "float64"
+        },
+        {
+          "name": "d/y",
+          "dtype": "float64"
+        },
+        {
+          "name": "e/p",
+          "dtype": "float64"
+        },
+        {
+          "name": "d/e",
+          "dtype": "float64"
+        },
+        {
+          "name": "svar",
+          "dtype": "float64"
+        },
+        {
+          "name": "b/m",
+          "dtype": "float64"
+        },
+        {
+          "name": "ntis",
+          "dtype": "float64"
+        },
+        {
+          "name": "tbl",
+          "dtype": "float64"
+        },
+        {
+          "name": "lty",
+          "dtype": "float64"
+        },
+        {
+          "name": "ltr",
+          "dtype": "float64"
+        },
+        {
+          "name": "tms",
+          "dtype": "float64"
+        },
+        {
+          "name": "dfy",
+          "dtype": "float64"
+        },
+        {
+          "name": "dfr",
+          "dtype": "float64"
+        },
+        {
+          "name": "infl",
+          "dtype": "float64"
+        },
+        {
+          "name": "ret",
+          "dtype": "float64"
+        },
+        {
+          "name": "retx",
+          "dtype": "float64"
+        },
+        {
+          "name": "rf",
+          "dtype": "float64"
+        },
+        {
+          "name": "rf_comp",
+          "dtype": "float64"
+        },
+        {
+          "name": "eq_prem",
+          "dtype": "float64"
+        },
+        {
+          "name": "eq_prem_log",
+          "dtype": "float64"
+        },
+        {
+          "name": "eq_prem_rfcomp",
+          "dtype": "float64"
+        },
+        {
+          "name": "eq_prem_log_rfcomp",
+          "dtype": "float64"
+        },
+        {
+          "name": "infl_pit",
+          "dtype": "float64"
+        },
+        {
+          "name": "date",
+          "dtype": "datetime[ns]"
+        }
+      ],
+      "date_range": {
+        "first": "1947-12-31T00:00:00",
+        "last": "2025-12-31T00:00:00"
+      },
+      "access_types": [
+        "Public"
+      ],
+      "contact_required": "No",
+      "date_col": "date",
+      "license": "No",
+      "provider_links": [
+        "https://sites.google.com/view/agoyal145"
+      ],
+      "providers": [
+        "Amit Goyal"
+      ],
+      "pull_method": "Web download via Python",
+      "restrictions": "No",
+      "sources": [
+        "Amit Goyal, Welch-Goyal predictor data (updated to 2025)"
+      ],
+      "tags": [
+        "Equity Premium",
+        "Return Predictability",
+        "Welch-Goyal"
+      ],
+      "docs": {
+        "path": "./docs_src/dataframes/predictor_panels.md",
+        "content_hash": "sha256:e0fe4dfb797af2f8f027efac88f2d4e467f28f73b6d76bbceac28d99e5d688d1"
+      }
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:panel_G_annual#svar",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "panel_G_annual",
+        "part": "svar"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:panel_G_annual",
+      "column": "svar",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:panel_G_annual#ntis",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "panel_G_annual",
+        "part": "ntis"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:panel_G_annual",
+      "column": "ntis",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:panel_G_annual#tbl",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "panel_G_annual",
+        "part": "tbl"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:panel_G_annual",
+      "column": "tbl",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:panel_G_annual#lty",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "panel_G_annual",
+        "part": "lty"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:panel_G_annual",
+      "column": "lty",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:panel_G_annual#ltr",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "panel_G_annual",
+        "part": "ltr"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:panel_G_annual",
+      "column": "ltr",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:panel_G_annual#tms",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "panel_G_annual",
+        "part": "tms"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:panel_G_annual",
+      "column": "tms",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:panel_G_annual#dfy",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "panel_G_annual",
+        "part": "dfy"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:panel_G_annual",
+      "column": "dfy",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:panel_G_annual#dfr",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "panel_G_annual",
+        "part": "dfr"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:panel_G_annual",
+      "column": "dfr",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:panel_G_annual#infl",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "panel_G_annual",
+        "part": "infl"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:panel_G_annual",
+      "column": "infl",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:panel_G_annual#ret",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "panel_G_annual",
+        "part": "ret"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:panel_G_annual",
+      "column": "ret",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:panel_G_annual#retx",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "panel_G_annual",
+        "part": "retx"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:panel_G_annual",
+      "column": "retx",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:panel_G_annual#rf",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "panel_G_annual",
+        "part": "rf"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:panel_G_annual",
+      "column": "rf",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:panel_G_annual#rf_comp",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "panel_G_annual",
+        "part": "rf_comp"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:panel_G_annual",
+      "column": "rf_comp",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:panel_G_annual#eq_prem",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "panel_G_annual",
+        "part": "eq_prem"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:panel_G_annual",
+      "column": "eq_prem",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:panel_G_annual#eq_prem_log",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "panel_G_annual",
+        "part": "eq_prem_log"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:panel_G_annual",
+      "column": "eq_prem_log",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:panel_G_annual#eq_prem_rfcomp",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "panel_G_annual",
+        "part": "eq_prem_rfcomp"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:panel_G_annual",
+      "column": "eq_prem_rfcomp",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:panel_G_annual#eq_prem_log_rfcomp",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "panel_G_annual",
+        "part": "eq_prem_log_rfcomp"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:panel_G_annual",
+      "column": "eq_prem_log_rfcomp",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:panel_G_annual#infl_pit",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "panel_G_annual",
+        "part": "infl_pit"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:panel_G_annual",
+      "column": "infl_pit",
+      "declared": false
+    },
+    {
+      "kind": "Dataframe",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:panel_G_monthly",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "panel_G_monthly"
+      },
+      "pipeline": "gonzalorrd/shen_xiu_2024",
+      "name": "Predictor Panel G, Monthly",
+      "description": "The 14 monthly Welch-Goyal predictors and the S&P 500 equity premium, built from Goyal's posted data (Panel G), 1947 to END_DATE.",
+      "location": {
+        "kind": "file",
+        "path": "./_data/panel_G_monthly.parquet",
+        "modified_at": "2026-12-08T04:27:24Z"
+      },
+      "content_hash": "sha256:48c151c3eeefbea63eb92cae5fb4dabe7dff29d4c315a49de227e459a4e0717e",
+      "size_bytes": 183071,
+      "glimpse": "Rows: 948\nColumns: 24\n$ d/p                         <f64> -3.088916617486835, -3.0694576477874365, -3.047823860332477, -2.98980610942991, -2.96283039093113\n$ d/y                         <f64> -3.065659755322568, -3.084253671975024, -3.0648177333471054, -3.0294751762098384, -2.9717867029532017\n$ e/p                         <f64> -2.628892057838408, -2.553992109581115, -2.48030289288994, -2.396978683392618, -2.3462007786254\n$ d/e                         <f64> -0.46002455964842753, -0.515465538206322, -0.567520967442536, -0.5928274260372917, -0.6166296123057293\n$ svar                        <f64> 0.002111721471, 0.001364143447, 0.002411282573, 0.002307361465, 0.002545085348\n$ b/m                         <f64> 0.680004433606739, 0.6858580212409167, 0.7415349887133184, 0.770042194092827, 0.7763663220088627\n$ ntis                        <f64> 0.0315384591742185, 0.030102661969124363, 0.031019969316856726, 0.03134597062217942, 0.025894317539196875\n$ tbl                         <f64> 0.0038, 0.0038, 0.0038, 0.0038, 0.0038\n$ lty                         <f64> 0.0214, 0.0214, 0.0213, 0.0217, 0.0216\n$ ltr                         <f64> -0.0006, 0.0021, 0.002, -0.0037, 0.0033\n$ tms                         <f64> 0.0176, 0.0176, 0.0175, 0.0179, 0.0178\n$ dfy                         <f64> 0.005600000000000004, 0.005700000000000004, 0.006, 0.0063000000000000035, 0.0064\n$ dfr                         <f64> 0.0011, -0.0016, 0.0047, 0.0057, -0.0013\n$ infl                        <f64> 0.0, 0.0, 0.018604651162790642, 0.0, 0.0\n$ ret                         <f64> 0.022013, -0.008307, -0.015008, -0.03956, -0.00099\n$ retx                        <f64> 0.020953, -0.015166, -0.017731, -0.040772, -0.01047\n$ rf                          <f64> 0.0003, 0.0003, 0.0003, 0.0003, 0.0003\n$ rf_comp                     <f64> 0.0003, 0.0003, 0.0003, 0.0003, 0.0003\n$ eq_prem                     <f64> 0.021713, -0.008607, -0.015308, -0.03986, -0.00129\n$ eq_prem_log                 <f64> 0.021474256848169983, -0.00864165041023357, -0.015421714679439534, -0.04066372119855908, -0.0012904453826713149\n$ eq_prem_rfcomp              <f64> 0.021713, -0.008607, -0.015308, -0.03986, -0.00129\n$ eq_prem_log_rfcomp          <f64> 0.021474256848169983, -0.00864165041023357, -0.015421714679439534, -0.04066372119855908, -0.0012904453826713149\n$ infl_pit                    <f64> 0.00938967136150226, 0.0, 0.0, 0.018604651162790642, 0.0\n$ date               <datetime[ns]> 1947-01-31 00:00:00, 1947-02-28 00:00:00, 1947-03-31 00:00:00, 1947-04-30 00:00:00, 1947-05-31 00:00:00\n\n",
+      "last_dates": {
+        "min": "2025-12-31 00:00:00",
+        "max": "2025-12-31 00:00:00"
+      },
+      "row_count": 948,
+      "columns": [
+        {
+          "name": "d/p",
+          "dtype": "float64"
+        },
+        {
+          "name": "d/y",
+          "dtype": "float64"
+        },
+        {
+          "name": "e/p",
+          "dtype": "float64"
+        },
+        {
+          "name": "d/e",
+          "dtype": "float64"
+        },
+        {
+          "name": "svar",
+          "dtype": "float64"
+        },
+        {
+          "name": "b/m",
+          "dtype": "float64"
+        },
+        {
+          "name": "ntis",
+          "dtype": "float64"
+        },
+        {
+          "name": "tbl",
+          "dtype": "float64"
+        },
+        {
+          "name": "lty",
+          "dtype": "float64"
+        },
+        {
+          "name": "ltr",
+          "dtype": "float64"
+        },
+        {
+          "name": "tms",
+          "dtype": "float64"
+        },
+        {
+          "name": "dfy",
+          "dtype": "float64"
+        },
+        {
+          "name": "dfr",
+          "dtype": "float64"
+        },
+        {
+          "name": "infl",
+          "dtype": "float64"
+        },
+        {
+          "name": "ret",
+          "dtype": "float64"
+        },
+        {
+          "name": "retx",
+          "dtype": "float64"
+        },
+        {
+          "name": "rf",
+          "dtype": "float64"
+        },
+        {
+          "name": "rf_comp",
+          "dtype": "float64"
+        },
+        {
+          "name": "eq_prem",
+          "dtype": "float64"
+        },
+        {
+          "name": "eq_prem_log",
+          "dtype": "float64"
+        },
+        {
+          "name": "eq_prem_rfcomp",
+          "dtype": "float64"
+        },
+        {
+          "name": "eq_prem_log_rfcomp",
+          "dtype": "float64"
+        },
+        {
+          "name": "infl_pit",
+          "dtype": "float64"
+        },
+        {
+          "name": "date",
+          "dtype": "datetime[ns]"
+        }
+      ],
+      "date_range": {
+        "first": "1947-01-31T00:00:00",
+        "last": "2025-12-31T00:00:00"
+      },
+      "access_types": [
+        "Public"
+      ],
+      "contact_required": "No",
+      "date_col": "date",
+      "license": "No",
+      "provider_links": [
+        "https://sites.google.com/view/agoyal145"
+      ],
+      "providers": [
+        "Amit Goyal"
+      ],
+      "pull_method": "Web download via Python",
+      "restrictions": "No",
+      "sources": [
+        "Amit Goyal, Welch-Goyal predictor data (updated to 2025)"
+      ],
+      "tags": [
+        "Equity Premium",
+        "Return Predictability",
+        "Welch-Goyal"
+      ],
+      "docs": {
+        "path": "./docs_src/dataframes/predictor_panels.md",
+        "content_hash": "sha256:e0fe4dfb797af2f8f027efac88f2d4e467f28f73b6d76bbceac28d99e5d688d1"
+      }
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:panel_G_monthly#svar",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "panel_G_monthly",
+        "part": "svar"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:panel_G_monthly",
+      "column": "svar",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:panel_G_monthly#ntis",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "panel_G_monthly",
+        "part": "ntis"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:panel_G_monthly",
+      "column": "ntis",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:panel_G_monthly#tbl",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "panel_G_monthly",
+        "part": "tbl"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:panel_G_monthly",
+      "column": "tbl",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:panel_G_monthly#lty",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "panel_G_monthly",
+        "part": "lty"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:panel_G_monthly",
+      "column": "lty",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:panel_G_monthly#ltr",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "panel_G_monthly",
+        "part": "ltr"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:panel_G_monthly",
+      "column": "ltr",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:panel_G_monthly#tms",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "panel_G_monthly",
+        "part": "tms"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:panel_G_monthly",
+      "column": "tms",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:panel_G_monthly#dfy",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "panel_G_monthly",
+        "part": "dfy"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:panel_G_monthly",
+      "column": "dfy",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:panel_G_monthly#dfr",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "panel_G_monthly",
+        "part": "dfr"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:panel_G_monthly",
+      "column": "dfr",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:panel_G_monthly#infl",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "panel_G_monthly",
+        "part": "infl"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:panel_G_monthly",
+      "column": "infl",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:panel_G_monthly#ret",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "panel_G_monthly",
+        "part": "ret"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:panel_G_monthly",
+      "column": "ret",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:panel_G_monthly#retx",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "panel_G_monthly",
+        "part": "retx"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:panel_G_monthly",
+      "column": "retx",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:panel_G_monthly#rf",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "panel_G_monthly",
+        "part": "rf"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:panel_G_monthly",
+      "column": "rf",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:panel_G_monthly#rf_comp",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "panel_G_monthly",
+        "part": "rf_comp"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:panel_G_monthly",
+      "column": "rf_comp",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:panel_G_monthly#eq_prem",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "panel_G_monthly",
+        "part": "eq_prem"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:panel_G_monthly",
+      "column": "eq_prem",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:panel_G_monthly#eq_prem_log",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "panel_G_monthly",
+        "part": "eq_prem_log"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:panel_G_monthly",
+      "column": "eq_prem_log",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:panel_G_monthly#eq_prem_rfcomp",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "panel_G_monthly",
+        "part": "eq_prem_rfcomp"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:panel_G_monthly",
+      "column": "eq_prem_rfcomp",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:panel_G_monthly#eq_prem_log_rfcomp",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "panel_G_monthly",
+        "part": "eq_prem_log_rfcomp"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:panel_G_monthly",
+      "column": "eq_prem_log_rfcomp",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:panel_G_monthly#infl_pit",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "panel_G_monthly",
+        "part": "infl_pit"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:panel_G_monthly",
+      "column": "infl_pit",
+      "declared": false
+    },
+    {
+      "kind": "Dataframe",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:panel_G_quarterly",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "panel_G_quarterly"
+      },
+      "pipeline": "gonzalorrd/shen_xiu_2024",
+      "name": "Predictor Panel G, Quarterly",
+      "description": "The 14 predictors and the equity premium at quarterly frequency, aggregated from Goyal's monthly data (frequency-ladder rung, k = 3).",
+      "location": {
+        "kind": "file",
+        "path": "./_data/panel_G_quarterly.parquet",
+        "modified_at": "2026-12-08T04:27:24Z"
+      },
+      "content_hash": "sha256:f7d72186cbe4f5d24b24526b41fac56c6091b3f0bff481a68294d808c4be3489",
+      "size_bytes": 79162,
+      "glimpse": "Rows: 316\nColumns: 24\n$ d/p                         <f64> -3.047823860332477, -2.996389951972962, -2.951079109805718, -2.902206215543168, -2.875888292077585\n$ d/y                         <f64> -3.056356895370426, -2.9937566390622012, -2.9576754397922715, -2.889710163429426, -2.890371757896165\n$ e/p                         <f64> -2.48030289288994, -2.3573099926832923, -2.2771018453534926, -2.251618649402018, -2.1768759920652414\n$ d/e                         <f64> -0.567520967442536, -0.6390799592896695, -0.673977264452225, -0.6505875661411495, -0.6990123000123434\n$ svar                        <f64> 0.005887147491, 0.006811225346, 0.00418734428, 0.002452802964, 0.004886523072\n$ b/m                         <f64> 0.7415349887133184, 0.7411167512690355, 0.740323398501324, 0.7253256789578274, 0.8414221218961625\n$ ntis                        <f64> 0.031019969316856726, 0.0264727425275828, 0.02405854763688903, 0.02592159286584231, 0.02718703272745483\n$ tbl                         <f64> 0.0038, 0.0038, 0.008, 0.0095, 0.01\n$ lty                         <f64> 0.0213, 0.0216, 0.0213, 0.0243, 0.0241\n$ ltr                         <f64> 0.0035017374799999335, 0.0005873777900000654, 0.00998744546800001, -0.039831736096, 0.010031671280000154\n$ tms                         <f64> 0.0175, 0.0178, 0.0133, 0.0148, 0.0141\n$ dfy                         <f64> 0.006, 0.0066, 0.006200000000000004, 0.0066, 0.006999999999999996\n$ dfr                         <f64> 0.004205214194999973, 0.0038182238099997434, -0.028134649447999927, 0.022581708943999912, 0.00785024635999987\n$ infl                        <f64> 0.018604651162790642, 0.004566210045662267, 0.0454545454545454, 0.017391304347825987, 0.0\n$ ret                         <f64> -0.0016878172462388985, 0.011292943875120143, 0.0055001301269499425, 0.033445636973910675, -0.001243142907938588\n$ retx                        <f64> -0.012358748058426294, -0.0024940131443812463, -0.00569830448511155, 0.014226731341154375, -0.014339666686238428\n$ rf                          <f64> 0.0009500000000000064, 0.0009500000000000064, 0.0009500000000000064, 0.0020000000000000018, 0.002375000000000016\n$ rf_comp                     <f64> 0.000900270026999772, 0.000900270026999772, 0.0012004500539997132, 0.00200132028799982, 0.0023017504409996725\n$ eq_prem                     <f64> -0.002637817246238905, 0.010342943875120136, 0.004550130126949936, 0.03144563697391067, -0.003618142907938604\n$ eq_prem_log                 <f64> -0.002638792250097224, 0.010280105584460335, 0.004535510610139637, 0.030900495197466248, -0.003616100396122886\n$ eq_prem_rfcomp              <f64> -0.00258808727323867, 0.01039267384812037, 0.00429968007295023, 0.031444316685910856, -0.00354489334893826\n$ eq_prem_log_rfcomp          <f64> -0.0025891082415027216, 0.010329789593054839, 0.004285329555764558, 0.030899177545639922, -0.0035430217224496074\n$ infl_pit                    <f64> 0.00938967136150226, 0.018604651162790642, 0.027397260273972712, 0.026666666666666616, 0.017316017316017174\n$ date               <datetime[ns]> 1947-03-31 00:00:00, 1947-06-30 00:00:00, 1947-09-30 00:00:00, 1947-12-31 00:00:00, 1948-03-31 00:00:00\n\n",
+      "last_dates": {
+        "min": "2025-12-31 00:00:00",
+        "max": "2025-12-31 00:00:00"
+      },
+      "row_count": 316,
+      "columns": [
+        {
+          "name": "d/p",
+          "dtype": "float64"
+        },
+        {
+          "name": "d/y",
+          "dtype": "float64"
+        },
+        {
+          "name": "e/p",
+          "dtype": "float64"
+        },
+        {
+          "name": "d/e",
+          "dtype": "float64"
+        },
+        {
+          "name": "svar",
+          "dtype": "float64"
+        },
+        {
+          "name": "b/m",
+          "dtype": "float64"
+        },
+        {
+          "name": "ntis",
+          "dtype": "float64"
+        },
+        {
+          "name": "tbl",
+          "dtype": "float64"
+        },
+        {
+          "name": "lty",
+          "dtype": "float64"
+        },
+        {
+          "name": "ltr",
+          "dtype": "float64"
+        },
+        {
+          "name": "tms",
+          "dtype": "float64"
+        },
+        {
+          "name": "dfy",
+          "dtype": "float64"
+        },
+        {
+          "name": "dfr",
+          "dtype": "float64"
+        },
+        {
+          "name": "infl",
+          "dtype": "float64"
+        },
+        {
+          "name": "ret",
+          "dtype": "float64"
+        },
+        {
+          "name": "retx",
+          "dtype": "float64"
+        },
+        {
+          "name": "rf",
+          "dtype": "float64"
+        },
+        {
+          "name": "rf_comp",
+          "dtype": "float64"
+        },
+        {
+          "name": "eq_prem",
+          "dtype": "float64"
+        },
+        {
+          "name": "eq_prem_log",
+          "dtype": "float64"
+        },
+        {
+          "name": "eq_prem_rfcomp",
+          "dtype": "float64"
+        },
+        {
+          "name": "eq_prem_log_rfcomp",
+          "dtype": "float64"
+        },
+        {
+          "name": "infl_pit",
+          "dtype": "float64"
+        },
+        {
+          "name": "date",
+          "dtype": "datetime[ns]"
+        }
+      ],
+      "date_range": {
+        "first": "1947-03-31T00:00:00",
+        "last": "2025-12-31T00:00:00"
+      },
+      "access_types": [
+        "Public"
+      ],
+      "contact_required": "No",
+      "date_col": "date",
+      "license": "No",
+      "provider_links": [
+        "https://sites.google.com/view/agoyal145"
+      ],
+      "providers": [
+        "Amit Goyal"
+      ],
+      "pull_method": "Web download via Python",
+      "restrictions": "No",
+      "sources": [
+        "Amit Goyal, Welch-Goyal predictor data (updated to 2025)"
+      ],
+      "tags": [
+        "Equity Premium",
+        "Return Predictability",
+        "Welch-Goyal"
+      ],
+      "docs": {
+        "path": "./docs_src/dataframes/predictor_panels.md",
+        "content_hash": "sha256:e0fe4dfb797af2f8f027efac88f2d4e467f28f73b6d76bbceac28d99e5d688d1"
+      }
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:panel_G_quarterly#svar",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "panel_G_quarterly",
+        "part": "svar"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:panel_G_quarterly",
+      "column": "svar",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:panel_G_quarterly#ntis",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "panel_G_quarterly",
+        "part": "ntis"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:panel_G_quarterly",
+      "column": "ntis",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:panel_G_quarterly#tbl",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "panel_G_quarterly",
+        "part": "tbl"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:panel_G_quarterly",
+      "column": "tbl",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:panel_G_quarterly#lty",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "panel_G_quarterly",
+        "part": "lty"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:panel_G_quarterly",
+      "column": "lty",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:panel_G_quarterly#ltr",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "panel_G_quarterly",
+        "part": "ltr"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:panel_G_quarterly",
+      "column": "ltr",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:panel_G_quarterly#tms",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "panel_G_quarterly",
+        "part": "tms"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:panel_G_quarterly",
+      "column": "tms",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:panel_G_quarterly#dfy",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "panel_G_quarterly",
+        "part": "dfy"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:panel_G_quarterly",
+      "column": "dfy",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:panel_G_quarterly#dfr",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "panel_G_quarterly",
+        "part": "dfr"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:panel_G_quarterly",
+      "column": "dfr",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:panel_G_quarterly#infl",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "panel_G_quarterly",
+        "part": "infl"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:panel_G_quarterly",
+      "column": "infl",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:panel_G_quarterly#ret",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "panel_G_quarterly",
+        "part": "ret"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:panel_G_quarterly",
+      "column": "ret",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:panel_G_quarterly#retx",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "panel_G_quarterly",
+        "part": "retx"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:panel_G_quarterly",
+      "column": "retx",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:panel_G_quarterly#rf",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "panel_G_quarterly",
+        "part": "rf"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:panel_G_quarterly",
+      "column": "rf",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:panel_G_quarterly#rf_comp",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "panel_G_quarterly",
+        "part": "rf_comp"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:panel_G_quarterly",
+      "column": "rf_comp",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:panel_G_quarterly#eq_prem",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "panel_G_quarterly",
+        "part": "eq_prem"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:panel_G_quarterly",
+      "column": "eq_prem",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:panel_G_quarterly#eq_prem_log",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "panel_G_quarterly",
+        "part": "eq_prem_log"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:panel_G_quarterly",
+      "column": "eq_prem_log",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:panel_G_quarterly#eq_prem_rfcomp",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "panel_G_quarterly",
+        "part": "eq_prem_rfcomp"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:panel_G_quarterly",
+      "column": "eq_prem_rfcomp",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:panel_G_quarterly#eq_prem_log_rfcomp",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "panel_G_quarterly",
+        "part": "eq_prem_log_rfcomp"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:panel_G_quarterly",
+      "column": "eq_prem_log_rfcomp",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:panel_G_quarterly#infl_pit",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "panel_G_quarterly",
+        "part": "infl_pit"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:panel_G_quarterly",
+      "column": "infl_pit",
+      "declared": false
+    },
+    {
+      "kind": "Dataframe",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:panel_G_semiannual",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "panel_G_semiannual"
+      },
+      "pipeline": "gonzalorrd/shen_xiu_2024",
+      "name": "Predictor Panel G, Semi-annual",
+      "description": "The 14 predictors and the equity premium at semi-annual frequency, aggregated from Goyal's monthly data (k = 6). Goyal publishes no semi-annual sheet.",
+      "location": {
+        "kind": "file",
+        "path": "./_data/panel_G_semiannual.parquet",
+        "modified_at": "2026-12-08T04:27:24Z"
+      },
+      "content_hash": "sha256:8b8ddfcc87a5c121903a0d3c374b947b0a3cb9efb171a2b9fce22490f0fe35b8",
+      "size_bytes": 47182,
+      "glimpse": "Rows: 158\nColumns: 24\n$ d/p                         <f64> -2.996389951972962, -2.902206215543168, -2.980319994559104, -2.793866120687066, -2.630618460969394\n$ d/y                         <f64> -3.00228967410015, -2.89630649341598, -2.890371757896165, -2.8903717578961645, -2.70149280055605\n$ e/p                         <f64> -2.3573099926832923, -2.251618649402018, -2.19722457733622, -1.8927436102860824, -1.7749523509116738\n$ d/e                         <f64> -0.6390799592896695, -0.6505875661411495, -0.783095417222885, -0.9011225104009837, -0.85566611005772\n$ svar                        <f64> 0.012698372837, 0.006640147244, 0.007798306542, 0.014301503569, 0.007048301365\n$ b/m                         <f64> 0.7411167512690355, 0.7253256789578274, 0.7869735036419296, 0.840947546531303, 0.953888424322064\n$ ntis                        <f64> 0.0264727425275828, 0.02592159286584231, 0.02389366857431274, 0.015014544847642721, 0.016812418029371688\n$ tbl                         <f64> 0.0038, 0.0095, 0.01, 0.0116, 0.0117\n$ lty                         <f64> 0.0216, 0.0243, 0.0238, 0.0237, 0.0217\n$ ltr                         <f64> 0.00409117211282184, -0.03024210792015458, 0.020239735161597938, 0.013340406401015414, 0.04079727714355896\n$ tms                         <f64> 0.0178, 0.0148, 0.0138, 0.0121, 0.01\n$ dfy                         <f64> 0.0066, 0.0066, 0.0058, 0.007399999999999997, 0.007600000000000003\n$ dfr                         <f64> 0.008055334920808566, -0.00484208345045767, -0.00615977467064832, 0.013559668197765218, -0.01779631732237763\n$ infl                        <f64> 0.023255813953488413, 0.0636363636363633, 0.029914529914530252, 0.0, -0.00829875518672207\n$ ret                         <f64> 0.00958606620344815, 0.039129722456396, 0.12458968768194745, -0.0640304340788873, -0.0421378865608749\n$ retx                        <f64> -0.014821938322701844, 0.00844735860903301, 0.0964076239758638, -0.0955964738126295, -0.07300690601567805\n$ rf                          <f64> 0.001900902500000079, 0.0029519000000000073, 0.00488093750000007, 0.005231812499999933, 0.00583348249999993\n$ rf_comp                     <f64> 0.0018013505401210939, 0.0032041728270473246, 0.004809590182068613, 0.00330440304115176, 0.005814028053064524\n$ eq_prem                     <f64> 0.007685163703448072, 0.036177822456396, 0.11970875018194738, -0.06926224657888724, -0.04797136906087485\n$ eq_prem_log                 <f64> 0.007641313334363188, 0.03543600580760603, 0.11254918272498214, -0.07139049219199155, -0.048867976685375646\n$ eq_prem_rfcomp              <f64> 0.0077847156633270576, 0.0359255496293487, 0.11978009749987883, -0.0673348371200391, -0.04795191461393944\n$ eq_prem_log_rfcomp          <f64> 0.007740681351552223, 0.03518450710140464, 0.1126201860132782, -0.0694712735734244, -0.048848634880378536\n$ infl_pit                    <f64> 0.028169014084507, 0.0547945205479452, 0.03463203463203457, 0.012552301255230214, -0.016528925619834656\n$ date               <datetime[ns]> 1947-06-30 00:00:00, 1947-12-31 00:00:00, 1948-06-30 00:00:00, 1948-12-31 00:00:00, 1949-06-30 00:00:00\n\n",
+      "last_dates": {
+        "min": "2025-12-31 00:00:00",
+        "max": "2025-12-31 00:00:00"
+      },
+      "row_count": 158,
+      "columns": [
+        {
+          "name": "d/p",
+          "dtype": "float64"
+        },
+        {
+          "name": "d/y",
+          "dtype": "float64"
+        },
+        {
+          "name": "e/p",
+          "dtype": "float64"
+        },
+        {
+          "name": "d/e",
+          "dtype": "float64"
+        },
+        {
+          "name": "svar",
+          "dtype": "float64"
+        },
+        {
+          "name": "b/m",
+          "dtype": "float64"
+        },
+        {
+          "name": "ntis",
+          "dtype": "float64"
+        },
+        {
+          "name": "tbl",
+          "dtype": "float64"
+        },
+        {
+          "name": "lty",
+          "dtype": "float64"
+        },
+        {
+          "name": "ltr",
+          "dtype": "float64"
+        },
+        {
+          "name": "tms",
+          "dtype": "float64"
+        },
+        {
+          "name": "dfy",
+          "dtype": "float64"
+        },
+        {
+          "name": "dfr",
+          "dtype": "float64"
+        },
+        {
+          "name": "infl",
+          "dtype": "float64"
+        },
+        {
+          "name": "ret",
+          "dtype": "float64"
+        },
+        {
+          "name": "retx",
+          "dtype": "float64"
+        },
+        {
+          "name": "rf",
+          "dtype": "float64"
+        },
+        {
+          "name": "rf_comp",
+          "dtype": "float64"
+        },
+        {
+          "name": "eq_prem",
+          "dtype": "float64"
+        },
+        {
+          "name": "eq_prem_log",
+          "dtype": "float64"
+        },
+        {
+          "name": "eq_prem_rfcomp",
+          "dtype": "float64"
+        },
+        {
+          "name": "eq_prem_log_rfcomp",
+          "dtype": "float64"
+        },
+        {
+          "name": "infl_pit",
+          "dtype": "float64"
+        },
+        {
+          "name": "date",
+          "dtype": "datetime[ns]"
+        }
+      ],
+      "date_range": {
+        "first": "1947-06-30T00:00:00",
+        "last": "2025-12-31T00:00:00"
+      },
+      "access_types": [
+        "Public"
+      ],
+      "contact_required": "No",
+      "date_col": "date",
+      "license": "No",
+      "provider_links": [
+        "https://sites.google.com/view/agoyal145"
+      ],
+      "providers": [
+        "Amit Goyal"
+      ],
+      "pull_method": "Web download via Python",
+      "restrictions": "No",
+      "sources": [
+        "Amit Goyal, Welch-Goyal predictor data (updated to 2025)"
+      ],
+      "tags": [
+        "Equity Premium",
+        "Return Predictability",
+        "Welch-Goyal"
+      ],
+      "docs": {
+        "path": "./docs_src/dataframes/predictor_panels.md",
+        "content_hash": "sha256:e0fe4dfb797af2f8f027efac88f2d4e467f28f73b6d76bbceac28d99e5d688d1"
+      }
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:panel_G_semiannual#svar",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "panel_G_semiannual",
+        "part": "svar"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:panel_G_semiannual",
+      "column": "svar",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:panel_G_semiannual#ntis",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "panel_G_semiannual",
+        "part": "ntis"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:panel_G_semiannual",
+      "column": "ntis",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:panel_G_semiannual#tbl",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "panel_G_semiannual",
+        "part": "tbl"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:panel_G_semiannual",
+      "column": "tbl",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:panel_G_semiannual#lty",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "panel_G_semiannual",
+        "part": "lty"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:panel_G_semiannual",
+      "column": "lty",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:panel_G_semiannual#ltr",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "panel_G_semiannual",
+        "part": "ltr"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:panel_G_semiannual",
+      "column": "ltr",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:panel_G_semiannual#tms",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "panel_G_semiannual",
+        "part": "tms"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:panel_G_semiannual",
+      "column": "tms",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:panel_G_semiannual#dfy",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "panel_G_semiannual",
+        "part": "dfy"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:panel_G_semiannual",
+      "column": "dfy",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:panel_G_semiannual#dfr",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "panel_G_semiannual",
+        "part": "dfr"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:panel_G_semiannual",
+      "column": "dfr",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:panel_G_semiannual#infl",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "panel_G_semiannual",
+        "part": "infl"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:panel_G_semiannual",
+      "column": "infl",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:panel_G_semiannual#ret",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "panel_G_semiannual",
+        "part": "ret"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:panel_G_semiannual",
+      "column": "ret",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:panel_G_semiannual#retx",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "panel_G_semiannual",
+        "part": "retx"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:panel_G_semiannual",
+      "column": "retx",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:panel_G_semiannual#rf",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "panel_G_semiannual",
+        "part": "rf"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:panel_G_semiannual",
+      "column": "rf",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:panel_G_semiannual#rf_comp",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "panel_G_semiannual",
+        "part": "rf_comp"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:panel_G_semiannual",
+      "column": "rf_comp",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:panel_G_semiannual#eq_prem",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "panel_G_semiannual",
+        "part": "eq_prem"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:panel_G_semiannual",
+      "column": "eq_prem",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:panel_G_semiannual#eq_prem_log",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "panel_G_semiannual",
+        "part": "eq_prem_log"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:panel_G_semiannual",
+      "column": "eq_prem_log",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:panel_G_semiannual#eq_prem_rfcomp",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "panel_G_semiannual",
+        "part": "eq_prem_rfcomp"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:panel_G_semiannual",
+      "column": "eq_prem_rfcomp",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:panel_G_semiannual#eq_prem_log_rfcomp",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "panel_G_semiannual",
+        "part": "eq_prem_log_rfcomp"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:panel_G_semiannual",
+      "column": "eq_prem_log_rfcomp",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:panel_G_semiannual#infl_pit",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "panel_G_semiannual",
+        "part": "infl_pit"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:panel_G_semiannual",
+      "column": "infl_pit",
+      "declared": false
+    },
+    {
+      "kind": "Dataframe",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:table_C1",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "table_C1"
+      },
+      "pipeline": "gonzalorrd/shen_xiu_2024",
+      "name": "Table C1: Reconciliation of Panel R with Goyal",
+      "description": "One row per series: correlation of our rebuilt series with Goyal's, mean and maximum absolute gap, date of the largest gap, and PASS/FAIL against the pre-registered threshold (Appendix C.3). b/m, eqis and dfr are taken from Goyal and marked as such.",
+      "location": {
+        "kind": "file",
+        "path": "./_data/table_C1.parquet",
+        "modified_at": "2026-12-08T04:31:35Z"
+      },
+      "content_hash": "sha256:c6b55d930407772b4446de30491c8ca8b7a7b53bcb1d2d1552d2eb1bac8a440d",
+      "size_bytes": 7737,
+      "glimpse": "Rows: 18\nColumns: 11\n$ series                <str> 'd/p', 'd/y', 'e/p', 'd/e', 'tbl'\n$ frequency             <str> 'monthly', 'monthly', 'monthly', 'monthly', 'monthly'\n$ source                <str> 'Shiller D12, CRSP price', 'Shiller D12, CRSP price', 'Shiller E12, CRSP price', 'Shiller D12 and E12', 'FRED TB3MS'\n$ class                 <str> 'primary', 'primary', 'primary', 'primary', 'primary'\n$ threshold             <f64> 0.99, 0.99, 0.99, 0.99, 0.99\n$ n                     <i64> 948, 948, 948, 948, 948\n$ corr                  <f64> 0.9999977309876406, 0.9999977301970664, 0.999990670756012, 0.999986921680503, 1.0\n$ mean_abs_gap          <f64> 0.000141391984322602, 0.000141396316143331, 0.00016151338080366536, 0.00020817682387028321, 0.0\n$ max_abs_gap           <f64> 0.02403127484586598, 0.0240236397209066, 0.04420031604203967, 0.033829202493623534, 0.0\n$ date_max_gap <datetime[ns]> 2017-11-30 00:00:00, 2017-12-31 00:00:00, 2025-12-31 00:00:00, 2025-12-31 00:00:00, null\n$ result                <str> 'PASS', 'PASS', 'PASS', 'PASS', 'PASS'\n\n",
+      "last_dates": {
+        "min": "N/A",
+        "max": "N/A"
+      },
+      "row_count": 18,
+      "columns": [
+        {
+          "name": "series",
+          "dtype": "string"
+        },
+        {
+          "name": "frequency",
+          "dtype": "string"
+        },
+        {
+          "name": "source",
+          "dtype": "string"
+        },
+        {
+          "name": "class",
+          "dtype": "string"
+        },
+        {
+          "name": "threshold",
+          "dtype": "float64"
+        },
+        {
+          "name": "n",
+          "dtype": "int64"
+        },
+        {
+          "name": "corr",
+          "dtype": "float64"
+        },
+        {
+          "name": "mean_abs_gap",
+          "dtype": "float64"
+        },
+        {
+          "name": "max_abs_gap",
+          "dtype": "float64"
+        },
+        {
+          "name": "date_max_gap",
+          "dtype": "datetime[ns]"
+        },
+        {
+          "name": "result",
+          "dtype": "string"
+        }
+      ],
+      "access_types": [
+        "WRDS subscription",
+        "Public",
+        "Public",
+        "Public"
+      ],
+      "contact_required": "No",
+      "license": "Yes",
+      "provider_links": [
+        "https://wrds-www.wharton.upenn.edu/",
+        "https://fred.stlouisfed.org/",
+        "https://shillerdata.com/",
+        "https://sites.google.com/view/agoyal145"
+      ],
+      "providers": [
+        "Wharton Research Data Services",
+        "Federal Reserve Bank of St. Louis",
+        "Robert Shiller",
+        "Amit Goyal"
+      ],
+      "pull_method": "Computed by src/validate_data.py from Panels G and R",
+      "restrictions": "Derived from CRSP data licensed through WRDS; do not redistribute.",
+      "sources": [
+        "CRSP (WRDS)",
+        "FRED",
+        "Robert Shiller, ie_data.xls",
+        "Amit Goyal"
+      ],
+      "tags": [
+        "Data Validation",
+        "Welch-Goyal"
+      ],
+      "docs": {
+        "path": "./docs_src/dataframes/validation_exhibits.md",
+        "content_hash": "sha256:16cecea1da66676b97a24df98a50b26b0267e2b611272dcdfccf9c52d64cc6dc"
+      }
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:table_C1#series",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "table_C1",
+        "part": "series"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:table_C1",
+      "column": "series",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:table_C1#frequency",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "table_C1",
+        "part": "frequency"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:table_C1",
+      "column": "frequency",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:table_C1#source",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "table_C1",
+        "part": "source"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:table_C1",
+      "column": "source",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:table_C1#class",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "table_C1",
+        "part": "class"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:table_C1",
+      "column": "class",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:table_C1#threshold",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "table_C1",
+        "part": "threshold"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:table_C1",
+      "column": "threshold",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:table_C1#n",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "table_C1",
+        "part": "n"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:table_C1",
+      "column": "n",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:table_C1#corr",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "table_C1",
+        "part": "corr"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:table_C1",
+      "column": "corr",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:table_C1#mean_abs_gap",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "table_C1",
+        "part": "mean_abs_gap"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:table_C1",
+      "column": "mean_abs_gap",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:table_C1#max_abs_gap",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "table_C1",
+        "part": "max_abs_gap"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:table_C1",
+      "column": "max_abs_gap",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:table_C1#date_max_gap",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "table_C1",
+        "part": "date_max_gap"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:table_C1",
+      "column": "date_max_gap",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:table_C1#result",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "table_C1",
+        "part": "result"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:table_C1",
+      "column": "result",
+      "declared": false
+    },
+    {
+      "kind": "Dataframe",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:table_b1",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "table_b1"
+      },
+      "pipeline": "gonzalorrd/shen_xiu_2024",
+      "name": "Table B1: Our Finance 1 Row of Table 2 next to the Paper's",
+      "description": "One row per model: the paper's out-of-sample R2 and, for each panel, our median across seeds with the 5-95% seed band and the number of seeds.",
+      "location": {
+        "kind": "file",
+        "path": "./_output/table_b1.csv",
+        "modified_at": "2026-12-09T04:02:24Z"
+      },
+      "content_hash": "sha256:ed081825317d496052b75a732af47ab0175b55c4e50a6d56f7d50ee59d411885",
+      "size_bytes": 1006,
+      "glimpse": "Rows: 7\nColumns: 10\n$ model     <str> 'Ridge', 'Lasso', 'OLS', 'RF', 'GBRT'\n$ paper     <f64> 0.8, -12.19, -81.08, 1.3, -14.21\n$ G_median  <f64> 0.279994885175633, -16.628304547278262, -81.63003783075374, 0.7292333935619455, -14.596447493990295\n$ G_low     <f64> -2.7464687492192374, -22.105768795720564, -81.63003783075374, -6.25186805349878, -24.877377538249014\n$ G_high    <f64> 2.5610665341516152, -8.95817374198951, -81.63003783075374, 4.4982322256850855, -5.74344573247025\n$ G_n_seeds <i64> 50, 50, 1, 50, 50\n$ R_median  <f64> 0.7101023645979754, -15.75344126314532, -110.68107403055728, -4.325689971931956, -13.545922093410478\n$ R_low     <f64> -1.9715076834913448, -19.293654046883162, -110.68107403055728, -8.325833705907355, -25.8000847651436\n$ R_high    <f64> 2.780910832004397, -10.193946517654874, -110.68107403055728, 1.4068115550231253, -3.680945789641177\n$ R_n_seeds <i64> 50, 50, 1, 50, 50\n\n",
+      "last_dates": {
+        "min": "N/A",
+        "max": "N/A"
+      },
+      "row_count": 7,
+      "columns": [
+        {
+          "name": "model",
+          "dtype": "string"
+        },
+        {
+          "name": "paper",
+          "dtype": "float64"
+        },
+        {
+          "name": "G_median",
+          "dtype": "float64"
+        },
+        {
+          "name": "G_low",
+          "dtype": "float64"
+        },
+        {
+          "name": "G_high",
+          "dtype": "float64"
+        },
+        {
+          "name": "G_n_seeds",
+          "dtype": "int64"
+        },
+        {
+          "name": "R_median",
+          "dtype": "float64"
+        },
+        {
+          "name": "R_low",
+          "dtype": "float64"
+        },
+        {
+          "name": "R_high",
+          "dtype": "float64"
+        },
+        {
+          "name": "R_n_seeds",
+          "dtype": "int64"
+        }
+      ],
+      "access_types": [
+        "Derived"
+      ],
+      "contact_required": "No",
+      "license": "No",
+      "provider_links": [
+        "https://github.com/Gonzalorrd/shen_xiu_2024"
+      ],
+      "providers": [
+        "This project (finance1_exhibits.py)"
+      ],
+      "pull_method": "Computed by src/finance1_exhibits.py from finance1_r2oos_G.csv and finance1_r2oos_R.csv",
+      "restrictions": "None for these aggregates. The Panel R forecasts behind them, built from CRSP data licensed through WRDS, are not committed.",
+      "sources": [
+        "Derived from Finance 1 Panels G and R"
+      ],
+      "tags": [
+        "Equity Premium",
+        "Return Predictability",
+        "Machine Learning",
+        "Replication"
+      ],
+      "docs": {
+        "path": "./docs_src/dataframes/finance1_results.md",
+        "content_hash": "sha256:f838711f5cf625dbea247a43c06336397f846437e4c9cc964740d6a5455f1c78"
+      }
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:table_b1#model",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "table_b1",
+        "part": "model"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:table_b1",
+      "column": "model",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:table_b1#paper",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "table_b1",
+        "part": "paper"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:table_b1",
+      "column": "paper",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:table_b1#G_median",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "table_b1",
+        "part": "G_median"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:table_b1",
+      "column": "G_median",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:table_b1#G_low",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "table_b1",
+        "part": "G_low"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:table_b1",
+      "column": "G_low",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:table_b1#G_high",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "table_b1",
+        "part": "G_high"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:table_b1",
+      "column": "G_high",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:table_b1#G_n_seeds",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "table_b1",
+        "part": "G_n_seeds"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:table_b1",
+      "column": "G_n_seeds",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:table_b1#R_median",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "table_b1",
+        "part": "R_median"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:table_b1",
+      "column": "R_median",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:table_b1#R_low",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "table_b1",
+        "part": "R_low"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:table_b1",
+      "column": "R_low",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:table_b1#R_high",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "table_b1",
+        "part": "R_high"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:table_b1",
+      "column": "R_high",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:table_b1#R_n_seeds",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "table_b1",
+        "part": "R_n_seeds"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:table_b1",
+      "column": "R_n_seeds",
+      "declared": false
+    },
+    {
+      "kind": "Dataframe",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:table_b1_robustness",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "table_b1_robustness"
+      },
+      "pipeline": "gonzalorrd/shen_xiu_2024",
+      "name": "Table B1 Robustness: the Finance 1 Row under Other Premium Definitions",
+      "description": "Median out-of-sample R2 per panel and model under the main target and five other definitions of the premium, all on the same 5 seeds, so the columns differ only in the target.",
+      "location": {
+        "kind": "file",
+        "path": "./_output/table_b1_robustness.csv",
+        "modified_at": "2026-12-09T04:02:24Z"
+      },
+      "content_hash": "sha256:f532c4f4d7c5dcf1b0e600cdbf419166e0f4ce67d0daca9b938a37725a7a1e5a",
+      "size_bytes": 1832,
+      "glimpse": "Rows: 14\nColumns: 8\n$ panel              <str> 'G', 'G', 'G', 'G', 'G'\n$ model              <str> 'Ridge', 'Lasso', 'OLS', 'RF', 'GBRT'\n$ eq_prem_glp        <f64> 0.3979782287997335, -18.642322925733936, -81.63003783075374, -1.702117544339199, -14.021309411222791\n$ eq_prem_glp_rfcomp <f64> 0.4035505785523918, -18.863020072272143, -81.6210563694014, -0.9203178474022966, -9.30922874595423\n$ eq_prem            <f64> 0.420892691027075, -16.2705761765313, -94.8552438799975, -1.1831816370428516, -9.73374912040197\n$ eq_prem_rfcomp     <f64> 0.3676436201529354, -15.691953872424236, -94.9677525642126, -7.33651619125235, -14.23143875363091\n$ eq_prem_log        <f64> 0.0001604065751448, -19.1925173248003, -82.69594878179976, -1.3877627315180607, -7.943736327561313\n$ eq_prem_log_rfcomp <f64> -0.0776955283179337, -19.73220148400159, -82.6657730920025, 0.2509522391446195, -15.084204766180845\n\n",
+      "last_dates": {
+        "min": "N/A",
+        "max": "N/A"
+      },
+      "row_count": 14,
+      "columns": [
+        {
+          "name": "panel",
+          "dtype": "string"
+        },
+        {
+          "name": "model",
+          "dtype": "string"
+        },
+        {
+          "name": "eq_prem_glp",
+          "dtype": "float64"
+        },
+        {
+          "name": "eq_prem_glp_rfcomp",
+          "dtype": "float64"
+        },
+        {
+          "name": "eq_prem",
+          "dtype": "float64"
+        },
+        {
+          "name": "eq_prem_rfcomp",
+          "dtype": "float64"
+        },
+        {
+          "name": "eq_prem_log",
+          "dtype": "float64"
+        },
+        {
+          "name": "eq_prem_log_rfcomp",
+          "dtype": "float64"
+        }
+      ],
+      "access_types": [
+        "Derived"
+      ],
+      "contact_required": "No",
+      "license": "No",
+      "provider_links": [
+        "https://github.com/Gonzalorrd/shen_xiu_2024"
+      ],
+      "providers": [
+        "This project (finance1_exhibits.py)"
+      ],
+      "pull_method": "Computed by src/finance1_exhibits.py from finance1_r2oos.csv and finance1_r2oos_robustness.csv",
+      "restrictions": "Panel R inputs include CRSP data licensed through WRDS; do not redistribute.",
+      "sources": [
+        "Derived from Finance 1 Panels G and R"
+      ],
+      "tags": [
+        "Equity Premium",
+        "Return Predictability",
+        "Machine Learning",
+        "Replication"
+      ],
+      "docs": {
+        "path": "./docs_src/dataframes/finance1_results.md",
+        "content_hash": "sha256:f838711f5cf625dbea247a43c06336397f846437e4c9cc964740d6a5455f1c78"
+      }
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:table_b1_robustness#panel",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "table_b1_robustness",
+        "part": "panel"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:table_b1_robustness",
+      "column": "panel",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:table_b1_robustness#model",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "table_b1_robustness",
+        "part": "model"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:table_b1_robustness",
+      "column": "model",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:table_b1_robustness#eq_prem_glp",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "table_b1_robustness",
+        "part": "eq_prem_glp"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:table_b1_robustness",
+      "column": "eq_prem_glp",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:table_b1_robustness#eq_prem_glp_rfcomp",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "table_b1_robustness",
+        "part": "eq_prem_glp_rfcomp"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:table_b1_robustness",
+      "column": "eq_prem_glp_rfcomp",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:table_b1_robustness#eq_prem",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "table_b1_robustness",
+        "part": "eq_prem"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:table_b1_robustness",
+      "column": "eq_prem",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:table_b1_robustness#eq_prem_rfcomp",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "table_b1_robustness",
+        "part": "eq_prem_rfcomp"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:table_b1_robustness",
+      "column": "eq_prem_rfcomp",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:table_b1_robustness#eq_prem_log",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "table_b1_robustness",
+        "part": "eq_prem_log"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:table_b1_robustness",
+      "column": "eq_prem_log",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:table_b1_robustness#eq_prem_log_rfcomp",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "table_b1_robustness",
+        "part": "eq_prem_log_rfcomp"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:table_b1_robustness",
+      "column": "eq_prem_log_rfcomp",
+      "declared": false
+    },
+    {
+      "kind": "Dataframe",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:table_c2",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "table_c2"
+      },
+      "pipeline": "gonzalorrd/shen_xiu_2024",
+      "name": "Table C2: The Finance 1 Row Three Ways",
+      "description": "One row per model: the paper's out-of-sample R2 and our median across seeds on Goyal's data (Panel G) over 1965-2021, on our rebuilt data (Panel R) over 1965-2021, and on Panel R over 1965 to the last year.",
+      "location": {
+        "kind": "file",
+        "path": "./_output/table_c2.csv",
+        "modified_at": "2026-12-09T04:02:32Z"
+      },
+      "content_hash": "sha256:deece85a02949608f57023732c3a431efbb8a31d6544f66ac4d324e95c22befd",
+      "size_bytes": 574,
+      "glimpse": "Rows: 7\nColumns: 5\n$ model                  <str> 'Ridge', 'Lasso', 'OLS', 'RF', 'GBRT'\n$ Paper                  <f64> 0.8, -12.19, -81.08, 1.3, -14.21\n$ Goyal (G), 1965-2021   <f64> 0.279994885175633, -16.628304547278262, -81.63003783075374, 0.7292333935619455, -14.596447493990295\n$ Rebuilt (R), 1965-2021 <f64> 0.7101023645979754, -15.75344126314532, -110.68107403055728, -4.325689971931956, -13.545922093410478\n$ Rebuilt (R), 1965-2025 <f64> 0.3601536926464477, -13.09532349214123, -103.43014890782705, -5.84403471922872, -14.47855595475992\n\n",
+      "last_dates": {
+        "min": "N/A",
+        "max": "N/A"
+      },
+      "row_count": 7,
+      "columns": [
+        {
+          "name": "model",
+          "dtype": "string"
+        },
+        {
+          "name": "Paper",
+          "dtype": "float64"
+        },
+        {
+          "name": "Goyal (G), 1965-2021",
+          "dtype": "float64"
+        },
+        {
+          "name": "Rebuilt (R), 1965-2021",
+          "dtype": "float64"
+        },
+        {
+          "name": "Rebuilt (R), 1965-2025",
+          "dtype": "float64"
+        }
+      ],
+      "access_types": [
+        "Derived"
+      ],
+      "contact_required": "No",
+      "license": "No",
+      "provider_links": [
+        "https://github.com/Gonzalorrd/shen_xiu_2024"
+      ],
+      "providers": [
+        "This project (finance1_exhibits.py)"
+      ],
+      "pull_method": "Computed by src/finance1_exhibits.py from finance1_r2oos_G.csv, finance1_r2oos_R.csv and finance1_update_r2oos.csv",
+      "restrictions": "None for these aggregates. The Panel R forecasts behind them, built from CRSP data licensed through WRDS, are not committed.",
+      "sources": [
+        "Derived from Finance 1 Panels G and R"
+      ],
+      "tags": [
+        "Equity Premium",
+        "Return Predictability",
+        "Machine Learning",
+        "Update"
+      ],
+      "docs": {
+        "path": "./docs_src/dataframes/finance1_update.md",
+        "content_hash": "sha256:cb514480dcd060851fd4046f647a1c458dc658ac81a64b38cca72550a9bcc41f"
+      }
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:table_c2#model",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "table_c2",
+        "part": "model"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:table_c2",
+      "column": "model",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:table_c2#Paper",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "dataframe",
+        "name": "table_c2",
+        "part": "Paper"
+      },
+      "dataframe": "gonzalorrd/shen_xiu_2024:table_c2",
+      "column": "Paper",
+      "declared": false
+    },
+    {
+      "kind": "Chart",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:chart/extension_diagnostics",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "chart",
+        "name": "extension_diagnostics"
+      },
+      "pipeline": "gonzalorrd/shen_xiu_2024",
+      "name": "Ridge vs. Lasso: Diagnostics Through Time",
+      "description": "Share of seeds in which Lasso keeps no predictor, and Ridge's effective penalty (lambda-hat / sd of the training target), by year and frequency (Figure C4).",
+      "location": {
+        "kind": "file",
+        "path": "./_output/figure_c4_extension.html",
+        "modified_at": "2026-12-09T04:02:37Z"
+      },
+      "content_hash": "sha256:f0cd367e1d76a107d1fcb13391593ec91d6b001d898c36c984f45f389b88de2b",
+      "size_bytes": 21121,
+      "inputs": [
+        "gonzalorrd/shen_xiu_2024:extension_diagnostics_G"
+      ],
+      "frequency": "Annual averages of each frequency's forecasts",
+      "observation_period": "Calendar year",
+      "release_lag": "None (computed by the pipeline)",
+      "release_timing": "Recomputed with the pipeline",
+      "start_date": "1965-01-31",
+      "tags": [
+        "Equity Premium",
+        "Ridge",
+        "Lasso",
+        "Extension"
+      ],
+      "units": "Percent of seeds (left); penalty, log scale (right)",
+      "docs": {
+        "path": "./docs_src/charts/extension_diagnostics.md",
+        "content_hash": "sha256:0c94e25c60463e84314a1fc7e1dee1be50a350fb3df73d6b4d89c6936ede7e05"
+      }
+    },
+    {
+      "kind": "Chart",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:chart/extension_r2_by_frequency",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "chart",
+        "name": "extension_r2_by_frequency"
+      },
+      "pipeline": "gonzalorrd/shen_xiu_2024",
+      "name": "Ridge vs. Lasso: Out-of-Sample R2 by Frequency",
+      "description": "Out-of-sample R2 of Ridge and Lasso against the historical mean at h = 1, 3, 6 and 12 months, and the Ridge - Lasso gap, with 90% block-bootstrap bands (Figure C3).",
+      "location": {
+        "kind": "file",
+        "path": "./_output/figure_c3_extension.html",
+        "modified_at": "2026-12-09T04:02:37Z"
+      },
+      "content_hash": "sha256:a94574979c84a46073a028a451984beb13cb56df44eeab9b4e1a28644ae4a1e8",
+      "size_bytes": 13599,
+      "inputs": [
+        "gonzalorrd/shen_xiu_2024:extension_results_G"
+      ],
+      "frequency": "Monthly, Quarterly, Semi-annual, Annual",
+      "observation_period": "Whole out-of-sample period (1965-2025): one value per frequency",
+      "release_lag": "None (computed by the pipeline)",
+      "release_timing": "Recomputed with the pipeline",
+      "start_date": "1965-01-31",
+      "tags": [
+        "Equity Premium",
+        "Ridge",
+        "Lasso",
+        "Extension"
+      ],
+      "units": "Percent (R2); percentage points (gap)",
+      "docs": {
+        "path": "./docs_src/charts/extension_r2_by_frequency.md",
+        "content_hash": "sha256:b1019ff8fa5c2da7719e6daa600d7afd662a89d08ab9d02b25246e6472bc1eb5"
+      }
+    },
+    {
+      "kind": "Chart",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:chart/figure_b1",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "chart",
+        "name": "figure_b1"
+      },
+      "pipeline": "gonzalorrd/shen_xiu_2024",
+      "name": "Figure B1: Cumulative Gain over the Prevailing Mean (Finance 1)",
+      "description": "For each Finance 1 model on Panel G, the running sum of the benchmark's squared forecast errors minus the model's, as a percent of the benchmark's total, 1965-2021; each line ends at the model's R2oos. Shrinkage methods are drawn next to their sparse counterparts.",
+      "location": {
+        "kind": "file",
+        "path": "./_output/figure_b1.html",
+        "modified_at": "2026-12-09T04:02:27Z"
+      },
+      "content_hash": "sha256:555b2db8969a4d2d089219b510387172f3cd8d6c494d27d87b5fbab4ad587b44",
+      "size_bytes": 22690,
+      "inputs": [
+        "gonzalorrd/shen_xiu_2024:finance1_forecasts_G"
+      ],
+      "frequency": "Annual",
+      "observation_period": "Year end",
+      "release_lag": "N/A",
+      "release_timing": "N/A",
+      "seasonal_adjustment": "None",
+      "start_date": "1965",
+      "tags": [
+        "Equity Premium",
+        "Return Predictability",
+        "Machine Learning",
+        "Replication"
+      ],
+      "units": "Percent of the benchmark's total squared error",
+      "docs": {
+        "path": "./docs_src/charts/figure_b1.md",
+        "content_hash": "sha256:7ecb548f60e07311536f7b62251962d3c1afe6410cbb07d3a34147527e84402f"
+      }
+    },
+    {
+      "kind": "Chart",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:chart/figure_c2",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "chart",
+        "name": "figure_c2"
+      },
+      "pipeline": "gonzalorrd/shen_xiu_2024",
+      "name": "Figure C2: Cumulative Gain over the Prevailing Mean, Updated through 2025",
+      "description": "Figure B1 on our rebuilt Panel R through the latest year, with the years after the paper's sample (2022 onward) shaded; each line ends at the model's 1965-2025 R2oos. Drawn from the committed cumulative gains, so a clean clone builds it without the update's forecasts or WRDS.",
+      "location": {
+        "kind": "file",
+        "path": "./_output/figure_c2.html",
+        "modified_at": "2026-12-09T04:02:30Z"
+      },
+      "content_hash": "sha256:497ca704ef6799196e754be89966e120507dc6248cfbb32900ad41423863a9bc",
+      "size_bytes": 23914,
+      "inputs": [
+        "gonzalorrd/shen_xiu_2024:finance1_update_cumulative_gain"
+      ],
+      "frequency": "Annual",
+      "observation_period": "Year end",
+      "release_lag": "N/A",
+      "release_timing": "N/A",
+      "seasonal_adjustment": "None",
+      "start_date": "1965",
+      "tags": [
+        "Equity Premium",
+        "Return Predictability",
+        "Machine Learning",
+        "Update"
+      ],
+      "units": "Percent of the benchmark's total squared error",
+      "docs": {
+        "path": "./docs_src/charts/figure_c2.md",
+        "content_hash": "sha256:46776d95f7e9ae96a6cc9674d527193a1aca595e25a1a331435c3b5fca41fb9b"
+      }
+    },
+    {
+      "kind": "Notebook",
+      "version": "chartbook/v1",
+      "id": "gonzalorrd/shen_xiu_2024:notebook/04_data_tour",
+      "ref": {
+        "scope": "gonzalorrd",
+        "pipeline": "shen_xiu_2024",
+        "kind": "notebook",
+        "name": "04_data_tour"
+      },
+      "pipeline": "gonzalorrd/shen_xiu_2024",
+      "name": "A Tour of the Cleaned Data",
+      "description": "The predictor panels behind Table 2 and the extension: what is in them, how the rebuilt data (Panel R) compare with Goyal's (Panel G), the Finance 1 target, the frequency ladder, and the known problems in the data. Sections from the rest of the team at the end.",
+      "location": {
+        "kind": "file",
+        "path": "_output/04_data_tour.ipynb",
+        "modified_at": "2026-12-09T04:02:52Z"
+      },
+      "content_hash": "sha256:1529cc9d11a1c248659d3cc82d5d2c5975b9318ad38c4091641a627871fcf6ff",
+      "size_bytes": 725191
+    }
+  ]
+}

@@ -1,0 +1,1010 @@
+
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="./" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>shen_xiu_2024 &#8212; shen_xiu_2024</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="_static/styles/theme.css?digest=90905a2f556bf617f1a9" rel="stylesheet" />
+<link href="_static/styles/pydata-sphinx-theme.css?digest=90905a2f556bf617f1a9" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
+    <link rel="stylesheet" type="text/css" href="_static/styles/sphinx-book-theme.css?v=4418a689" />
+    <link rel="stylesheet" type="text/css" href="_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
+    <link rel="stylesheet" type="text/css" href="_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="_static/sphinx-design.min.css?v=6a604523" />
+    <link rel="stylesheet" type="text/css" href="_static/custom.css?v=1e83680c" />
+    <link rel="stylesheet" type="text/css" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
+<link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
+
+    <script src="_static/documentation_options.js?v=b9472d72"></script>
+    <script src="_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="_static/copybutton.js?v=f281be69"></script>
+    <script src="_static/scripts/sphinx-book-theme.js?v=fab101a9"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="_static/design-tabs.js?v=fcb327ea"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'index';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
+    <script src="_static/chartbook-freshness.js?v=8268199e"></script>
+    <link rel="icon" href="_static/favicon.ico"/>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Project Overview" href="project_overview.html" /> 
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="" />
+  
+    
+    <script src="_static/searchtools.js"></script>
+    <script src="_static/language_data.js"></script>
+    <script src="searchindex.js"></script>
+     
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search this book..."
+         aria-label="Search this book..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class="col-lg-9 navbar-header-items">
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+    <button class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+        
+      
+      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+    
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="#">
+  
+  
+  
+  
+  
+    
+    
+      
+    
+    
+    <img src="_static/logo.png" class="logo__image only-light" alt="shen_xiu_2024 - Home"/>
+    <img src="_static/logo.png" class="logo__image only-dark pst-js-only" alt="shen_xiu_2024 - Home"/>
+  
+  
+</a></div>
+        <div class="sidebar-primary-item">
+
+<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button></div>
+        <div class="sidebar-primary-item"><nav class="bd-links bd-docs-nav" aria-label="Main">
+    <div class="bd-toc-item navbar-nav active">
+        
+        <ul class="nav bd-sidenav bd-sidenav__home-link">
+            <li class="toctree-l1 current active">
+                <a class="reference internal" href="#">
+                    shen_xiu_2024
+                </a>
+            </li>
+        </ul>
+        <p aria-level="2" class="caption" role="heading"><span class="caption-text">Project Notes</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1 has-children"><a class="reference internal" href="project_overview.html">Project Overview</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="project_overview/goals.html">Goals</a></li>
+<li class="toctree-l2"><a class="reference internal" href="project_overview/data_sources.html">Data Sources</a></li>
+<li class="toctree-l2"><a class="reference internal" href="project_overview/methodology.html">Methodology</a></li>
+</ul>
+</details></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Notebooks 📖</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="cb/notebooks/gonzalorrd--shen_xiu_2024/04_data_tour.html">A Tour of the Cleaned Data</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Pipeline Charts 📈</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="cb/charts.html">Chart List</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Pipeline Dataframes 📊</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/gonzalorrd--shen_xiu_2024/extension_diagnostics_G.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">gonzalorrd/shen_xiu_2024:extension_diagnostics_G</span></code> - Extension: Ridge vs. Lasso by Frequency (Diagnostics)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/gonzalorrd--shen_xiu_2024/extension_results_G.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">gonzalorrd/shen_xiu_2024:extension_results_G</span></code> - Extension: Ridge vs. Lasso by Frequency (Results)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/gonzalorrd--shen_xiu_2024/finance1_forecasts_G.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">gonzalorrd/shen_xiu_2024:finance1_forecasts_G</span></code> - Finance 1 Out-of-Sample Forecasts on Panel G (Table 2 replication)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/gonzalorrd--shen_xiu_2024/finance1_nn_centred.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">gonzalorrd/shen_xiu_2024:finance1_nn_centred</span></code> - Finance 1 Rule 4: Networks on a Centred Lambda Grid</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/gonzalorrd--shen_xiu_2024/finance1_nn_wide_grid.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">gonzalorrd/shen_xiu_2024:finance1_nn_wide_grid</span></code> - Finance 1 Rule 4: the Networks’ CV Choices on a Wider Lambda Grid</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/gonzalorrd--shen_xiu_2024/finance1_panel_G.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">gonzalorrd/shen_xiu_2024:finance1_panel_G</span></code> - Finance 1 Panel G (annual, 16 predictors)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/gonzalorrd--shen_xiu_2024/finance1_r2oos.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">gonzalorrd/shen_xiu_2024:finance1_r2oos</span></code> - Finance 1 Out-of-Sample R2 by Seed (Table 2 replication)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/gonzalorrd--shen_xiu_2024/finance1_r2oos_robustness.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">gonzalorrd/shen_xiu_2024:finance1_r2oos_robustness</span></code> - Finance 1 Out-of-Sample R2 under Other Premium Definitions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/gonzalorrd--shen_xiu_2024/finance1_rf_cv_trees.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">gonzalorrd/shen_xiu_2024:finance1_rf_cv_trees</span></code> - Finance 1 Rule 3: the Forest Scored with 50 and 500 CV Trees</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/gonzalorrd--shen_xiu_2024/finance1_update_cumulative_gain.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">gonzalorrd/shen_xiu_2024:finance1_update_cumulative_gain</span></code> - Finance 1 Update: Cumulative Gain over the Prevailing Mean (Figure C2’s lines)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/gonzalorrd--shen_xiu_2024/finance1_update_r2oos.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">gonzalorrd/shen_xiu_2024:finance1_update_r2oos</span></code> - Finance 1 Update: Out-of-Sample R2 by Seed (Panel R through the latest year)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/gonzalorrd--shen_xiu_2024/panel_G_annual.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">gonzalorrd/shen_xiu_2024:panel_G_annual</span></code> - Predictor Panel G, Annual (aggregated)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/gonzalorrd--shen_xiu_2024/panel_G_monthly.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">gonzalorrd/shen_xiu_2024:panel_G_monthly</span></code> - Predictor Panel G, Monthly</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/gonzalorrd--shen_xiu_2024/panel_G_quarterly.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">gonzalorrd/shen_xiu_2024:panel_G_quarterly</span></code> - Predictor Panel G, Quarterly</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/gonzalorrd--shen_xiu_2024/panel_G_semiannual.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">gonzalorrd/shen_xiu_2024:panel_G_semiannual</span></code> - Predictor Panel G, Semi-annual</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/gonzalorrd--shen_xiu_2024/table_b1.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">gonzalorrd/shen_xiu_2024:table_b1</span></code> - Table B1: Our Finance 1 Row of Table 2 next to the Paper’s</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/gonzalorrd--shen_xiu_2024/table_b1_robustness.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">gonzalorrd/shen_xiu_2024:table_b1_robustness</span></code> - Table B1 Robustness: the Finance 1 Row under Other Premium Definitions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/gonzalorrd--shen_xiu_2024/table_C1.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">gonzalorrd/shen_xiu_2024:table_C1</span></code> - Table C1: Reconciliation of Panel R with Goyal</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/gonzalorrd--shen_xiu_2024/table_c2.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">gonzalorrd/shen_xiu_2024:table_c2</span></code> - Table C2: The Finance 1 Row Three Ways</a></li>
+</ul>
+
+    </div>
+</nav></div>
+        <div class="sidebar-primary-item">
+<div class="ablog-sidebar-item ablog__categories">
+  <h3>
+    <a href="cb/charts/index/category.html">Categories</a>
+  </h3>
+  <ul>
+     
+    <li>
+      <a href="cb/charts/index/category/equity-premium.html">Equity Premium (4)</a>
+    </li>
+      
+    <li>
+      <a href="cb/charts/index/category/extension.html">Extension (2)</a>
+    </li>
+      
+    <li>
+      <a href="cb/charts/index/category/lasso.html">Lasso (2)</a>
+    </li>
+      
+    <li>
+      <a href="cb/charts/index/category/machine-learning.html">Machine Learning (2)</a>
+    </li>
+      
+    <li>
+      <a href="cb/charts/index/category/replication.html">Replication (1)</a>
+    </li>
+      
+    <li>
+      <a href="cb/charts/index/category/return-predictability.html">Return Predictability (2)</a>
+    </li>
+      
+    <li>
+      <a href="cb/charts/index/category/ridge.html">Ridge (2)</a>
+    </li>
+      
+    <li>
+      <a href="cb/charts/index/category/update.html">Update (1)</a>
+    </li>
+     
+  </ul>
+</div>
+</div>
+        <div class="sidebar-primary-item">
+<div class="ablog-sidebar-item ablog__tagcloud">
+  <link
+    rel="stylesheet"
+    href="_static/ablog/tagcloud.css"
+    type="text/css"
+  />
+  <h3><a href="cb/charts/index/tag.html">Tags</a></h3>
+  <ul class="ablog-cloud">
+     
+    <li class="ablog-cloud ablog-cloud-5">
+      <a href="cb/charts/index/tag/amit-goyal.html">Amit Goyal</a>
+    </li>
+      
+    <li class="ablog-cloud ablog-cloud-1">
+      <a href="cb/charts/index/tag/derived-from-finance-1-panel-g.html">Derived from Finance 1 Panel G</a>
+    </li>
+      
+    <li class="ablog-cloud ablog-cloud-1">
+      <a href="cb/charts/index/tag/derived-from-finance-1-panel-r.html">Derived from Finance 1 Panel R</a>
+    </li>
+      
+    <li class="ablog-cloud ablog-cloud-5">
+      <a href="cb/charts/index/tag/welch-goyal-predictor-data-updated-to-2025.html">Welch-Goyal predictor data (updated to 2025)</a>
+    </li>
+     
+  </ul>
+</div>
+</div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+
+<div class="sbt-scroll-pixel-helper"></div>
+
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item"><button class="sidebar-toggle primary-toggle btn btn-sm" title="Toggle primary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+  <span class="fa-solid fa-bars"></span>
+</button></div>
+      
+    </div>
+  
+  
+    <div class="header-article-items__end">
+      
+        <div class="header-article-item">
+
+<div class="article-header-buttons">
+
+
+
+
+
+<div class="dropdown dropdown-download-buttons">
+  <button class="btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Download this page">
+    <i class="fas fa-download"></i>
+  </button>
+  <ul class="dropdown-menu">
+      
+      
+      
+      <li><a href="_sources/index.md" target="_blank"
+   class="btn btn-sm btn-download-source-button dropdown-item"
+   title="Download source file"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-file"></i>
+  </span>
+<span class="btn__text-container">.md</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li>
+<button onclick="window.print()"
+  class="btn btn-sm btn-download-pdf-button dropdown-item"
+  title="Print to PDF"
+  data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-file-pdf"></i>
+  </span>
+<span class="btn__text-container">.pdf</span>
+</button>
+</li>
+      
+  </ul>
+</div>
+
+
+
+
+<button onclick="toggleFullScreen()"
+  class="btn btn-sm btn-fullscreen-button pst-navbar-icon"
+  title="Fullscreen mode"
+  data-bs-placement="bottom" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-expand"></i>
+  </span>
+
+</button>
+
+
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>Light</button></li>
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>Dark</button></li>
+  </ul>
+</div>
+
+
+<button class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+</button>
+<button class="sidebar-toggle secondary-toggle btn btn-sm pst-navbar-icon" title="Toggle secondary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <span class="fa-solid fa-list"></span>
+</button>
+</div></div>
+      
+    </div>
+  
+</div>
+</div>
+              
+              
+
+<div id="jb-print-docs-body" class="onlyprint">
+    <h1>shen_xiu_2024</h1>
+    <!-- Table of contents -->
+    <div id="print-main-content">
+        <div id="jb-print-toc">
+            
+            <div>
+                <h2> Contents </h2>
+            </div>
+            <nav aria-label="Page">
+                <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#table-of-contents">Table of Contents</a><ul class="nav section-nav flex-column">
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pipeline-specs">Pipeline Specs</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#about-this-project">About this project</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#extension">Extension</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#quick-start">Quick Start</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#what-you-need">1. What you need</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#set-up-the-environment">2. Set up the environment</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#add-your-wrds-username">3. Add your WRDS username</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#run-the-pipeline">4. Run the pipeline</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#how-the-project-is-configured">How the project is configured</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#repository-layout">Repository layout</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#monte-carlo-of-figure-5-and-table-1">Monte Carlo of Figure 5 and Table 1</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#finance-1-of-table-2-and-the-update">Finance 1 of Table 2, and the update</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#tests">Tests</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#formatting">Formatting</a></li>
+</ul>
+            </nav>
+        </div>
+    </div>
+</div>
+
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                   <section class="tex2jax_ignore mathjax_ignore" id="shen-xiu-2024">
+<h1>shen_xiu_2024<a class="headerlink" href="#shen-xiu-2024" title="Link to this heading">#</a></h1>
+<p class="cb-freshness">Code updated <time class="cb-relative-time" datetime="2026-12-09T04:03:44+00:00" title="2026-12-09 04:03 UTC">2026-12-09</time></p><p>Last updated: 2026-12-09 04:04:03 UTC</p>
+<div class="toctree-wrapper compound">
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Project Notes</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="project_overview.html">Project Overview</a></li>
+</ul>
+</div>
+<section id="table-of-contents">
+<h2>Table of Contents<a class="headerlink" href="#table-of-contents" title="Link to this heading">#</a></h2>
+<div class="toctree-wrapper compound">
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Notebooks 📖</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cb/notebooks/gonzalorrd--shen_xiu_2024/04_data_tour.html">A Tour of the Cleaned Data</a></li>
+</ul>
+</div>
+<div class="toctree-wrapper compound">
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Pipeline Charts 📈</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cb/charts.html">Chart List</a></li>
+</ul>
+</div>
+<ul class="postlist-style-none postlist simple">
+<li class="ablog-post"><p class="ablog-post-title"><a class="reference internal" href="cb/charts/gonzalorrd--shen_xiu_2024.extension_r2_by_frequency.html">Chart: Ridge vs. Lasso: Out-of-Sample R2 by Frequency</a></p></li>
+<li class="ablog-post"><p class="ablog-post-title"><a class="reference internal" href="cb/charts/gonzalorrd--shen_xiu_2024.extension_diagnostics.html">Chart: Ridge vs. Lasso: Diagnostics Through Time</a></p></li>
+<li class="ablog-post"><p class="ablog-post-title"><a class="reference internal" href="cb/charts/gonzalorrd--shen_xiu_2024.figure_c2.html">Chart: Figure C2: Cumulative Gain over the Prevailing Mean, Updated through 2025</a></p></li>
+<li class="ablog-post"><p class="ablog-post-title"><a class="reference internal" href="cb/charts/gonzalorrd--shen_xiu_2024.figure_b1.html">Chart: Figure B1: Cumulative Gain over the Prevailing Mean (Finance 1)</a></p></li>
+</ul>
+<div class="toctree-wrapper compound">
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Pipeline Dataframes 📊</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/gonzalorrd--shen_xiu_2024/extension_diagnostics_G.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">gonzalorrd/shen_xiu_2024:extension_diagnostics_G</span></code> - Extension: Ridge vs. Lasso by Frequency (Diagnostics)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/gonzalorrd--shen_xiu_2024/extension_results_G.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">gonzalorrd/shen_xiu_2024:extension_results_G</span></code> - Extension: Ridge vs. Lasso by Frequency (Results)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/gonzalorrd--shen_xiu_2024/finance1_forecasts_G.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">gonzalorrd/shen_xiu_2024:finance1_forecasts_G</span></code> - Finance 1 Out-of-Sample Forecasts on Panel G (Table 2 replication)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/gonzalorrd--shen_xiu_2024/finance1_nn_centred.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">gonzalorrd/shen_xiu_2024:finance1_nn_centred</span></code> - Finance 1 Rule 4: Networks on a Centred Lambda Grid</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/gonzalorrd--shen_xiu_2024/finance1_nn_wide_grid.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">gonzalorrd/shen_xiu_2024:finance1_nn_wide_grid</span></code> - Finance 1 Rule 4: the Networks’ CV Choices on a Wider Lambda Grid</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/gonzalorrd--shen_xiu_2024/finance1_panel_G.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">gonzalorrd/shen_xiu_2024:finance1_panel_G</span></code> - Finance 1 Panel G (annual, 16 predictors)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/gonzalorrd--shen_xiu_2024/finance1_r2oos.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">gonzalorrd/shen_xiu_2024:finance1_r2oos</span></code> - Finance 1 Out-of-Sample R2 by Seed (Table 2 replication)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/gonzalorrd--shen_xiu_2024/finance1_r2oos_robustness.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">gonzalorrd/shen_xiu_2024:finance1_r2oos_robustness</span></code> - Finance 1 Out-of-Sample R2 under Other Premium Definitions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/gonzalorrd--shen_xiu_2024/finance1_rf_cv_trees.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">gonzalorrd/shen_xiu_2024:finance1_rf_cv_trees</span></code> - Finance 1 Rule 3: the Forest Scored with 50 and 500 CV Trees</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/gonzalorrd--shen_xiu_2024/finance1_update_cumulative_gain.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">gonzalorrd/shen_xiu_2024:finance1_update_cumulative_gain</span></code> - Finance 1 Update: Cumulative Gain over the Prevailing Mean (Figure C2’s lines)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/gonzalorrd--shen_xiu_2024/finance1_update_r2oos.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">gonzalorrd/shen_xiu_2024:finance1_update_r2oos</span></code> - Finance 1 Update: Out-of-Sample R2 by Seed (Panel R through the latest year)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/gonzalorrd--shen_xiu_2024/panel_G_annual.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">gonzalorrd/shen_xiu_2024:panel_G_annual</span></code> - Predictor Panel G, Annual (aggregated)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/gonzalorrd--shen_xiu_2024/panel_G_monthly.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">gonzalorrd/shen_xiu_2024:panel_G_monthly</span></code> - Predictor Panel G, Monthly</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/gonzalorrd--shen_xiu_2024/panel_G_quarterly.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">gonzalorrd/shen_xiu_2024:panel_G_quarterly</span></code> - Predictor Panel G, Quarterly</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/gonzalorrd--shen_xiu_2024/panel_G_semiannual.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">gonzalorrd/shen_xiu_2024:panel_G_semiannual</span></code> - Predictor Panel G, Semi-annual</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/gonzalorrd--shen_xiu_2024/table_b1.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">gonzalorrd/shen_xiu_2024:table_b1</span></code> - Table B1: Our Finance 1 Row of Table 2 next to the Paper’s</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/gonzalorrd--shen_xiu_2024/table_b1_robustness.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">gonzalorrd/shen_xiu_2024:table_b1_robustness</span></code> - Table B1 Robustness: the Finance 1 Row under Other Premium Definitions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/gonzalorrd--shen_xiu_2024/table_C1.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">gonzalorrd/shen_xiu_2024:table_C1</span></code> - Table C1: Reconciliation of Panel R with Goyal</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/gonzalorrd--shen_xiu_2024/table_c2.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">gonzalorrd/shen_xiu_2024:table_c2</span></code> - Table C2: The Finance 1 Row Three Ways</a></li>
+</ul>
+</div>
+</section>
+<section id="pipeline-specs">
+<h2>Pipeline Specs<a class="headerlink" href="#pipeline-specs" title="Link to this heading">#</a></h2>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Pipeline Name</p></th>
+<th class="head"><p>shen_xiu_2024</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Pipeline ID</p></td>
+<td><p><a class="reference internal" href="#"><span class="std std-doc">gonzalorrd/shen_xiu_2024</span></a></p></td>
+</tr>
+<tr class="row-odd"><td><p>Maintainer</p></td>
+<td><p>Fernando Perez-Millan, Emilio Diaz, Alexander Cruz, Gonzalo Romero</p></td>
+</tr>
+<tr class="row-even"><td><p>Contributors</p></td>
+<td><p>Fernando Perez-Millan, Emilio Diaz, Alexander Cruz, Gonzalo Romero</p></td>
+</tr>
+<tr class="row-odd"><td><p>Repository</p></td>
+<td><p><a class="github reference external" href="https://github.com/Gonzalorrd/shen_xiu_2024">Gonzalorrd/shen_xiu_2024</a></p></td>
+</tr>
+<tr class="row-even"><td><p>Date of Last Code Update</p></td>
+<td><p>2026-12-09 04:03:44 UTC</p></td>
+</tr>
+<tr class="row-odd"><td><p>OS Compatibility</p></td>
+<td><p>Windows, Linux, macOS</p></td>
+</tr>
+<tr class="row-even"><td><p>Linked Dataframes</p></td>
+<td><p><a class="reference internal" href="cb/dataframes/gonzalorrd--shen_xiu_2024/extension_diagnostics_G.html"><span class="std std-doc">gonzalorrd/shen_xiu_2024:extension_diagnostics_G</span></a><br>  <a class="reference internal" href="cb/dataframes/gonzalorrd--shen_xiu_2024/extension_results_G.html"><span class="std std-doc">gonzalorrd/shen_xiu_2024:extension_results_G</span></a><br>  <a class="reference internal" href="cb/dataframes/gonzalorrd--shen_xiu_2024/finance1_forecasts_G.html"><span class="std std-doc">gonzalorrd/shen_xiu_2024:finance1_forecasts_G</span></a><br>  <a class="reference internal" href="cb/dataframes/gonzalorrd--shen_xiu_2024/finance1_nn_centred.html"><span class="std std-doc">gonzalorrd/shen_xiu_2024:finance1_nn_centred</span></a><br>  <a class="reference internal" href="cb/dataframes/gonzalorrd--shen_xiu_2024/finance1_nn_wide_grid.html"><span class="std std-doc">gonzalorrd/shen_xiu_2024:finance1_nn_wide_grid</span></a><br>  <a class="reference internal" href="cb/dataframes/gonzalorrd--shen_xiu_2024/finance1_panel_G.html"><span class="std std-doc">gonzalorrd/shen_xiu_2024:finance1_panel_G</span></a><br>  <a class="reference internal" href="cb/dataframes/gonzalorrd--shen_xiu_2024/finance1_r2oos.html"><span class="std std-doc">gonzalorrd/shen_xiu_2024:finance1_r2oos</span></a><br>  <a class="reference internal" href="cb/dataframes/gonzalorrd--shen_xiu_2024/finance1_r2oos_robustness.html"><span class="std std-doc">gonzalorrd/shen_xiu_2024:finance1_r2oos_robustness</span></a><br>  <a class="reference internal" href="cb/dataframes/gonzalorrd--shen_xiu_2024/finance1_rf_cv_trees.html"><span class="std std-doc">gonzalorrd/shen_xiu_2024:finance1_rf_cv_trees</span></a><br>  <a class="reference internal" href="cb/dataframes/gonzalorrd--shen_xiu_2024/finance1_update_cumulative_gain.html"><span class="std std-doc">gonzalorrd/shen_xiu_2024:finance1_update_cumulative_gain</span></a><br>  <a class="reference internal" href="cb/dataframes/gonzalorrd--shen_xiu_2024/finance1_update_r2oos.html"><span class="std std-doc">gonzalorrd/shen_xiu_2024:finance1_update_r2oos</span></a><br>  <a class="reference internal" href="cb/dataframes/gonzalorrd--shen_xiu_2024/panel_G_annual.html"><span class="std std-doc">gonzalorrd/shen_xiu_2024:panel_G_annual</span></a><br>  <a class="reference internal" href="cb/dataframes/gonzalorrd--shen_xiu_2024/panel_G_monthly.html"><span class="std std-doc">gonzalorrd/shen_xiu_2024:panel_G_monthly</span></a><br>  <a class="reference internal" href="cb/dataframes/gonzalorrd--shen_xiu_2024/panel_G_quarterly.html"><span class="std std-doc">gonzalorrd/shen_xiu_2024:panel_G_quarterly</span></a><br>  <a class="reference internal" href="cb/dataframes/gonzalorrd--shen_xiu_2024/panel_G_semiannual.html"><span class="std std-doc">gonzalorrd/shen_xiu_2024:panel_G_semiannual</span></a><br>  <a class="reference internal" href="cb/dataframes/gonzalorrd--shen_xiu_2024/table_b1.html"><span class="std std-doc">gonzalorrd/shen_xiu_2024:table_b1</span></a><br>  <a class="reference internal" href="cb/dataframes/gonzalorrd--shen_xiu_2024/table_b1_robustness.html"><span class="std std-doc">gonzalorrd/shen_xiu_2024:table_b1_robustness</span></a><br>  <a class="reference internal" href="cb/dataframes/gonzalorrd--shen_xiu_2024/table_C1.html"><span class="std std-doc">gonzalorrd/shen_xiu_2024:table_C1</span></a><br>  <a class="reference internal" href="cb/dataframes/gonzalorrd--shen_xiu_2024/table_c2.html"><span class="std std-doc">gonzalorrd/shen_xiu_2024:table_c2</span></a><br></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong>Build Commands:</strong></p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">doit</span>
+</pre></div>
+</div>
+</section>
+<section id="about-this-project">
+<h2>About this project<a class="headerlink" href="#about-this-project" title="Link to this heading">#</a></h2>
+<p>Replication and extension of Shen and Xiu (2024), Can Machines Learn Weak Signals? Ridge vs Lasso under weak signals: Monte Carlo (Figure 5) and the market equity premium (Table 2, Finance 1), with predictors rebuilt from Shiller, FRED, and CRSP and reconciled against Goyal’s posted data.</p>
+</section>
+<section id="extension">
+<h2>Extension<a class="headerlink" href="#extension" title="Link to this heading">#</a></h2>
+<p><strong>What we agreed.</strong> We compare Ridge and Lasso on the US equity premium at four frequencies: monthly, quarterly, semi-annual and annual (h = 1, 3, 6 and 12 months). Each frequency uses one-step-ahead forecasts. This applies the paper’s method at new frequencies. Sampling every h months removes the overlapping-returns problem by construction, so we don’t have to correct for it afterwards. (This is “design B” in our pitch notes, chosen over overlapping h-month targets with HAC corrections.)</p>
+<p><strong>Why it adds something the paper lacks.</strong> In the paper’s theory, the winner between shrinkage (Ridge) and selection (Lasso) depends on signal strength. The equity-premium evidence (Table 2, Finance 1) uses a single annual frequency, so signal strength never varies. Moving up the frequency ladder raises the predictable share of each period’s return. It also moves the problem along the paper’s p/n axis, from 14/204 ≈ 0.07 to 14/17 ≈ 0.82 in the first window. Table 2 also reports no forecast-comparison test and no sensitivity to the random CV folds, so we add both.</p>
+<p><strong>Who would clone it.</strong> A researcher choosing a regularizer for a market-timing model at their own rebalancing frequency, who today has only an annual result to go on. They run <code class="docutils literal notranslate"><span class="pre">doit</span></code> and get Ridge vs. Lasso at that frequency, with proper tests and a diagnostic of whether their problem is in the weak-signal regime. Anyone using the Welch–Goyal predictors can add a predictor or a model and rerun the whole comparison.</p>
+<p><strong>Design.</strong> The code is in <code class="docutils literal notranslate"><span class="pre">src/run_extension.py</span></code>.</p>
+<ul class="simple">
+<li><p><strong>Data:</strong> Welch–Goyal panels at the four frequencies, aggregated from monthly data with the same rules at every frequency.</p>
+<ul>
+<li><p>Target: the log equity premium on compounded T-bills (<code class="docutils literal notranslate"><span class="pre">TARGET</span></code>).</p></li>
+<li><p>Predictors: the 14 monthly Welch–Goyal predictors, with release-lagged inflation (<code class="docutils literal notranslate"><span class="pre">infl_pit</span></code>), so that every forecast uses only published data.</p></li>
+<li><p>The panels come from <code class="docutils literal notranslate"><span class="pre">src/build_predictors.py</span></code>. Panel G (Goyal’s posted workbook) gives the headline results; Panel R (rebuilt from primary sources, needs WRDS) runs through the same code as a robustness check, and its verdicts are the same.</p></li>
+</ul>
+</li>
+<li><p><strong>Forecasts:</strong> expanding window, training targets from 1948, out-of-sample forecasts from 1965 through <code class="docutils literal notranslate"><span class="pre">END_DATE</span></code>.</p>
+<ul>
+<li><p>Every model is refit and retuned at every forecast origin.</p></li>
+<li><p>To forecast period t, we train on (y_s, x_{s-1}) for s &lt; t, so no training target overlaps the forecast.</p></li>
+<li><p>Forecast counts: 732, 244, 122 and 61.</p></li>
+</ul>
+</li>
+<li><p><strong>Models:</strong></p>
+<ul>
+<li><p>Ridge and Lasso: glmnet-style (<code class="docutils literal notranslate"><span class="pre">penalized.fit_cv</span></code>, which follows <code class="docutils literal notranslate"><span class="pre">cv.glmnet</span></code>), with λ chosen by the paper’s random 10-fold CV, and the same folds for both models at each origin.</p></li>
+<li><p>OLS, for reference.</p></li>
+<li><p>The prevailing mean, as the benchmark.</p></li>
+</ul>
+</li>
+<li><p><strong>Seeds:</strong> the CV folds are random, so every frequency is run under 20 seeds derived from one committed constant. Headline numbers are medians across seeds, the same rule as our Finance 1 replication. Seed ranges are reported.</p></li>
+<li><p><strong>Inference:</strong></p>
+<ul>
+<li><p>Out-of-sample R² against the prevailing mean, with 90% moving-block bootstrap bands.</p></li>
+<li><p>Diebold–Mariano with the Harvey–Leybourne–Newbold correction for Ridge vs. Lasso.</p></li>
+<li><p>Clark–West for each model vs. the benchmark.</p></li>
+<li><p>Errors are one-step-ahead and non-overlapping, so no long HAC lag is needed.</p></li>
+</ul>
+</li>
+<li><p><strong>Diagnostics from the theory:</strong></p>
+<ul>
+<li><p>The share of windows in which Lasso keeps no predictor, the real-data counterpart of Table 1’s “#Zero”.</p></li>
+<li><p>Ridge’s CV-chosen λ̂, which Theorem 3 says falls as signals strengthen.</p></li>
+</ul>
+</li>
+</ul>
+<p><strong>Hypotheses and decision rules.</strong> These were fixed before any extension result was computed.</p>
+<ul class="simple">
+<li><p><strong>H1: Ridge beats Lasso at every frequency.</strong></p>
+<ul>
+<li><p>It holds at a frequency if Ridge’s median out-of-sample R² exceeds Lasso’s.</p></li>
+<li><p>The difference is significant if the one-sided Diebold–Mariano p-value is below 0.05 (median across seeds).</p></li>
+<li><p>We report at how many of the four frequencies H1 holds, and how many are significant.</p></li>
+</ul>
+</li>
+<li><p><strong>H2: Ridge’s advantage narrows as the frequency gets coarser.</strong></p>
+<ul>
+<li><p>The advantage is the Ridge − Lasso gap in out-of-sample R², in percentage points.</p></li>
+<li><p><strong>Supported</strong> if the gap falls at every step from monthly to annual.</p></li>
+<li><p><strong>Partly supported</strong> if the gap is smaller at annual than at monthly, but not at every step.</p></li>
+<li><p><strong>Not supported</strong> otherwise.</p></li>
+<li><p>Bootstrap bands on the gap show whether the differences exceed noise.</p></li>
+</ul>
+</li>
+<li><p><strong>Caveat we state up front.</strong> Signal per period grows roughly with h, but the number of observations shrinks roughly as n/h, so H2 is not guaranteed. If Ridge’s advantage does not depend on frequency, that is a finding, not a failure.</p></li>
+<li><p><strong>One change after results existed.</strong> The first full run used an interim implementation of the cross-validation and the tests, written while the team’s shared <code class="docutils literal notranslate"><span class="pre">penalized.py</span></code> and <code class="docutils literal notranslate"><span class="pre">inference.py</span></code> were not ready. As planned from the start, we switched to the shared code afterwards (#42); it also builds each fold’s λ path as <code class="docutils literal notranslate"><span class="pre">cv.glmnet</span></code> does. The estimates moved slightly (the annual Ridge − Lasso gap went from 15.35 to 17.63 pp) and neither verdict changed.</p></li>
+</ul>
+<p><strong>Results</strong> (report, Section 5; Table C3 and Figures C3–C4). Out-of-sample R² against the prevailing mean, forecasts 1965–2025, median across 20 seeds:</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p></p></th>
+<th class="head"><p>Monthly</p></th>
+<th class="head"><p>Quarterly</p></th>
+<th class="head"><p>Semi-annual</p></th>
+<th class="head"><p>Annual</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Ridge</p></td>
+<td><p>−1.43%</p></td>
+<td><p>−3.92%</p></td>
+<td><p>−3.62%</p></td>
+<td><p>−8.86%</p></td>
+</tr>
+<tr class="row-odd"><td><p>Lasso</p></td>
+<td><p>−3.11%</p></td>
+<td><p>−10.29%</p></td>
+<td><p>−16.50%</p></td>
+<td><p>−27.08%</p></td>
+</tr>
+<tr class="row-even"><td><p>Ridge − Lasso (pp)</p></td>
+<td><p>1.78</p></td>
+<td><p>6.02</p></td>
+<td><p>13.33</p></td>
+<td><p>17.63</p></td>
+</tr>
+<tr class="row-odd"><td><p>Diebold–Mariano p (one-sided)</p></td>
+<td><p>0.012</p></td>
+<td><p>0.008</p></td>
+<td><p>0.005</p></td>
+<td><p>0.001</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<ul class="simple">
+<li><p><strong>H1 holds:</strong> Ridge beats Lasso at all four frequencies, significantly at all four.</p></li>
+<li><p><strong>H2 is not supported:</strong> Ridge’s lead grows as the frequency gets coarser instead of narrowing. The diagnostics suggest why, without testing it: coarser frequencies show no sign of stronger signals, while they leave fewer observations per predictor, and Lasso suffers more from small samples than Ridge.</p></li>
+<li><p><strong>Neither method beats the historical mean</strong> at any frequency.</p></li>
+<li><p><strong>Robustness on our rebuilt data (Panel R):</strong> the same verdicts. Ridge beats Lasso at all four frequencies, significantly at all four, and the gap goes from 1.56 pp at monthly frequency to 11.50 pp at annual frequency.</p></li>
+</ul>
+<p><strong>Tests</strong> (<code class="docutils literal notranslate"><span class="pre">src/test_extension.py</span></code>):</p>
+<ul class="simple">
+<li><p>the predictors, rung dates and first-window sizes (204, 68, 34, 17);</p></li>
+<li><p>training windows end before each forecast;</p></li>
+<li><p>the monthly target equals the monthly log excess return;</p></li>
+<li><p>the same seed gives identical output, and the output does not depend on the number of workers;</p></li>
+<li><p>Ridge and Lasso receive the same folds at each origin, and their fits equal <code class="docutils literal notranslate"><span class="pre">penalized.fit_cv</span></code> on those folds;</p></li>
+<li><p>the Diebold–Mariano and Clark–West tests point the right way, and the bootstrap bands contain the estimate and are reproducible.</p></li>
+</ul>
+<p><code class="docutils literal notranslate"><span class="pre">src/test_extension_exhibits.py</span></code> also checks that every verdict the report states in words matches the generated numbers of both panels (for example, that the gap grows from monthly to annual), so the text cannot drift from the results. <code class="docutils literal notranslate"><span class="pre">penalized.py</span></code> and <code class="docutils literal notranslate"><span class="pre">inference.py</span></code> have their own tests (<code class="docutils literal notranslate"><span class="pre">src/test_penalized.py</span></code>, <code class="docutils literal notranslate"><span class="pre">src/test_inference.py</span></code>).</p>
+<p><strong>Outputs:</strong></p>
+<ul class="simple">
+<li><p>Table C3: R²oos by frequency and model, with the DM and Clark–West tests.</p></li>
+<li><p>Figure C3: R²oos and the Ridge − Lasso gap against p/n, with bootstrap bands.</p></li>
+<li><p>Figure C4: Lasso’s active set and Ridge’s λ̂ through time, by frequency.</p></li>
+</ul>
+<p>Each is written for Panel G (<code class="docutils literal notranslate"><span class="pre">table_c3_extension.tex</span></code>, …) and for Panel R (the same names with <code class="docutils literal notranslate"><span class="pre">_R</span></code>), together with the numbers the report prints (<code class="docutils literal notranslate"><span class="pre">extension_numbers.tex</span></code> and <code class="docutils literal notranslate"><span class="pre">extension_numbers_R.tex</span></code>).</p>
+</section>
+<section id="quick-start">
+<h2>Quick Start<a class="headerlink" href="#quick-start" title="Link to this heading">#</a></h2>
+<p>The quickest way to run code in this repo is to use the following steps.</p>
+<section id="what-you-need">
+<h3>1. What you need<a class="headerlink" href="#what-you-need" title="Link to this heading">#</a></h3>
+<ul class="simple">
+<li><p><strong>Python 3.12</strong>, through conda (recommended: <a class="reference external" href="https://github.com/conda-forge/miniforge">miniforge</a>) or a plain virtual environment.</p></li>
+<li><p><strong>A LaTeX distribution</strong> with <code class="docutils literal notranslate"><span class="pre">latexmk</span></code> and <code class="docutils literal notranslate"><span class="pre">xelatex</span></code> on your path (TeX Live; <a class="reference external" href="https://tug.org/texlive/windows.html#install">Windows</a>, <a class="reference external" href="https://tug.org/mactex/mactex-download.html">Mac</a>), to compile the report. It is a system requirement: neither <code class="docutils literal notranslate"><span class="pre">environment.yml</span></code> nor <code class="docutils literal notranslate"><span class="pre">requirements.txt</span></code> installs it, and CI does not compile the report.</p></li>
+<li><p><strong>R with the <code class="docutils literal notranslate"><span class="pre">glmnet</span></code> package</strong>, only for the Monte Carlo run with the real <code class="docutils literal notranslate"><span class="pre">glmnet</span></code>. The conda environment installs both; the plain virtual environment does not, and without them that run stops with a clear message and its tests are skipped.</p></li>
+<li><p><strong>A WRDS account with CRSP access</strong>, to rebuild the predictors from primary sources (Panel R). Everything else downloads from public sources without credentials.</p></li>
+</ul>
+</section>
+<section id="set-up-the-environment">
+<h3>2. Set up the environment<a class="headerlink" href="#set-up-the-environment" title="Link to this heading">#</a></h3>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/Gonzalorrd/shen_xiu_2024.git
+<span class="nb">cd</span><span class="w"> </span>shen_xiu_2024
+conda<span class="w"> </span>env<span class="w"> </span>create<span class="w"> </span>-f<span class="w"> </span>environment.yml
+conda<span class="w"> </span>activate<span class="w"> </span>shen_xiu_2024
+</pre></div>
+</div>
+<p>Without conda: <code class="docutils literal notranslate"><span class="pre">python3.12</span> <span class="pre">-m</span> <span class="pre">venv</span> <span class="pre">.venv</span></code>, activate it, then <code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">-r</span> <span class="pre">requirements.txt</span></code>.</p>
+</section>
+<section id="add-your-wrds-username">
+<h3>3. Add your WRDS username<a class="headerlink" href="#add-your-wrds-username" title="Link to this heading">#</a></h3>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>cp<span class="w"> </span>.env.example<span class="w"> </span>.env
+</pre></div>
+</div>
+<p>Then set <code class="docutils literal notranslate"><span class="pre">WRDS_USERNAME</span></code> in <code class="docutils literal notranslate"><span class="pre">.env</span></code>. The first connection to WRDS asks for your password and offers to save it in <code class="docutils literal notranslate"><span class="pre">~/.pgpass</span></code>, so later runs do not ask again. <code class="docutils literal notranslate"><span class="pre">.env</span></code> is git-ignored: never commit it.</p>
+</section>
+<section id="run-the-pipeline">
+<h3>4. Run the pipeline<a class="headerlink" href="#run-the-pipeline" title="Link to this heading">#</a></h3>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>doit
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">doit</span></code> runs every step in order and skips steps whose inputs have not changed:</p>
+<ul class="simple">
+<li><p>it downloads Goyal’s predictor workbook, the FRED series and Shiller’s data;</p></li>
+<li><p>it pulls CRSP from WRDS;</p></li>
+<li><p>it builds the predictor panels;</p></li>
+<li><p>it runs the analysis and the tests;</p></li>
+<li><p>it compiles the report, <code class="docutils literal notranslate"><span class="pre">reports/report.pdf</span></code>;</p></li>
+<li><p>it builds the ChartBook site, which opens at <code class="docutils literal notranslate"><span class="pre">docs/index.html</span></code> (its interactive charts load plotly from the internet).</p></li>
+</ul>
+<p><code class="docutils literal notranslate"><span class="pre">doit</span> <span class="pre">list</span></code> shows every task; <code class="docutils literal notranslate"><span class="pre">doit</span> <span class="pre">&lt;task&gt;</span></code> runs one task and whatever it depends on.</p>
+<p>The CRSP pull logs in to WRDS with the password saved in <code class="docutils literal notranslate"><span class="pre">~/.pgpass</span></code>. If that connection fails, the <code class="docutils literal notranslate"><span class="pre">wrds</span></code> package asks for your username instead of failing outright. A failed first connection has happened to us occasionally; running <code class="docutils literal notranslate"><span class="pre">doit</span></code> again resumes from <code class="docutils literal notranslate"><span class="pre">pull_crsp</span></code> and has always worked.</p>
+<p>Without WRDS access, <code class="docutils literal notranslate"><span class="pre">doit</span></code> stops at <code class="docutils literal notranslate"><span class="pre">pull_crsp</span></code>. In that case, <code class="docutils literal notranslate"><span class="pre">doit</span> <span class="pre">--continue</span></code> still runs everything that does not need CRSP. Panel R and everything built from it are skipped, and that includes the report and the site, since both draw on Panel R (the data validation and the extension’s robustness check).</p>
+</section>
+</section>
+<section id="how-the-project-is-configured">
+<h2>How the project is configured<a class="headerlink" href="#how-the-project-is-configured" title="Link to this heading">#</a></h2>
+<ul class="simple">
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">src/settings.py</span></code></strong> holds the committed constants. The sample, <code class="docutils literal notranslate"><span class="pre">START_DATE</span></code> (1947-01) and <code class="docutils literal notranslate"><span class="pre">END_DATE</span></code> (2025-12), cannot be overridden from <code class="docutils literal notranslate"><span class="pre">.env</span></code>, an environment variable or the command line. Trying to override them raises an error, so the same commit always produces the same output. To change the sample, edit those two lines.</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">.env</span></code></strong> holds what differs by machine: <code class="docutils literal notranslate"><span class="pre">WRDS_USERNAME</span></code>, and optionally <code class="docutils literal notranslate"><span class="pre">DATA_DIR</span></code> and <code class="docutils literal notranslate"><span class="pre">OUTPUT_DIR</span></code> (defaults <code class="docutils literal notranslate"><span class="pre">_data/</span></code> and <code class="docutils literal notranslate"><span class="pre">_output/</span></code>). <code class="docutils literal notranslate"><span class="pre">.env.example</span></code> lists them.</p></li>
+<li><p><strong>Changing <code class="docutils literal notranslate"><span class="pre">END_DATE</span></code></strong> reruns the data pulls and panel builds (their tasks check the sample dates), and through their outputs everything downstream. Tasks that do not depend on the dates, such as the Goyal and Shiller downloads, are not rerun.</p></li>
+</ul>
+</section>
+<section id="repository-layout">
+<h2>Repository layout<a class="headerlink" href="#repository-layout" title="Link to this heading">#</a></h2>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Path</p></th>
+<th class="head"><p>What it holds</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">src/pull_*.py</span></code></p></td>
+<td><p>Downloads from each source (Goyal, FRED, Shiller, CRSP on WRDS). Raw files go to <code class="docutils literal notranslate"><span class="pre">_data/</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">src/aggregate.py</span></code>, <code class="docutils literal notranslate"><span class="pre">src/rebuild_inputs.py</span></code>, <code class="docutils literal notranslate"><span class="pre">src/build_predictors.py</span></code></p></td>
+<td><p>Data cleaning only: tidy predictor panels at monthly, quarterly, semi-annual and annual frequency. <code class="docutils literal notranslate"><span class="pre">build_predictors.py</span></code> documents the panel contract the analysis codes against.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">src/penalized.py</span></code>, <code class="docutils literal notranslate"><span class="pre">src/inference.py</span></code></p></td>
+<td><p>Ridge and Lasso with <code class="docutils literal notranslate"><span class="pre">glmnet</span></code>’s conventions (λ path, cross-validation), and the forecast-comparison tests (Diebold–Mariano, Clark–West, block bootstrap).</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">src/simulate_dgp.py</span></code></p></td>
+<td><p>The data-generating process of the paper’s Figure 5, for the Monte Carlo.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">src/run_*.py</span></code>, <code class="docutils literal notranslate"><span class="pre">src/*_exhibits.py</span></code>, <code class="docutils literal notranslate"><span class="pre">src/make_*.py</span></code></p></td>
+<td><p>Analysis, and the tables, figures and report numbers it produces.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">src/test_*.py</span></code></p></td>
+<td><p>Unit and data-validation tests.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">reports/</span></code></p></td>
+<td><p>The LaTeX report. Every number in it is written by code.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">docs_src/</span></code></p></td>
+<td><p>Pages of the ChartBook site; <code class="docutils literal notranslate"><span class="pre">chartbook.toml</span></code> registers its dataframes and charts.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">_data/</span></code>, <code class="docutils literal notranslate"><span class="pre">_output/</span></code>, <code class="docutils literal notranslate"><span class="pre">docs/</span></code></p></td>
+<td><p>Generated by <code class="docutils literal notranslate"><span class="pre">doit</span></code> and git-ignored: delete them and <code class="docutils literal notranslate"><span class="pre">doit</span></code> rebuilds them. CRSP data must never be committed or redistributed.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="monte-carlo-of-figure-5-and-table-1">
+<h2>Monte Carlo of Figure 5 and Table 1<a class="headerlink" href="#monte-carlo-of-figure-5-and-table-1" title="Link to this heading">#</a></h2>
+<p>The Monte Carlo (Ridge against Lasso under weak signals, 1,000 samples for each of three
+panels) has two runs that share the same draws and the same folds. Their draws (about 6,000
+rows each, simulated, not raw data) are committed in <code class="docutils literal notranslate"><span class="pre">data_manual/</span></code>, so plain <code class="docutils literal notranslate"><span class="pre">doit</span></code> builds
+the exhibits, the numbers and the report from them in minutes, with no R and no 40-minute run
+(tasks <code class="docutils literal notranslate"><span class="pre">monte_carlo_exhibits</span></code> and <code class="docutils literal notranslate"><span class="pre">monte_carlo_numbers</span></code>). The runs themselves are opt-in:
+<code class="docutils literal notranslate"><span class="pre">doit</span> <span class="pre">-a</span> <span class="pre">monte_carlo:python</span></code> repeats the Python run (about 40 minutes on 10 cores) and
+<code class="docutils literal notranslate"><span class="pre">doit</span> <span class="pre">-a</span> <span class="pre">monte_carlo:glmnet</span></code> the glmnet run (needs R and <code class="docutils literal notranslate"><span class="pre">glmnet</span></code>). Both overwrite the
+committed draws. Each draws file records its seed in a <code class="docutils literal notranslate"><span class="pre">master_seed</span></code> column, and a test
+checks that it equals <code class="docutils literal notranslate"><span class="pre">MC_SEED</span></code>, so draws left over from another seed fail <code class="docutils literal notranslate"><span class="pre">run_pytest</span></code>.
+The commands, to run a step by hand:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>src/run_monte_carlo.py<span class="w">           </span><span class="c1"># our Python solver (penalized.py); about 40 minutes on 10 cores</span>
+python<span class="w"> </span>src/run_monte_carlo_glmnet.py<span class="w">    </span><span class="c1"># the real glmnet through R; needs r-glmnet (in environment.yml)</span>
+python<span class="w"> </span>src/make_table_a1.py<span class="w">             </span><span class="c1"># Table A1: ours against the paper's Table 1, with tolerances</span>
+python<span class="w"> </span>src/make_figure_a1.py<span class="w">            </span><span class="c1"># Figure A1: the paper's Figure 5</span>
+python<span class="w"> </span>src/make_monte_carlo_numbers.py<span class="w">  </span><span class="c1"># the in-text numbers of the report (\stat{...})</span>
+</pre></div>
+</div>
+<p>Each script reads or writes only <code class="docutils literal notranslate"><span class="pre">data_manual</span></code> and <code class="docutils literal notranslate"><span class="pre">_output</span></code>, and skips a run whose draws do not
+exist. The seed is the constant <code class="docutils literal notranslate"><span class="pre">MC_SEED</span></code> in <code class="docutils literal notranslate"><span class="pre">settings.py</span></code>; it cannot be changed from
+<code class="docutils literal notranslate"><span class="pre">.env</span></code>, the environment or the command line, so two people building the same commit get
+the same draws, whatever the number of worker processes.</p>
+<p>The tolerances against the paper are fixed in <code class="docutils literal notranslate"><span class="pre">src/test_monte_carlo_tolerances.py</span></code>, which
+was committed before any result existed. Tests that compare our results with the paper carry
+the <code class="docutils literal notranslate"><span class="pre">replication</span></code> marker: <code class="docutils literal notranslate"><span class="pre">pytest</span> <span class="pre">-m</span> <span class="pre">&quot;not</span> <span class="pre">replication&quot;</span></code> runs the code tests, and
+<code class="docutils literal notranslate"><span class="pre">doit</span> <span class="pre">replication_check</span></code> reports how our results compare, without failing the pipeline when a
+cell is outside its tolerance. The verdict of Table 1 is the glmnet run; the Python run is
+reported next to it.</p>
+</section>
+<section id="finance-1-of-table-2-and-the-update">
+<h2>Finance 1 of Table 2, and the update<a class="headerlink" href="#finance-1-of-table-2-and-the-update" title="Link to this heading">#</a></h2>
+<p>The Finance 1 replication (seven models, the stochastic ones under 50 seeds, on Goyal’s data
+and on our rebuilt data) and its update through <code class="docutils literal notranslate"><span class="pre">END_DATE</span></code> commit their results in
+<code class="docutils literal notranslate"><span class="pre">data_manual/</span></code>: the out-of-sample R² of every run and of the robustness rows, Panel G’s
+forecasts, the outcomes of the two rules fixed in advance, and the update’s R² and the lines
+of Figure C2. Plain <code class="docutils literal notranslate"><span class="pre">doit</span></code> builds Tables B1 and C2, Figures B1 and C2 and the report’s numbers
+from them in seconds, with no WRDS (tasks <code class="docutils literal notranslate"><span class="pre">finance1_exhibits</span></code>, <code class="docutils literal notranslate"><span class="pre">update_exhibits</span></code> and
+<code class="docutils literal notranslate"><span class="pre">finance1_numbers</span></code>). The runs themselves are opt-in, and each overwrites the committed files
+it writes:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>doit<span class="w"> </span>-a<span class="w"> </span>run_finance1:G<span class="w">      </span><span class="c1"># Panel G (Goyal's data): about 55 minutes on 8 cores</span>
+doit<span class="w"> </span>-a<span class="w"> </span>run_finance1:R<span class="w">      </span><span class="c1"># Panel R (needs the WRDS pulls): about 45 minutes</span>
+doit<span class="w"> </span>-a<span class="w"> </span>run_finance1_rules<span class="w">  </span><span class="c1"># the two rules' diagnostics (needs Panel R): about 50 minutes</span>
+doit<span class="w"> </span>-a<span class="w"> </span>run_update<span class="w">          </span><span class="c1"># the update through END_DATE, after run_finance1:R: about 3 minutes</span>
+</pre></div>
+</div>
+<p>The forecasts of Panel R and of the update stay in <code class="docutils literal notranslate"><span class="pre">_output/</span></code> and are never committed,
+because their target comes from CRSP; only aggregates of their errors are. The tests fixed
+before any result existed are in <code class="docutils literal notranslate"><span class="pre">src/test_finance1.py</span></code> (marker <code class="docutils literal notranslate"><span class="pre">replication</span></code>), and
+<code class="docutils literal notranslate"><span class="pre">src/finance1_numbers.py</span></code> rechecks every result that Section 3 of the report states in words:
+if a rerun makes one of them false, the report says so at the top of that section.</p>
+</section>
+<section id="tests">
+<h2>Tests<a class="headerlink" href="#tests" title="Link to this heading">#</a></h2>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>pytest<span class="w"> </span>-m<span class="w"> </span><span class="s2">"not replication"</span>
+doit<span class="w"> </span>replication_check
+</pre></div>
+</div>
+<p>The first command runs the unit and data-validation tests, as <code class="docutils literal notranslate"><span class="pre">doit</span></code> does. Tests that need data skip until <code class="docutils literal notranslate"><span class="pre">doit</span></code> has built it. The second compares our results with the paper’s tables against tolerances fixed before the runs: a cell outside its tolerance is reported as a finding, not raised as an error, and it says “NOT CHECKED” when the results do not exist yet. GitHub Actions runs <code class="docutils literal notranslate"><span class="pre">pytest</span></code> on Python 3.12 on every push and pull request; tests that need WRDS are skipped there.</p>
+</section>
+<section id="formatting">
+<h2>Formatting<a class="headerlink" href="#formatting" title="Link to this heading">#</a></h2>
+<p>The code is linted and formatted with <a class="reference external" href="https://docs.astral.sh/ruff/">Ruff</a>:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>ruff<span class="w"> </span>check<span class="w"> </span>.<span class="w"> </span>--fix
+ruff<span class="w"> </span>format<span class="w"> </span>.
+</pre></div>
+</div>
+</section>
+</section>
+
+<div class="section ablog__blog_comments">
+   
+</div>
+
+                </article>
+              
+
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="right-next"
+       href="project_overview.html"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title">Project Overview</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item"><div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> Contents
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#table-of-contents">Table of Contents</a><ul class="nav section-nav flex-column">
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pipeline-specs">Pipeline Specs</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#about-this-project">About this project</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#extension">Extension</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#quick-start">Quick Start</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#what-you-need">1. What you need</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#set-up-the-environment">2. Set up the environment</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#add-your-wrds-username">3. Add your WRDS username</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#run-the-pipeline">4. Run the pipeline</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#how-the-project-is-configured">How the project is configured</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#repository-layout">Repository layout</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#monte-carlo-of-figure-5-and-table-1">Monte Carlo of Figure 5 and Table 1</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#finance-1-of-table-2-and-the-update">Finance 1 of Table 2, and the update</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#tests">Tests</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#formatting">Formatting</a></li>
+</ul>
+  </nav></div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+<div class="bd-footer-content__inner container">
+  
+  <div class="footer-item">
+    
+<p class="component-author">
+By Fernando Perez-Millan, Emilio Diaz, Alexander Cruz, Gonzalo Romero
+</p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+
+  <p class="copyright">
+    
+      © Copyright 2026, Fernando Perez-Millan, Emilio Diaz, Alexander Cruz, Gonzalo Romero.
+      <br/>
+    
+  </p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+  </div>
+  
+  <div class="footer-item">
+    
+  </div>
+  
+</div>
+          </footer>
+        
+
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9"></script>
+<script defer src="_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9"></script>
+
+  <footer class="bd-footer">
+  </footer>
+  </body>
+</html>

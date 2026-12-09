@@ -1,0 +1,25 @@
+Name,Metadata Complete,Object Type,Identifier,Pipeline,Missing Fields,Page Link
+shen_xiu_2024,True,pipeline,gonzalorrd/shen_xiu_2024,gonzalorrd/shen_xiu_2024,,./pipelines/gonzalorrd--shen_xiu_2024_README.html
+Extension: Ridge vs. Lasso by Frequency (Diagnostics),True,dataframe,extension_diagnostics_G,gonzalorrd/shen_xiu_2024,,./dataframes/gonzalorrd--shen_xiu_2024/extension_diagnostics_G.html
+Extension: Ridge vs. Lasso by Frequency (Results),True,dataframe,extension_results_G,gonzalorrd/shen_xiu_2024,,./dataframes/gonzalorrd--shen_xiu_2024/extension_results_G.html
+Finance 1 Out-of-Sample Forecasts on Panel G (Table 2 replication),True,dataframe,finance1_forecasts_G,gonzalorrd/shen_xiu_2024,,./dataframes/gonzalorrd--shen_xiu_2024/finance1_forecasts_G.html
+Finance 1 Rule 4: Networks on a Centred Lambda Grid,True,dataframe,finance1_nn_centred,gonzalorrd/shen_xiu_2024,,./dataframes/gonzalorrd--shen_xiu_2024/finance1_nn_centred.html
+Finance 1 Rule 4: the Networks' CV Choices on a Wider Lambda Grid,True,dataframe,finance1_nn_wide_grid,gonzalorrd/shen_xiu_2024,,./dataframes/gonzalorrd--shen_xiu_2024/finance1_nn_wide_grid.html
+"Finance 1 Panel G (annual, 16 predictors)",True,dataframe,finance1_panel_G,gonzalorrd/shen_xiu_2024,,./dataframes/gonzalorrd--shen_xiu_2024/finance1_panel_G.html
+Finance 1 Out-of-Sample R2 by Seed (Table 2 replication),True,dataframe,finance1_r2oos,gonzalorrd/shen_xiu_2024,,./dataframes/gonzalorrd--shen_xiu_2024/finance1_r2oos.html
+Finance 1 Out-of-Sample R2 under Other Premium Definitions,True,dataframe,finance1_r2oos_robustness,gonzalorrd/shen_xiu_2024,,./dataframes/gonzalorrd--shen_xiu_2024/finance1_r2oos_robustness.html
+Finance 1 Rule 3: the Forest Scored with 50 and 500 CV Trees,True,dataframe,finance1_rf_cv_trees,gonzalorrd/shen_xiu_2024,,./dataframes/gonzalorrd--shen_xiu_2024/finance1_rf_cv_trees.html
+Finance 1 Update: Cumulative Gain over the Prevailing Mean (Figure C2's lines),True,dataframe,finance1_update_cumulative_gain,gonzalorrd/shen_xiu_2024,,./dataframes/gonzalorrd--shen_xiu_2024/finance1_update_cumulative_gain.html
+Finance 1 Update: Out-of-Sample R2 by Seed (Panel R through the latest year),True,dataframe,finance1_update_r2oos,gonzalorrd/shen_xiu_2024,,./dataframes/gonzalorrd--shen_xiu_2024/finance1_update_r2oos.html
+"Predictor Panel G, Annual (aggregated)",True,dataframe,panel_G_annual,gonzalorrd/shen_xiu_2024,,./dataframes/gonzalorrd--shen_xiu_2024/panel_G_annual.html
+"Predictor Panel G, Monthly",True,dataframe,panel_G_monthly,gonzalorrd/shen_xiu_2024,,./dataframes/gonzalorrd--shen_xiu_2024/panel_G_monthly.html
+"Predictor Panel G, Quarterly",True,dataframe,panel_G_quarterly,gonzalorrd/shen_xiu_2024,,./dataframes/gonzalorrd--shen_xiu_2024/panel_G_quarterly.html
+"Predictor Panel G, Semi-annual",True,dataframe,panel_G_semiannual,gonzalorrd/shen_xiu_2024,,./dataframes/gonzalorrd--shen_xiu_2024/panel_G_semiannual.html
+Table C1: Reconciliation of Panel R with Goyal,True,dataframe,table_C1,gonzalorrd/shen_xiu_2024,,./dataframes/gonzalorrd--shen_xiu_2024/table_C1.html
+Table B1: Our Finance 1 Row of Table 2 next to the Paper's,True,dataframe,table_b1,gonzalorrd/shen_xiu_2024,,./dataframes/gonzalorrd--shen_xiu_2024/table_b1.html
+Table B1 Robustness: the Finance 1 Row under Other Premium Definitions,True,dataframe,table_b1_robustness,gonzalorrd/shen_xiu_2024,,./dataframes/gonzalorrd--shen_xiu_2024/table_b1_robustness.html
+Table C2: The Finance 1 Row Three Ways,True,dataframe,table_c2,gonzalorrd/shen_xiu_2024,,./dataframes/gonzalorrd--shen_xiu_2024/table_c2.html
+Ridge vs. Lasso: Diagnostics Through Time,True,chart,extension_diagnostics,gonzalorrd/shen_xiu_2024,,./charts/gonzalorrd--shen_xiu_2024.extension_diagnostics.html
+Ridge vs. Lasso: Out-of-Sample R2 by Frequency,True,chart,extension_r2_by_frequency,gonzalorrd/shen_xiu_2024,,./charts/gonzalorrd--shen_xiu_2024.extension_r2_by_frequency.html
+Figure B1: Cumulative Gain over the Prevailing Mean (Finance 1),True,chart,figure_b1,gonzalorrd/shen_xiu_2024,,./charts/gonzalorrd--shen_xiu_2024.figure_b1.html
+"Figure C2: Cumulative Gain over the Prevailing Mean, Updated through 2025",True,chart,figure_c2,gonzalorrd/shen_xiu_2024,,./charts/gonzalorrd--shen_xiu_2024.figure_c2.html

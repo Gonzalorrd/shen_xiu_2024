@@ -1,0 +1,718 @@
+
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>All Posts &#8212; shen_xiu_2024</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../../_static/styles/theme.css?digest=90905a2f556bf617f1a9" rel="stylesheet" />
+<link href="../../_static/styles/pydata-sphinx-theme.css?digest=90905a2f556bf617f1a9" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=03e43079" />
+    <link rel="stylesheet" type="text/css" href="../../_static/styles/sphinx-book-theme.css?v=4418a689" />
+    <link rel="stylesheet" type="text/css" href="../../_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
+    <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=6a604523" />
+    <link rel="stylesheet" type="text/css" href="../../_static/custom.css?v=1e83680c" />
+    <link rel="stylesheet" type="text/css" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
+<link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
+
+    <script src="../../_static/documentation_options.js?v=b9472d72"></script>
+    <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../../_static/copybutton.js?v=f281be69"></script>
+    <script src="../../_static/scripts/sphinx-book-theme.js?v=fab101a9"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../../_static/design-tabs.js?v=fcb327ea"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'cb/charts/index';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
+    <script src="../../_static/chartbook-freshness.js?v=8268199e"></script>
+    <link rel="icon" href="../../_static/favicon.ico"/>
+    <link rel="index" title="Index" href="../../genindex.html" />
+    <link rel="search" title="Search" href="../../search.html" /> 
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="" />
+  
+    
+    <script src="../../_static/searchtools.js"></script>
+    <script src="../../_static/language_data.js"></script>
+    <script src="../../searchindex.js"></script>
+     
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search this book..."
+         aria-label="Search this book..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class="col-lg-9 navbar-header-items">
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+        
+      
+      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+    
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../../index.html">
+  
+  
+  
+  
+  
+    
+    
+      
+    
+    
+    <img src="../../_static/logo.png" class="logo__image only-light" alt="shen_xiu_2024 - Home"/>
+    <img src="../../_static/logo.png" class="logo__image only-dark pst-js-only" alt="shen_xiu_2024 - Home"/>
+  
+  
+</a></div>
+        <div class="sidebar-primary-item">
+
+<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button></div>
+        <div class="sidebar-primary-item"><nav class="bd-links bd-docs-nav" aria-label="Main">
+    <div class="bd-toc-item navbar-nav active">
+        
+        <ul class="nav bd-sidenav bd-sidenav__home-link">
+            <li class="toctree-l1">
+                <a class="reference internal" href="../../index.html">
+                    shen_xiu_2024
+                </a>
+            </li>
+        </ul>
+        <p aria-level="2" class="caption" role="heading"><span class="caption-text">Project Notes</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../project_overview.html">Project Overview</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../project_overview/goals.html">Goals</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../project_overview/data_sources.html">Data Sources</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../project_overview/methodology.html">Methodology</a></li>
+</ul>
+</details></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Notebooks 📖</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../notebooks/gonzalorrd--shen_xiu_2024/04_data_tour.html">A Tour of the Cleaned Data</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Pipeline Charts 📈</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../charts.html">Chart List</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Pipeline Dataframes 📊</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../dataframes/gonzalorrd--shen_xiu_2024/extension_diagnostics_G.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">gonzalorrd/shen_xiu_2024:extension_diagnostics_G</span></code> - Extension: Ridge vs. Lasso by Frequency (Diagnostics)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../dataframes/gonzalorrd--shen_xiu_2024/extension_results_G.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">gonzalorrd/shen_xiu_2024:extension_results_G</span></code> - Extension: Ridge vs. Lasso by Frequency (Results)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../dataframes/gonzalorrd--shen_xiu_2024/finance1_forecasts_G.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">gonzalorrd/shen_xiu_2024:finance1_forecasts_G</span></code> - Finance 1 Out-of-Sample Forecasts on Panel G (Table 2 replication)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../dataframes/gonzalorrd--shen_xiu_2024/finance1_nn_centred.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">gonzalorrd/shen_xiu_2024:finance1_nn_centred</span></code> - Finance 1 Rule 4: Networks on a Centred Lambda Grid</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../dataframes/gonzalorrd--shen_xiu_2024/finance1_nn_wide_grid.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">gonzalorrd/shen_xiu_2024:finance1_nn_wide_grid</span></code> - Finance 1 Rule 4: the Networks’ CV Choices on a Wider Lambda Grid</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../dataframes/gonzalorrd--shen_xiu_2024/finance1_panel_G.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">gonzalorrd/shen_xiu_2024:finance1_panel_G</span></code> - Finance 1 Panel G (annual, 16 predictors)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../dataframes/gonzalorrd--shen_xiu_2024/finance1_r2oos.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">gonzalorrd/shen_xiu_2024:finance1_r2oos</span></code> - Finance 1 Out-of-Sample R2 by Seed (Table 2 replication)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../dataframes/gonzalorrd--shen_xiu_2024/finance1_r2oos_robustness.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">gonzalorrd/shen_xiu_2024:finance1_r2oos_robustness</span></code> - Finance 1 Out-of-Sample R2 under Other Premium Definitions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../dataframes/gonzalorrd--shen_xiu_2024/finance1_rf_cv_trees.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">gonzalorrd/shen_xiu_2024:finance1_rf_cv_trees</span></code> - Finance 1 Rule 3: the Forest Scored with 50 and 500 CV Trees</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../dataframes/gonzalorrd--shen_xiu_2024/finance1_update_cumulative_gain.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">gonzalorrd/shen_xiu_2024:finance1_update_cumulative_gain</span></code> - Finance 1 Update: Cumulative Gain over the Prevailing Mean (Figure C2’s lines)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../dataframes/gonzalorrd--shen_xiu_2024/finance1_update_r2oos.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">gonzalorrd/shen_xiu_2024:finance1_update_r2oos</span></code> - Finance 1 Update: Out-of-Sample R2 by Seed (Panel R through the latest year)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../dataframes/gonzalorrd--shen_xiu_2024/panel_G_annual.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">gonzalorrd/shen_xiu_2024:panel_G_annual</span></code> - Predictor Panel G, Annual (aggregated)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../dataframes/gonzalorrd--shen_xiu_2024/panel_G_monthly.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">gonzalorrd/shen_xiu_2024:panel_G_monthly</span></code> - Predictor Panel G, Monthly</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../dataframes/gonzalorrd--shen_xiu_2024/panel_G_quarterly.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">gonzalorrd/shen_xiu_2024:panel_G_quarterly</span></code> - Predictor Panel G, Quarterly</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../dataframes/gonzalorrd--shen_xiu_2024/panel_G_semiannual.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">gonzalorrd/shen_xiu_2024:panel_G_semiannual</span></code> - Predictor Panel G, Semi-annual</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../dataframes/gonzalorrd--shen_xiu_2024/table_b1.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">gonzalorrd/shen_xiu_2024:table_b1</span></code> - Table B1: Our Finance 1 Row of Table 2 next to the Paper’s</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../dataframes/gonzalorrd--shen_xiu_2024/table_b1_robustness.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">gonzalorrd/shen_xiu_2024:table_b1_robustness</span></code> - Table B1 Robustness: the Finance 1 Row under Other Premium Definitions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../dataframes/gonzalorrd--shen_xiu_2024/table_C1.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">gonzalorrd/shen_xiu_2024:table_C1</span></code> - Table C1: Reconciliation of Panel R with Goyal</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../dataframes/gonzalorrd--shen_xiu_2024/table_c2.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">gonzalorrd/shen_xiu_2024:table_c2</span></code> - Table C2: The Finance 1 Row Three Ways</a></li>
+</ul>
+
+    </div>
+</nav></div>
+        <div class="sidebar-primary-item">
+<div class="ablog-sidebar-item ablog__categories">
+  <h3>
+    <a href="index/category.html">Categories</a>
+  </h3>
+  <ul>
+     
+    <li>
+      <a href="index/category/equity-premium.html">Equity Premium (4)</a>
+    </li>
+      
+    <li>
+      <a href="index/category/extension.html">Extension (2)</a>
+    </li>
+      
+    <li>
+      <a href="index/category/lasso.html">Lasso (2)</a>
+    </li>
+      
+    <li>
+      <a href="index/category/machine-learning.html">Machine Learning (2)</a>
+    </li>
+      
+    <li>
+      <a href="index/category/replication.html">Replication (1)</a>
+    </li>
+      
+    <li>
+      <a href="index/category/return-predictability.html">Return Predictability (2)</a>
+    </li>
+      
+    <li>
+      <a href="index/category/ridge.html">Ridge (2)</a>
+    </li>
+      
+    <li>
+      <a href="index/category/update.html">Update (1)</a>
+    </li>
+     
+  </ul>
+</div>
+</div>
+        <div class="sidebar-primary-item">
+<div class="ablog-sidebar-item ablog__tagcloud">
+  <link
+    rel="stylesheet"
+    href="../../_static/ablog/tagcloud.css"
+    type="text/css"
+  />
+  <h3><a href="index/tag.html">Tags</a></h3>
+  <ul class="ablog-cloud">
+     
+    <li class="ablog-cloud ablog-cloud-5">
+      <a href="index/tag/amit-goyal.html">Amit Goyal</a>
+    </li>
+      
+    <li class="ablog-cloud ablog-cloud-1">
+      <a href="index/tag/derived-from-finance-1-panel-g.html">Derived from Finance 1 Panel G</a>
+    </li>
+      
+    <li class="ablog-cloud ablog-cloud-1">
+      <a href="index/tag/derived-from-finance-1-panel-r.html">Derived from Finance 1 Panel R</a>
+    </li>
+      
+    <li class="ablog-cloud ablog-cloud-5">
+      <a href="index/tag/welch-goyal-predictor-data-updated-to-2025.html">Welch-Goyal predictor data (updated to 2025)</a>
+    </li>
+     
+  </ul>
+</div>
+</div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+
+<div class="sbt-scroll-pixel-helper"></div>
+
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item"><button class="sidebar-toggle primary-toggle btn btn-sm" title="Toggle primary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+  <span class="fa-solid fa-bars"></span>
+</button></div>
+      
+    </div>
+  
+  
+    <div class="header-article-items__end">
+      
+        <div class="header-article-item">
+
+<div class="article-header-buttons">
+
+
+
+<button onclick="toggleFullScreen()"
+  class="btn btn-sm btn-fullscreen-button pst-navbar-icon"
+  title="Fullscreen mode"
+  data-bs-placement="bottom" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-expand"></i>
+  </span>
+
+</button>
+
+
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>Light</button></li>
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>Dark</button></li>
+  </ul>
+</div>
+
+
+<button class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+</button>
+
+</div></div>
+      
+    </div>
+  
+</div>
+</div>
+              
+              
+
+<div id="jb-print-docs-body" class="onlyprint">
+    <h1></h1>
+    <!-- Table of contents -->
+    <div id="print-main-content">
+        <div id="jb-print-toc">
+            
+        </div>
+    </div>
+</div>
+
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                   
+<div class="section ablog__collection">
+  <h1>
+    
+    <span
+      >All  Posts 
+    </span>
+  </h1>
+   
+  <div class="section ablog-post">
+    <h2 class="ablog-post-title">
+      <a href="gonzalorrd--shen_xiu_2024.extension_r2_by_frequency.html">Chart: Ridge vs. Lasso: Out-of-Sample R2 by Frequency</a>
+    </h2>
+    <ul class="ablog-archive">
+      <li>
+         
+        <i class="fa fa-calendar"></i>
+        
+        <span>08 December 2026</span>
+        
+      </li>
+      <div class="ablog-sidebar-item ablog__postcard2">
+      
+  <li id="ablog-sidebar-item category ablog__category">
+    <span>
+      
+      <i class="fa-fw fa fa-folder-open"></i>
+      
+    </span>
+     
+    <a href="index/category/equity-premium.html">Equity Premium</a>
+     ,    
+    <a href="index/category/ridge.html">Ridge</a>
+     ,    
+    <a href="index/category/lasso.html">Lasso</a>
+     ,    
+    <a href="index/category/extension.html">Extension</a>
+      
+  </li>
+   
+  <li id="ablog-sidebar-item tags ablog__tags">
+    <span>
+       
+      <i class="fa-fw fa fa-tags"></i>
+       
+    </span>
+     
+    <a href="index/tag/amit-goyal.html">Amit Goyal</a>
+        
+    <a href="index/tag/welch-goyal-predictor-data-updated-to-2025.html">Welch-Goyal predictor data (updated to 2025)</a>
+      
+  </li>
+   
+</div>
+    </ul>
+    <p class="ablog-post-excerpt"><p>Out-of-sample R2 of Ridge and Lasso against the historical mean at h = 1, 3, 6 and 12 months, and the Ridge - Lasso gap, with 90% block-bootstrap bands (Figure C3).</p>
+</p>
+
+    <p class="ablog-post-expand">
+      <a href="gonzalorrd--shen_xiu_2024.extension_r2_by_frequency.html"><em>Read more ...</em></a>
+    </p>
+    <hr />
+  </div>
+  
+  <div class="section ablog-post">
+    <h2 class="ablog-post-title">
+      <a href="gonzalorrd--shen_xiu_2024.extension_diagnostics.html">Chart: Ridge vs. Lasso: Diagnostics Through Time</a>
+    </h2>
+    <ul class="ablog-archive">
+      <li>
+         
+        <i class="fa fa-calendar"></i>
+        
+        <span>08 December 2026</span>
+        
+      </li>
+      <div class="ablog-sidebar-item ablog__postcard2">
+      
+  <li id="ablog-sidebar-item category ablog__category">
+    <span>
+      
+      <i class="fa-fw fa fa-folder-open"></i>
+      
+    </span>
+     
+    <a href="index/category/equity-premium.html">Equity Premium</a>
+     ,    
+    <a href="index/category/ridge.html">Ridge</a>
+     ,    
+    <a href="index/category/lasso.html">Lasso</a>
+     ,    
+    <a href="index/category/extension.html">Extension</a>
+      
+  </li>
+   
+  <li id="ablog-sidebar-item tags ablog__tags">
+    <span>
+       
+      <i class="fa-fw fa fa-tags"></i>
+       
+    </span>
+     
+    <a href="index/tag/amit-goyal.html">Amit Goyal</a>
+        
+    <a href="index/tag/welch-goyal-predictor-data-updated-to-2025.html">Welch-Goyal predictor data (updated to 2025)</a>
+      
+  </li>
+   
+</div>
+    </ul>
+    <p class="ablog-post-excerpt"><p>Share of seeds in which Lasso keeps no predictor, and Ridge’s effective penalty (lambda-hat / sd of the training target), by year and frequency (Figure C4).</p>
+</p>
+
+    <p class="ablog-post-expand">
+      <a href="gonzalorrd--shen_xiu_2024.extension_diagnostics.html"><em>Read more ...</em></a>
+    </p>
+    <hr />
+  </div>
+  
+  <div class="section ablog-post">
+    <h2 class="ablog-post-title">
+      <a href="gonzalorrd--shen_xiu_2024.figure_c2.html">Chart: Figure C2: Cumulative Gain over the Prevailing Mean, Updated through 2025</a>
+    </h2>
+    <ul class="ablog-archive">
+      <li>
+         
+        <i class="fa fa-calendar"></i>
+        
+        <span>08 December 2026</span>
+        
+      </li>
+      <div class="ablog-sidebar-item ablog__postcard2">
+      
+  <li id="ablog-sidebar-item category ablog__category">
+    <span>
+      
+      <i class="fa-fw fa fa-folder-open"></i>
+      
+    </span>
+     
+    <a href="index/category/equity-premium.html">Equity Premium</a>
+     ,    
+    <a href="index/category/return-predictability.html">Return Predictability</a>
+     ,    
+    <a href="index/category/machine-learning.html">Machine Learning</a>
+     ,    
+    <a href="index/category/update.html">Update</a>
+      
+  </li>
+   
+  <li id="ablog-sidebar-item tags ablog__tags">
+    <span>
+       
+      <i class="fa-fw fa fa-tag"></i>
+      
+    </span>
+     
+    <a href="index/tag/derived-from-finance-1-panel-r.html">Derived from Finance 1 Panel R</a>
+      
+  </li>
+   
+</div>
+    </ul>
+    <p class="ablog-post-excerpt"><p>Figure B1 on our rebuilt Panel R through the latest year, with the years after the paper’s sample (2022 onward) shaded; each line ends at the model’s 1965-2025 R2oos. Drawn from the committed cumulative gains, so a clean clone builds it without the update’s forecasts or WRDS.</p>
+</p>
+
+    <p class="ablog-post-expand">
+      <a href="gonzalorrd--shen_xiu_2024.figure_c2.html"><em>Read more ...</em></a>
+    </p>
+    <hr />
+  </div>
+  
+  <div class="section ablog-post">
+    <h2 class="ablog-post-title">
+      <a href="gonzalorrd--shen_xiu_2024.figure_b1.html">Chart: Figure B1: Cumulative Gain over the Prevailing Mean (Finance 1)</a>
+    </h2>
+    <ul class="ablog-archive">
+      <li>
+         
+        <i class="fa fa-calendar"></i>
+        
+        <span>08 December 2026</span>
+        
+      </li>
+      <div class="ablog-sidebar-item ablog__postcard2">
+      
+  <li id="ablog-sidebar-item category ablog__category">
+    <span>
+      
+      <i class="fa-fw fa fa-folder-open"></i>
+      
+    </span>
+     
+    <a href="index/category/equity-premium.html">Equity Premium</a>
+     ,    
+    <a href="index/category/return-predictability.html">Return Predictability</a>
+     ,    
+    <a href="index/category/machine-learning.html">Machine Learning</a>
+     ,    
+    <a href="index/category/replication.html">Replication</a>
+      
+  </li>
+   
+  <li id="ablog-sidebar-item tags ablog__tags">
+    <span>
+       
+      <i class="fa-fw fa fa-tag"></i>
+      
+    </span>
+     
+    <a href="index/tag/derived-from-finance-1-panel-g.html">Derived from Finance 1 Panel G</a>
+      
+  </li>
+   
+</div>
+    </ul>
+    <p class="ablog-post-excerpt"><p>For each Finance 1 model on Panel G, the running sum of the benchmark’s squared forecast errors minus the model’s, as a percent of the benchmark’s total, 1965-2021; each line ends at the model’s R2oos. Shrinkage methods are drawn next to their sparse counterparts.</p>
+</p>
+
+    <p class="ablog-post-expand">
+      <a href="gonzalorrd--shen_xiu_2024.figure_b1.html"><em>Read more ...</em></a>
+    </p>
+    <hr />
+  </div>
+   
+</div>
+
+                </article>
+              
+
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+<div class="bd-footer-content__inner container">
+  
+  <div class="footer-item">
+    
+<p class="component-author">
+By Fernando Perez-Millan, Emilio Diaz, Alexander Cruz, Gonzalo Romero
+</p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+
+  <p class="copyright">
+    
+      © Copyright 2026, Fernando Perez-Millan, Emilio Diaz, Alexander Cruz, Gonzalo Romero.
+      <br/>
+    
+  </p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+  </div>
+  
+  <div class="footer-item">
+    
+  </div>
+  
+</div>
+          </footer>
+        
+
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9"></script>
+<script defer src="../../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9"></script>
+
+  <footer class="bd-footer">
+  </footer>
+  </body>
+</html>
