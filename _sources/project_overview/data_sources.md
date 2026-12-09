@@ -23,7 +23,10 @@ in `_data/` and are never committed.
 | CRSP, through WRDS | Licensed; needs a WRDS account | S&P 500 index level and returns (`msp500_v2`), daily returns for svar (`dsp500_v2`), the T-bill return (`mcti`, `tfz_mth_rf`), the 20-year Treasury index for ltr (`tfz_mth_ft`), and NYSE stocks for ntis (`msf_v2`) |
 
 CRSP data are licensed: they must not be committed or redistributed, and
-Panel R carries them.
+Panel R carries them. So the published site leaves out the Panel R data pages,
+the Panel R forecasts and the interactive Figure C1, whose pages show the values
+themselves; `doit` builds them on a machine with WRDS access. The aggregates
+computed from Panel R (Table C1, the R² tables) are shown.
 
 ## What is rebuilt, and what is not
 

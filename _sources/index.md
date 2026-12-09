@@ -2,7 +2,7 @@
 
 
 ```{raw} html
-<p class="cb-freshness">Code updated <time class="cb-relative-time" datetime="2026-12-09T04:03:44+00:00" title="2026-12-09 04:03 UTC">2026-12-09</time></p>
+<p class="cb-freshness">Code updated <time class="cb-relative-time" datetime="2026-12-09T18:31:03+00:00" title="2026-12-09 18:31 UTC">2026-12-09</time></p>
 ```
 
 
@@ -79,7 +79,7 @@ cb/dataframes/gonzalorrd--shen_xiu_2024/table_c2.md
 | Maintainer                      | Fernando Perez-Millan, Emilio Diaz, Alexander Cruz, Gonzalo Romero               |
 | Contributors                    | Fernando Perez-Millan, Emilio Diaz, Alexander Cruz, Gonzalo Romero |
 | Repository                     | https://github.com/Gonzalorrd/shen_xiu_2024                  |
-| Date of Last Code Update        | 2026-12-09 04:03:44 UTC           |
+| Date of Last Code Update        | 2026-12-09 18:31:03 UTC           |
 | OS Compatibility                | Windows, Linux, macOS |
 | Linked Dataframes               |  [gonzalorrd/shen_xiu_2024:extension_diagnostics_G](cb/dataframes/gonzalorrd--shen_xiu_2024/extension_diagnostics_G.md)<br>  [gonzalorrd/shen_xiu_2024:extension_results_G](cb/dataframes/gonzalorrd--shen_xiu_2024/extension_results_G.md)<br>  [gonzalorrd/shen_xiu_2024:finance1_forecasts_G](cb/dataframes/gonzalorrd--shen_xiu_2024/finance1_forecasts_G.md)<br>  [gonzalorrd/shen_xiu_2024:finance1_nn_centred](cb/dataframes/gonzalorrd--shen_xiu_2024/finance1_nn_centred.md)<br>  [gonzalorrd/shen_xiu_2024:finance1_nn_wide_grid](cb/dataframes/gonzalorrd--shen_xiu_2024/finance1_nn_wide_grid.md)<br>  [gonzalorrd/shen_xiu_2024:finance1_panel_G](cb/dataframes/gonzalorrd--shen_xiu_2024/finance1_panel_G.md)<br>  [gonzalorrd/shen_xiu_2024:finance1_r2oos](cb/dataframes/gonzalorrd--shen_xiu_2024/finance1_r2oos.md)<br>  [gonzalorrd/shen_xiu_2024:finance1_r2oos_robustness](cb/dataframes/gonzalorrd--shen_xiu_2024/finance1_r2oos_robustness.md)<br>  [gonzalorrd/shen_xiu_2024:finance1_rf_cv_trees](cb/dataframes/gonzalorrd--shen_xiu_2024/finance1_rf_cv_trees.md)<br>  [gonzalorrd/shen_xiu_2024:finance1_update_cumulative_gain](cb/dataframes/gonzalorrd--shen_xiu_2024/finance1_update_cumulative_gain.md)<br>  [gonzalorrd/shen_xiu_2024:finance1_update_r2oos](cb/dataframes/gonzalorrd--shen_xiu_2024/finance1_update_r2oos.md)<br>  [gonzalorrd/shen_xiu_2024:panel_G_annual](cb/dataframes/gonzalorrd--shen_xiu_2024/panel_G_annual.md)<br>  [gonzalorrd/shen_xiu_2024:panel_G_monthly](cb/dataframes/gonzalorrd--shen_xiu_2024/panel_G_monthly.md)<br>  [gonzalorrd/shen_xiu_2024:panel_G_quarterly](cb/dataframes/gonzalorrd--shen_xiu_2024/panel_G_quarterly.md)<br>  [gonzalorrd/shen_xiu_2024:panel_G_semiannual](cb/dataframes/gonzalorrd--shen_xiu_2024/panel_G_semiannual.md)<br>  [gonzalorrd/shen_xiu_2024:table_b1](cb/dataframes/gonzalorrd--shen_xiu_2024/table_b1.md)<br>  [gonzalorrd/shen_xiu_2024:table_b1_robustness](cb/dataframes/gonzalorrd--shen_xiu_2024/table_b1_robustness.md)<br>  [gonzalorrd/shen_xiu_2024:table_C1](cb/dataframes/gonzalorrd--shen_xiu_2024/table_C1.md)<br>  [gonzalorrd/shen_xiu_2024:table_c2](cb/dataframes/gonzalorrd--shen_xiu_2024/table_c2.md)<br>  |
 
@@ -94,6 +94,8 @@ doit
 ## About this project
 
 Replication and extension of Shen and Xiu (2024), Can Machines Learn Weak Signals? Ridge vs Lasso under weak signals: Monte Carlo (Figure 5) and the market equity premium (Table 2, Finance 1), with predictors rebuilt from Shiller, FRED, and CRSP and reconciled against Goyal's posted data.
+
+**ChartBook site:** https://gonzalorrd.github.io/shen_xiu_2024/. It is the site `doit` builds, without the pages that show CRSP-derived values (the Panel R data and forecasts, and the interactive Figure C1), since CRSP data are licensed through WRDS. The aggregates computed from Panel R are shown.
 
 ## Extension
 

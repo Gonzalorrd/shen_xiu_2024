@@ -2,7 +2,7 @@
 
 
 ```{raw} html
-<p class="cb-freshness">Data updated <time class="cb-relative-time" datetime="2026-12-08T04:31:35+00:00" title="2026-12-08 04:31 UTC">2026-12-08</time></p>
+<p class="cb-freshness">Data updated <time class="cb-relative-time" datetime="2026-12-09T18:30:29+00:00" title="2026-12-09 18:30 UTC">2026-12-09</time></p>
 ```
 
 
@@ -53,7 +53,7 @@ $ source                <str> 'Shiller D12, CRSP price', 'Shiller D12, CRSP pric
 $ class                 <str> 'primary', 'primary', 'primary', 'primary', 'primary'
 $ threshold             <f64> 0.99, 0.99, 0.99, 0.99, 0.99
 $ n                     <i64> 948, 948, 948, 948, 948
-$ corr                  <f64> 0.9999977309876406, 0.9999977301970664, 0.999990670756012, 0.999986921680503, 1.0
+$ corr                  <f64> 0.9999977309876406, 0.999997730197066, 0.999990670756012, 0.999986921680503, 1.0
 $ mean_abs_gap          <f64> 0.000141391984322602, 0.000141396316143331, 0.00016151338080366536, 0.00020817682387028321, 0.0
 $ max_abs_gap           <f64> 0.02403127484586598, 0.0240236397209066, 0.04420031604203967, 0.033829202493623534, 0.0
 $ date_max_gap <datetime[ns]> 2017-11-30 00:00:00, 2017-12-31 00:00:00, 2025-12-31 00:00:00, 2025-12-31 00:00:00, null
@@ -74,7 +74,7 @@ What this is, where it is, what made it and from what, as `index.json` records i
 |--------------------------------|--------------------------------------------------------------------------------------|
 | What                           | Dataframe `gonzalorrd/shen_xiu_2024:table_C1`, of pipeline `gonzalorrd/shen_xiu_2024`     |
 | Where                          | `./_data/table_C1.parquet`                                                                 |
-| Content                        | `sha256:c6b55d930407772b4446de30491c8ca8b7a7b53bcb1d2d1552d2eb1bac8a440d` · 7,737 bytes · 18 rows · 11 columns                                                               |
+| Content                        | `sha256:e6856a9eb0b5d700cda060dda1b6c0d0f76a91bb081a030a02dad7d465a0938b` · 7,739 bytes · 18 rows · 11 columns                                                               |
 | Built by                       | `doit` in `gonzalorrd/shen_xiu_2024`                                 |
 | Series                         | 11 columns documented                                             |
 

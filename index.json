@@ -1,6 +1,6 @@
 {
   "schema": "chartbook/index/v1",
-  "generated_at": "2026-12-09T04:03:55Z",
+  "generated_at": "2026-12-09T18:31:20Z",
   "generator": {
     "name": "chartbook",
     "version": "0.6.0"
@@ -58,7 +58,7 @@
       ],
       "docs": {
         "path": "./README.md",
-        "content_hash": "sha256:c53a039e567ef760ff79078987e71f5c6782a664e0adc3e99498fe2962f0f7ed"
+        "content_hash": "sha256:4809b31a6e1febb5d17db3688521cc6fe891806c9b858c734be68dc519e17e4f"
       },
       "site_dir": {
         "path": "docs_src/site"
@@ -70,7 +70,7 @@
         "project_overview/goals.md",
         "project_overview/methodology.md"
       ],
-      "code_changed_at": "2026-12-09T04:03:44Z"
+      "code_changed_at": "2026-12-09T18:31:03Z"
     },
     {
       "kind": "Dataframe",
@@ -4329,11 +4329,11 @@
       "location": {
         "kind": "file",
         "path": "./_data/table_C1.parquet",
-        "modified_at": "2026-12-08T04:31:35Z"
+        "modified_at": "2026-12-09T18:30:29Z"
       },
-      "content_hash": "sha256:c6b55d930407772b4446de30491c8ca8b7a7b53bcb1d2d1552d2eb1bac8a440d",
-      "size_bytes": 7737,
-      "glimpse": "Rows: 18\nColumns: 11\n$ series                <str> 'd/p', 'd/y', 'e/p', 'd/e', 'tbl'\n$ frequency             <str> 'monthly', 'monthly', 'monthly', 'monthly', 'monthly'\n$ source                <str> 'Shiller D12, CRSP price', 'Shiller D12, CRSP price', 'Shiller E12, CRSP price', 'Shiller D12 and E12', 'FRED TB3MS'\n$ class                 <str> 'primary', 'primary', 'primary', 'primary', 'primary'\n$ threshold             <f64> 0.99, 0.99, 0.99, 0.99, 0.99\n$ n                     <i64> 948, 948, 948, 948, 948\n$ corr                  <f64> 0.9999977309876406, 0.9999977301970664, 0.999990670756012, 0.999986921680503, 1.0\n$ mean_abs_gap          <f64> 0.000141391984322602, 0.000141396316143331, 0.00016151338080366536, 0.00020817682387028321, 0.0\n$ max_abs_gap           <f64> 0.02403127484586598, 0.0240236397209066, 0.04420031604203967, 0.033829202493623534, 0.0\n$ date_max_gap <datetime[ns]> 2017-11-30 00:00:00, 2017-12-31 00:00:00, 2025-12-31 00:00:00, 2025-12-31 00:00:00, null\n$ result                <str> 'PASS', 'PASS', 'PASS', 'PASS', 'PASS'\n\n",
+      "content_hash": "sha256:e6856a9eb0b5d700cda060dda1b6c0d0f76a91bb081a030a02dad7d465a0938b",
+      "size_bytes": 7739,
+      "glimpse": "Rows: 18\nColumns: 11\n$ series                <str> 'd/p', 'd/y', 'e/p', 'd/e', 'tbl'\n$ frequency             <str> 'monthly', 'monthly', 'monthly', 'monthly', 'monthly'\n$ source                <str> 'Shiller D12, CRSP price', 'Shiller D12, CRSP price', 'Shiller E12, CRSP price', 'Shiller D12 and E12', 'FRED TB3MS'\n$ class                 <str> 'primary', 'primary', 'primary', 'primary', 'primary'\n$ threshold             <f64> 0.99, 0.99, 0.99, 0.99, 0.99\n$ n                     <i64> 948, 948, 948, 948, 948\n$ corr                  <f64> 0.9999977309876406, 0.999997730197066, 0.999990670756012, 0.999986921680503, 1.0\n$ mean_abs_gap          <f64> 0.000141391984322602, 0.000141396316143331, 0.00016151338080366536, 0.00020817682387028321, 0.0\n$ max_abs_gap           <f64> 0.02403127484586598, 0.0240236397209066, 0.04420031604203967, 0.033829202493623534, 0.0\n$ date_max_gap <datetime[ns]> 2017-11-30 00:00:00, 2017-12-31 00:00:00, 2025-12-31 00:00:00, 2025-12-31 00:00:00, null\n$ result                <str> 'PASS', 'PASS', 'PASS', 'PASS', 'PASS'\n\n",
       "last_dates": {
         "min": "N/A",
         "max": "N/A"
@@ -4406,7 +4406,7 @@
         "Amit Goyal"
       ],
       "pull_method": "Computed by src/validate_data.py from Panels G and R",
-      "restrictions": "Derived from CRSP data licensed through WRDS; do not redistribute.",
+      "restrictions": "None for these aggregates (correlations and gaps). The Panel R series behind them, built from CRSP data licensed through WRDS, are not committed.",
       "sources": [
         "CRSP (WRDS)",
         "FRED",
@@ -4904,7 +4904,7 @@
         "This project (finance1_exhibits.py)"
       ],
       "pull_method": "Computed by src/finance1_exhibits.py from finance1_r2oos.csv and finance1_r2oos_robustness.csv",
-      "restrictions": "Panel R inputs include CRSP data licensed through WRDS; do not redistribute.",
+      "restrictions": "None for these aggregates. The Panel R forecasts behind them, built from CRSP data licensed through WRDS, are not committed.",
       "sources": [
         "Derived from Finance 1 Panels G and R"
       ],
@@ -5322,10 +5322,10 @@
       "location": {
         "kind": "file",
         "path": "_output/04_data_tour.ipynb",
-        "modified_at": "2026-12-09T04:02:52Z"
+        "modified_at": "2026-12-09T18:30:47Z"
       },
-      "content_hash": "sha256:1529cc9d11a1c248659d3cc82d5d2c5975b9318ad38c4091641a627871fcf6ff",
-      "size_bytes": 725191
+      "content_hash": "sha256:1917e68fe7a5d2814901305b0d6414d097f3c1ab6a12032970a176c4dec4cb17",
+      "size_bytes": 724131
     }
   ]
 }
