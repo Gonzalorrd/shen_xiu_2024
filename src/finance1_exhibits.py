@@ -11,8 +11,9 @@ needs neither the update's Panel R forecasts, which are never committed, nor
 WRDS.
 
 The replication's exhibits read run_finance1.py's committed results
-(``finance1_files.py``: the R2oos of both panels and the Panel G forecasts), so
-they need neither the long runs nor WRDS, and write, to OUTPUT_DIR:
+(``finance1_files.py``: the R2oos of both panels, their robustness rows and the
+Panel G forecasts), so they need neither the long runs nor WRDS, and write, to
+OUTPUT_DIR:
 
 - ``table_b1.tex`` and ``table_b1.csv``: our Finance 1 row of Table 2 next to
   the paper's. For each panel, the median R2oos across seeds (the reported
@@ -27,7 +28,13 @@ they need neither the long runs nor WRDS, and write, to OUTPUT_DIR:
   years. Each shrinkage method is drawn next to its sparse counterpart, the
   comparison the paper's claim is about; OLS has its own panel because its
   losses are an order of magnitude larger. A stochastic model is shown under
-  its median seed, the seed whose R2oos is the median in Table B1.
+  its median seed, the seed whose R2oos is the median in Table B1. The PNG has
+  no title: the report's caption takes its place.
+- ``table_b1_robustness.tex`` and ``table_b1_robustness.csv``: the Finance 1
+  row under the other targets (the robustness rows of run_finance1.py), each
+  panel's median R2oos per model and target. Every column, the main target's
+  included, uses the robustness rows' seeds, so the columns differ only in the
+  target.
 """
 
 from pathlib import Path
@@ -113,13 +120,21 @@ def table_b1(results):
     return table
 
 
+def _number(value):
+    """Two decimals for a LaTeX table, with a minus sign rather than a hyphen."""
+    text = f"{value:.2f}"
+    if float(text) == 0:
+        text = text.lstrip("-")  # "-0.00" would be a misleading sign
+    return text.replace("-", "$-$")
+
+
 def _cell(median, low, high, n_seeds):
     """'median [low, high]', just the median for a single seed, or a dash if not run."""
     if pd.isna(median):
         return "--"
     if n_seeds == 1:
-        return f"{median:.2f}"
-    return f"{median:.2f} [{low:.2f}, {high:.2f}]"
+        return _number(median)
+    return f"{_number(median)} [{_number(low)}, {_number(high)}]"
 
 
 def table_b1_latex(table):
@@ -143,9 +158,77 @@ def table_b1_latex(table):
             for p in panels
         ]
         lines.append(
-            " & ".join([LATEX_LABELS[row["model"]], f"{row['paper']:.2f}", *cells])
+            " & ".join([LATEX_LABELS[row["model"]], _number(row["paper"]), *cells])
             + r" \\"
         )
+    lines += [r"\bottomrule", r"\end{tabular}"]
+    return "\n".join(lines) + "\n"
+
+
+###############################################################################
+## Robustness rows: the Finance 1 row under the other targets
+###############################################################################
+
+MAIN_TARGET = "eq_prem_glp"  # build_predictors.FINANCE1_TARGET
+RFCOMP_TARGET = "eq_prem_glp_rfcomp"  # build_predictors.FINANCE1_TARGET_RFCOMP
+## The robustness table's columns: (target, premium, risk-free rate). "Annual" is
+## the annual risk-free rate in Goyal's convention; "Comp." compounds the monthly
+## rate. The simple and log premia use CRSP's S&P 500 total return.
+ROBUSTNESS_COLUMNS = [
+    (MAIN_TARGET, "GLP's premium", "Annual"),
+    (RFCOMP_TARGET, "GLP's premium", "Comp."),
+    ("eq_prem", "Simple premium", "Annual"),
+    ("eq_prem_rfcomp", "Simple premium", "Comp."),
+    ("eq_prem_log", "Log premium", "Annual"),
+    ("eq_prem_log_rfcomp", "Log premium", "Comp."),
+]
+
+
+def table_b1_robustness(results, robustness):
+    """Median R2oos per panel and model (paper order), one column per target.
+
+    The main target's column is computed on the robustness rows' seeds, not on
+    Table B1's 50, so the columns differ only in the target.
+    """
+    seeds = robustness["seed"].unique()
+    main = results[results["seed"].isin(seeds)].assign(target=MAIN_TARGET)
+    both = pd.concat([main, robustness], ignore_index=True)
+    medians = both.groupby(["panel", "model", "target"])["r2oos"].median()
+    rows = pd.MultiIndex.from_product(
+        [sorted(both["panel"].unique()), list(PAPER_R2OOS)], names=["panel", "model"]
+    )
+    columns = [target for target, _, _ in ROBUSTNESS_COLUMNS]
+    return medians.unstack("target").reindex(index=rows, columns=columns).reset_index()
+
+
+def table_b1_robustness_latex(table):
+    """LaTeX tabular for the report (booktabs): one block per panel."""
+    targets = [target for target, _, _ in ROBUSTNESS_COLUMNS]
+    groups = {}  # premium -> number of columns, in column order
+    for _, premium, _ in ROBUSTNESS_COLUMNS:
+        groups[premium] = groups.get(premium, 0) + 1
+    spans, first = [], 2
+    for premium, width in groups.items():
+        spans.append((premium, first, first + width - 1))
+        first += width
+    lines = [
+        r"\begin{tabular}{l " + "r " * len(targets) + "}",
+        r"\toprule",
+        " & ".join(
+            ["", *[rf"\multicolumn{{{b - a + 1}}}{{c}}{{{p}}}" for p, a, b in spans]]
+        )
+        + r" \\",
+        "".join(rf"\cmidrule(lr){{{a}-{b}}}" for _, a, b in spans),
+        " & ".join(["Model", *[rate for _, _, rate in ROBUSTNESS_COLUMNS]]) + r" \\",
+    ]
+    for panel, part in table.groupby("panel", sort=True):
+        lines += [
+            r"\midrule",
+            rf"\multicolumn{{{len(targets) + 1}}}{{l}}{{\textit{{Panel {panel}}}}} \\",
+        ]
+        for _, row in part.iterrows():
+            cells = ["--" if pd.isna(row[t]) else _number(row[t]) for t in targets]
+            lines.append(" & ".join([LATEX_LABELS[row["model"]], *cells]) + r" \\")
     lines += [r"\bottomrule", r"\end{tabular}"]
     return "\n".join(lines) + "\n"
 
@@ -291,10 +374,11 @@ def figure_b1_html(paths, title=B1_TITLE, shade_from=None):
     return fig
 
 
-def figure_b1_png(paths, path, title=B1_TITLE, shade_from=None):
-    """Static version for the LaTeX report, same layout."""
+def figure_b1_png(paths, path, title=None, shade_from=None):
+    """Static version for the LaTeX report, same layout; no title unless one is given."""
     panels = _panels(paths)
-    fig, axes = plt.subplots(2, 2, figsize=(10, 7))
+    # Drawn at about the width it is printed (a page's text width), so the labels stay legible.
+    fig, axes = plt.subplots(2, 2, figsize=(8, 6))
     pair_axes = [axes.flat[k] for k in range(3)]
     for ax in pair_axes[1:]:
         ax.sharey(pair_axes[0])
@@ -329,9 +413,10 @@ def figure_b1_png(paths, path, title=B1_TITLE, shade_from=None):
     fig.supylabel(
         "Cumulative gain over the benchmark (% of its total squared error)", fontsize=9
     )
-    fig.suptitle(title, fontsize=11)
+    if title:
+        fig.suptitle(title, fontsize=11)
     fig.tight_layout()
-    fig.savefig(path, dpi=200)
+    fig.savefig(path, dpi=200, bbox_inches="tight")  # keep the end labels inside
     plt.close(fig)
 
 
@@ -375,7 +460,7 @@ def table_c2_latex(table):
         r"\midrule",
     ]
     for _, row in table.iterrows():
-        cells = ["--" if pd.isna(row[n]) else f"{row[n]:.2f}" for n in names]
+        cells = ["--" if pd.isna(row[n]) else _number(row[n]) for n in names]
         lines.append(" & ".join([LATEX_LABELS[row["model"]], *cells]) + r" \\")
     lines += [r"\bottomrule", r"\end{tabular}"]
     return "\n".join(lines) + "\n"
@@ -452,7 +537,9 @@ def main_update(output_dir=OUTPUT_DIR):
     medians = update_results.groupby("model")["r2oos"].median().to_dict()
     verdict = verdict_text(verdict_checks(medians), end_year)
     (output_dir / "update_verdict.txt").write_text(verdict + "\n", encoding="utf-8")
-    print(verdict)
+    # The file keeps "ℓ"; the console gets "l". doit relays a task's output
+    # through its own stdout, which on Windows may be cp1252 and cannot encode "ℓ".
+    print(verdict.replace("ℓ", "l"))
 
 
 GAIN_COLUMNS = ["panel", "model", "seed", "year", "cumulative_gain"]
@@ -539,7 +626,7 @@ def main_figure_c2(output_dir=OUTPUT_DIR):
     figure_b1_html(paths, title, NEW_YEARS_START).write_html(
         output_dir / "figure_c2.html", include_plotlyjs="cdn"
     )
-    figure_b1_png(paths, output_dir / "figure_c2.png", title, NEW_YEARS_START)
+    figure_b1_png(paths, output_dir / "figure_c2.png", shade_from=NEW_YEARS_START)
 
 
 ###############################################################################
@@ -554,6 +641,13 @@ def load_results(panels=files.PANELS):
     )
 
 
+def load_robustness(panels=files.PANELS):
+    """The committed robustness rows of the given panels, stacked (one row per target too)."""
+    return pd.concat(
+        [pd.read_csv(files.robustness(panel)) for panel in panels], ignore_index=True
+    )
+
+
 def main(output_dir=OUTPUT_DIR):
     output_dir = Path(output_dir)
     results = load_results()
@@ -562,6 +656,12 @@ def main(output_dir=OUTPUT_DIR):
     table = table_b1(results)
     table.to_csv(output_dir / "table_b1.csv", index=False)
     (output_dir / "table_b1.tex").write_text(table_b1_latex(table), encoding="utf-8")
+
+    table = table_b1_robustness(results, load_robustness())
+    table.to_csv(output_dir / "table_b1_robustness.csv", index=False)
+    (output_dir / "table_b1_robustness.tex").write_text(
+        table_b1_robustness_latex(table), encoding="utf-8"
+    )
 
     paths = figure_b1_paths(results, forecasts)
     figure_b1_html(paths).write_html(
@@ -573,9 +673,6 @@ def main(output_dir=OUTPUT_DIR):
 if __name__ == "__main__":
     import sys
 
-    # The verdict prints "ℓ". On Windows a redirected stdout (as under doit)
-    # defaults to cp1252, which cannot encode it.
-    sys.stdout.reconfigure(encoding="utf-8")
     # `python finance1_exhibits.py` builds Table B1 / Figure B1;
     # `python finance1_exhibits.py update` builds Table C2 and the verdict;
     # `python finance1_exhibits.py figure_c2` draws Figure C2.

@@ -244,17 +244,19 @@ def task_run_finance1():
     Carlo: with a file_dep a fresh clone has no doit record and would rerun
     them). To rerun on purpose: ``doit -a run_finance1:G`` (Goyal's data, no
     WRDS needed) or ``doit -a run_finance1:R`` (needs Panel R, so the WRDS
-    pulls); about 45 minutes each on 8 cores, mostly the random forest. Panel R's
-    forecasts are written to OUTPUT_DIR and never committed (their target comes
-    from CRSP), so they are not a target here.
+    pulls); about 55 and 45 minutes on 8 cores, mostly the random forest. Panel
+    R's forecasts are written to OUTPUT_DIR and never committed (their target
+    comes from CRSP), so they are not a target here.
     """
+    minutes = {"G": 55, "R": 45}  # the last full runs, on 8 cores
     for panel in finance1_files.PANELS:
         committed = [finance1_files.results(panel), finance1_files.robustness(panel)]
         if panel in finance1_files.COMMITTED_FORECAST_PANELS:
             committed.append(finance1_files.forecasts(panel))
+        about = f"about {minutes[panel]} minutes on 8 cores"
         yield {
             "name": panel,
-            "doc": f"Rerun Finance 1 on Panel {panel} (about 45 minutes on 8 cores)",
+            "doc": f"Rerun Finance 1 on Panel {panel} ({about})",
             "actions": [f"python ./src/run_finance1.py --panels {panel}"],
             "uptodate": [True],
             "targets": committed,
@@ -262,7 +264,7 @@ def task_run_finance1():
 
 
 def task_finance1_exhibits():
-    """Table B1 (our Finance 1 row next to the paper's) and Figure B1 (cumulative gains).
+    """Table B1 (our row next to the paper's), its robustness rows, and Figure B1.
 
     Built from the committed results, so a clean clone needs neither the long runs
     nor WRDS.
@@ -273,11 +275,14 @@ def task_finance1_exhibits():
             "./src/finance1_exhibits.py",
             "./src/finance1_files.py",
             *[finance1_files.results(panel) for panel in finance1_files.PANELS],
+            *[finance1_files.robustness(panel) for panel in finance1_files.PANELS],
             finance1_files.forecasts("G"),  # Figure B1 is drawn on Panel G
         ],
         "targets": [
             OUTPUT_DIR / "table_b1.tex",
             OUTPUT_DIR / "table_b1.csv",
+            OUTPUT_DIR / "table_b1_robustness.tex",
+            OUTPUT_DIR / "table_b1_robustness.csv",
             OUTPUT_DIR / "figure_b1.html",
             OUTPUT_DIR / "figure_b1.png",
         ],
@@ -341,6 +346,31 @@ def task_update_exhibits():
             *finance1_files.update_files(),
         ],
         "targets": [OUTPUT_DIR / "figure_c2.html", OUTPUT_DIR / "figure_c2.png"],
+        "clean": True,
+    }
+
+
+def task_finance1_numbers():
+    """The numbers of Section 3 and Appendix C, and a check of their statements.
+
+    Built from the committed results (finance1_files.py), so a clean clone needs
+    neither the long runs nor WRDS.
+    """
+    return {
+        "actions": ["python ./src/finance1_numbers.py"],
+        "file_dep": [
+            "./src/finance1_numbers.py",
+            "./src/finance1_exhibits.py",
+            "./src/finance1_files.py",
+            "./src/write_latex_numbers.py",
+            "./src/run_finance1.py",
+            "./src/run_finance1_rules.py",
+            "./src/models.py",
+            "./src/build_predictors.py",
+            *finance1_files.replication_files(),
+            *finance1_files.update_files(),
+        ],
+        "targets": [OUTPUT_DIR / "finance1_numbers.tex"],
         "clean": True,
     }
 
@@ -432,6 +462,15 @@ notebook_tasks = {
             *[DATA_DIR / f"finance1_panel_{p}.parquet" for p in ["G", "R"]],
             DATA_DIR / "table_C1.parquet",
             OUTPUT_DIR / "figure_C1.png",
+            # Section 8.1 (Finance 1): runs OLS live and reads the committed R2oos
+            "./src/expanding_window.py",
+            "./src/models.py",
+            "./src/run_finance1.py",
+            "./src/run_update.py",
+            "./src/finance1_exhibits.py",
+            "./src/finance1_files.py",
+            *[finance1_files.results(panel) for panel in finance1_files.PANELS],
+            finance1_files.update_results(),
             # Section 8.3 (extension)
             "./src/run_extension.py",
             "./src/extension_exhibits.py",
@@ -795,6 +834,12 @@ def task_alpha_star_diagnostic():
 REPORT_INPUTS = [
     MC_NUMBERS,
     *mc_exhibit_files(MC_RUNS),
+    OUTPUT_DIR / "finance1_numbers.tex",
+    OUTPUT_DIR / "table_b1.tex",
+    OUTPUT_DIR / "figure_b1.png",
+    OUTPUT_DIR / "table_b1_robustness.tex",
+    OUTPUT_DIR / "table_c2.tex",
+    OUTPUT_DIR / "figure_c2.png",
     OUTPUT_DIR / "data_numbers.tex",
     OUTPUT_DIR / "table_C1.tex",
     OUTPUT_DIR / "figure_C1.png",

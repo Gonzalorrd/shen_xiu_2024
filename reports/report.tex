@@ -31,6 +31,7 @@
 \loadnumbers{data_numbers.tex}
 \loadnumbers{extension_numbers.tex}
 \loadnumbers{extension_numbers_R.tex}
+\loadnumbers{finance1_numbers.tex}
 
 % \stat{name} prints a generated number, or ?? if its file has not been generated yet.
 % Values are stored as \stat@name (see src/write_latex_numbers.py), so a name never
@@ -67,6 +68,11 @@
 \maketitle
 
 \begin{abstract}
+% Finance 1 (Alexander): one sentence, to be merged into the abstract.
+On the annual equity premium, \stat{finTestsPassed} of our \stat{finTestsTotal} pre-registered
+tests pass on the authors' data, both failures concerning the network with an $\ell_2$ penalty,
+and on our rebuilt data the years we add through \stat{finUpdateEnd} change no sign or ranking.
+
 % Data and update (Gonzalo): one sentence, to be merged into the abstract.
 We rebuild most of the predictors from primary sources: \stat{dataReconPassed} of the
 \stat{dataReconTested} rebuilt series pass correlation checks against Goyal's that we fixed in
@@ -89,6 +95,15 @@ what the extension adds, and where we do not replicate the paper.}
 Of the \stat{mcGlmnetCellsTotal} cells of our replication of Table~1 of
 \citet{shenxiu2024} (the Monte Carlo), \stat{mcGlmnetCellsWithin} fall within the tolerance
 we fixed before running anything.
+
+Of the \stat{finTestsTotal} pre-registered tests of our replication of the Finance~1 row of
+Table~2 (Section~\ref{sec:finance1}), \stat{finTestsPassed} pass on the authors' data. OLS lands
+\stat{finOlsGap} points from the paper's value, and Ridge (\stat{finRidgeG}) beats Lasso
+(\stat{finLassoG}) as in the paper. The two failures concern NN($\ell_2$), the paper's best
+model at \stat{finPaperNnTwo}, whose median is \stat{finNnTwoG}. On our rebuilt data the random
+forest also falls below the benchmark. Extended through \stat{finUpdateEnd} on those data,
+\stat{finVerdictPassedUpdate} of the \stat{finVerdictChecks} sign and ranking checks pass, and
+the checks that fail are the ones that already fail on the same data over the paper's years.
 
 Finance~1 and the extension run on two monthly panels for
 \stat{dataStartYear}--\stat{dataEndYear}, built by the same code (Section~\ref{sec:data}):
@@ -228,10 +243,240 @@ uses the same penalty, and a test checks it against \texttt{scikit-learn} and ag
 \section{Replication of Table 2: Finance 1}
 \label{sec:finance1}
 
-\todobox{Alexander}{Our Table~2 against the paper's, with the quartile-style gap analysis
-used in Section~\ref{sec:montecarlo}, and the update through 2025. Generated tables and figures
-go through \texttt{\textbackslash inputgenerated} and \texttt{\textbackslash includegenerated};
-numbers through \texttt{\textbackslash stat}.}
+% src/finance1_numbers.py rechecks every result this section states in words. This box
+% appears only if a rerun has made one of those statements false.
+\ifcsname stat@finStaleClaims\endcsname\ifnum\csname stat@finStaleClaims\endcsname>0
+\todobox{Alexander}{\stat{finStaleClaims} statements in this section no longer match the
+results; \texttt{src/finance1\_numbers.py} prints which ones.}
+\fi\fi
+
+The Finance~1 row of Table~2 of \citet{shenxiu2024} forecasts the annual US equity premium. In
+the paper, the three shrinkage methods (Ridge, the random forest and the network with an
+$\ell_2$ penalty) beat the prevailing mean, and each beats its sparse counterpart (Lasso,
+gradient-boosted trees and the network with an $\ell_1$ penalty), none of which does. On the
+authors' data, \stat{finTestsPassed} of our \stat{finTestsTotal} pre-registered tests pass. The
+two that fail both concern NN($\ell_2$), whose median out-of-sample $R^2$ is negative where the
+paper's is positive.
+
+\subsection{Design}
+
+\paragraph{Data and target.} The \stat{finNPredictors} predictors are the annual series of
+\citet{welchgoyal2008} that the paper uses, from \stat{finFirstTrain} to \stat{finForecastEnd}
+(\stat{finNObs} years). The paper's footnote~16 says that Goyal's data were processed as in
+\citet{giannone2021}, GLP from here on. We compared our panel with GLP's replication files: the
+predictors, their transformations and the dates agreed, but the target did not, so we adopted
+their definition of the premium,
+\[
+  y_t = \log(P_t + D_t) - \log P_{t-1} - \log(1 + R^f_t),
+\]
+where $P_t$ is the S\&P~500 index at the end of year $t$, $D_t$ its dividends over the year and
+$R^f_t$ the annual risk-free rate. Applied to GLP's copy of Goyal's data, this formula reproduces
+their target to machine precision. Everything runs on two panels. Panel~G is Goyal's posted
+data, the authors' input. Panel~R rebuilds the predictors from primary sources where they are
+available (Section~\ref{sec:data}); in it, $P_t$ is CRSP's year-end S\&P~500 level, $D_t$
+Shiller's dividends, and $R^f_t$ follows Goyal's convention on our rebuilt Treasury-bill rate.
+The rule that made us change the target was written down before we opened GLP's files
+(Appendix~\ref{app:finance1}). The annual rung of the extension (Section~\ref{sec:extension}) is
+close to this design but not the same. It forecasts the log premium on compounded T-bills, with
+the \stat{extPredictors} predictors available monthly, through \stat{extLastForecastYear};
+Table~\ref{tab:b1} forecasts GLP's premium, with \stat{finNPredictors} predictors, through
+\stat{finForecastEnd}. Their values therefore need not match.
+
+\paragraph{Forecasts.} Each forecast of $y_t$ uses the predictors of year $t-1$. As in the paper,
+the training window expands. The first holds the \stat{finFirstWindow} years from
+\stat{finFirstTrain}, just enough for OLS with \stat{finNPredictors} predictors, and the
+forecasts run from \stat{finForecastStart} to \stat{finForecastEnd}, \stat{finNForecasts} in
+all. In every window each model is refit and retuned, and the predictors are standardized with
+that window's own means and standard deviations (the paper's footnote~15; GLP standardize over
+the full sample, but the paper's explicit statement takes precedence). The benchmark is the
+prevailing mean, and accuracy is the out-of-sample $R^2$ of the paper's footnote~17, in percent:
+\[
+  R^2_{oos} = 1 - \frac{\sum_{t}(y_t - \hat y_t)^2}{\sum_{t}(y_t - \bar y_t)^2},
+\]
+where $\bar y_t$ is the average premium from \stat{finFirstTrain} to $t-1$ and the sums run over
+the forecast years.
+
+\paragraph{Models.} We run the paper's seven models: OLS, which the paper calls Ridgeless and
+we fit with the minimum-norm solution; Ridge and Lasso, with our Python implementation of
+\texttt{glmnet}'s conventions (Appendix~\ref{app:python}); a random forest grown by subbagging;
+gradient-boosted trees (GBRT); and a network with one hidden layer and an $\ell_2$ or an $\ell_1$
+penalty, NN($\ell_2$) and NN($\ell_1$). Every model except OLS chooses its tuning parameters in
+each window by \stat{finCvFolds}-fold cross-validation with random folds, over the grids of the
+paper's Table~B2. Where Table~B2 gives a range rather than grid points, the points are our
+choice. Two choices made to save computing time concern the forest: a coarser grid, and fewer
+trees when comparing candidates. Appendix~\ref{app:finance1} lists them all.
+
+\paragraph{Seeds and tests.} The paper reports one number per model and does not say how many
+random seeds it used. Every model except OLS depends on the seed through the cross-validation
+folds and, for the forest and the networks, also through the subsamples, the initial weights and
+the order of the batches. We run each under \stat{finNSeeds} seeds and report the median
+$R^2_{oos}$ with its \stat{finBandLow}--\stat{finBandHigh}\% range across seeds. The tests were
+committed before any result existed, and they use Panel~G, the authors' data. OLS has no
+randomness and must lie within $\pm\stat{finTolOls}$ points of the paper's value, which checks
+the data, the timing and the formula. A stochastic model passes if the paper's value lies inside
+our range across seeds or within a tolerance of our median: $\pm\stat{finTolRidge}$ points for
+Ridge, $\pm\stat{finTolRfNnTwo}$ for RF and NN($\ell_2$), and $\pm\stat{finTolSparse}$ for
+Lasso, GBRT and NN($\ell_1$), whose errors are dominated by a few bad years. Finally, the seven
+signs must be the paper's, and each shrinkage method must beat its sparse counterpart: Ridge
+$>$ Lasso, RF $>$ GBRT and NN($\ell_2$) $>$ NN($\ell_1$). That makes \stat{finTestsTotal}
+tests.
+
+\subsection{Results}
+
+Table~\ref{tab:b1} sets our medians next to the paper's, and Figure~\ref{fig:b1} shows in which
+years each model gains or loses against the benchmark. OLS gives \stat{finOlsG},
+\stat{finOlsGap} points from the paper's \stat{finPaperOls}, so the data, the timing and the
+formula are consistent with the authors'. The paper's value lies inside our range across seeds
+for all \stat{finBandModels} stochastic models. Of the \stat{finSignModels} signs,
+\stat{finSignsMatched} are the paper's, and so are \stat{finPairsHeld} of the \stat{finPairs}
+rankings: Ridge (\stat{finRidgeG}) beats Lasso (\stat{finLassoG}) and RF (\stat{finRfG}) beats
+GBRT (\stat{finGbrtG}). Apart from NN($\ell_2$), the median farthest from the paper's is
+Lasso's, \stat{finLassoGap} points below it, within its tolerance of \stat{finTolSparse}.
+
+The ranges across seeds are wide. Ridge's runs from \stat{finRidgeGLow} to
+\stat{finRidgeGHigh}, although only its folds change with the seed, and
+\stat{finRidgeSeedsReachPaper} of our \stat{finNSeeds} Ridge runs, like
+\stat{finRfSeedsReachPaper} of the RF runs, reach the paper's value. A single run, which is what
+the paper reports, can therefore land well above or below the median.
+
+\begin{table}[htbp]
+\centering
+\inputgenerated{table_b1.tex}
+\caption{On the authors' data (Panel~G), OLS lands within the pre-registered tolerance of the
+paper's value, and the signs and rankings are the paper's except for NN($\ell_2$), whose median
+is negative where the paper's is positive. Out-of-sample $R^2$ (\%) against the prevailing mean,
+forecasts \stat{finForecastStart}--\stat{finForecastEnd}: the paper's Table~2 (Finance~1 row),
+then our median across \stat{finNSeeds} seeds with the \stat{finBandLow}--\stat{finBandHigh}\%
+range across seeds in brackets. OLS has no randomness and runs once. Panel~R uses our rebuilt
+predictors (Section~\ref{sec:data}); the pre-registered tests apply to Panel~G only.}
+\label{tab:b1}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegenerated{figure_b1.png}{\textwidth}
+\caption{Ridge and RF build their lead over the benchmark in the 1970s and give most of it back
+afterwards; Lasso, GBRT and both networks end below the benchmark. Cumulative gain over the
+prevailing mean on Panel~G, \stat{finForecastStart}--\stat{finForecastEnd}, the diagnostic of
+\citet{welchgoyal2008}: in each year, the running sum of the benchmark's squared forecast errors
+minus the model's, as a percentage of the benchmark's total, so a line rises in the years the
+model beats the benchmark and ends at its $R^2_{oos}$. Ridge's gain peaks at
+\stat{finRidgePeak} in \stat{finRidgePeakYear}. Each stochastic model is shown under its median
+seed (the lower of the two middle runs), so its line can end slightly away from
+Table~\ref{tab:b1}'s median. Each shrinkage method is drawn with its sparse counterpart; OLS has a
+panel of its own because its losses are far larger.}
+\label{fig:b1}
+\end{figure}
+
+\subsection{Where we do not replicate}
+
+\paragraph{NN($\ell_2$) on the authors' data.} In the paper, NN($\ell_2$) is the best Finance~1
+model, at \stat{finPaperNnTwo}. Our median is \stat{finNnTwoG}, \stat{finNnTwoGap} points lower,
+so its sign is wrong and it falls behind NN($\ell_1$) (\stat{finNnOneG}), which reverses the
+third ranking. It passes the band test only because its range across seeds is
+\stat{finNnTwoBandWidth} points wide, from \stat{finNnTwoGLow} to \stat{finNnTwoGHigh}:
+\stat{finNnTwoSeedsReachPaper} of our \stat{finNSeeds} runs reach the paper's value. We report
+this as it came out; after seeing the results we changed neither a tolerance nor the seeds.
+
+What we know about the cause is limited. The network code passes tests that each step of
+stochastic gradient descent moves the weights along the gradient of the penalized loss and that
+the initial weights follow PyTorch's default; its (learning rate, epochs) pairs and its
+$\lambda$ range are Table~B2's; and its result depends heavily on the seed, which the paper does
+not report. What we do not know is which of the choices the paper leaves open (the number of
+seeds and which run is reported, the initialization, the points of the $\lambda$ grid inside
+Table~B2's range, and whether the $\ell_2$ penalty is ours or PyTorch's weight decay, which is half
+as large for the same $\lambda$) explains the gap. For NN($\ell_2$), a diagnostic fixed in advance
+(Appendix~\ref{app:finance1}) finds that Table~B2's range rarely stops cross-validation from
+choosing a smaller penalty: on a wider grid, only \stat{finRuleNnTwoBelowG} of its choices on
+Panel~G fall below the range. For NN($\ell_1$), \stat{finRuleNnOneBelowG} do. On the robustness
+grid this calls for, its median falls to \stat{finRuleNnOneCentredG}, below NN($\ell_2$)'s, so
+the reversed ranking depends on NN($\ell_1$)'s grid. Table~\ref{tab:b1} keeps Table~B2's range,
+as fixed in advance.
+
+\paragraph{RF and OLS on our rebuilt data.} The tests use the authors' data, but the update runs
+on ours (Panel~R), so the differences between the two panels matter. The two largest are RF's,
+which falls from \stat{finRfG} to \stat{finRfR}, below the benchmark, and OLS's, from
+\stat{finOlsG} to \stat{finOlsR}. OLS, which uses every predictor without shrinkage, is the most
+exposed to the differences between the rebuilt and the posted predictors that
+Section~\ref{sec:data} documents. RF's change of sign is the one failure of the update that does
+not come from NN($\ell_2$) (Section~\ref{sec:finance1update}).
+
+\subsection{Other definitions of the premium}
+
+Table~\ref{tab:b1robust} reruns every model under \stat{finRobustTargets} other targets, with
+\stat{finRobustSeeds} seeds each. The first is GLP's premium with the risk-free rate compounded
+from monthly returns instead of Goyal's annual convention, which changes only the risk-free rate.
+The other four are the simple and log premia on CRSP's S\&P~500 total return, each with either
+risk-free rate. Every column uses the same seeds, the main target's included, so the columns
+differ only in the target.
+
+The risk-free convention changes no sign and no ranking. The medians move by up to
+\stat{finRfcompMaxShift} points, most for GBRT on Panel~G.
+The CRSP premia matter more: \stat{finCrspSameSigns} of their \stat{finCrspCells} signs and
+\stat{finCrspSamePairs} of their \stat{finCrspPairCells} rankings agree with the main target's.
+Ridge ranges from \stat{finRidgeRobustMin} to \stat{finRidgeRobustMax} and is slightly negative
+in \stat{finRidgeNegativeRows} of the \stat{finRobustRows} rows, but it beats Lasso in all of
+them. Lasso, GBRT, NN($\ell_1$) and OLS are negative in every row. OLS also shows why the
+definition matters for the anchor: on Panel~G, with Goyal's annual risk-free rate, it gives
+\stat{finOlsSimpleG} with the simple premium, outside the tolerance around the paper's
+\stat{finPaperOls}, and \stat{finOlsLogG} with the log premium, inside it
+(\stat{finOlsLogRfcompG} with the compounded rate, as in Section~\ref{sec:data}).
+With \stat{finRobustSeeds} seeds these medians are noisier than
+those of Table~\ref{tab:b1}: RF's median on Panel~G is \stat{finRfGFewSeeds} on the first
+\stat{finRobustSeeds} seeds and \stat{finRfG} on all \stat{finNSeeds}.
+
+\begin{table}[htbp]
+\centering
+\inputgenerated{table_b1_robustness.tex}
+\caption{The risk-free convention leaves every sign and ranking as it is; the CRSP premia change
+some, but Ridge beats Lasso under every definition. Median out-of-sample $R^2$ (\%) over the same
+\stat{finRobustSeeds} seeds in every column (OLS: one run), forecasts
+\stat{finForecastStart}--\stat{finForecastEnd}. GLP's premium, the main target, is defined in
+Section~\ref{sec:finance1}; the simple and log premia use CRSP's S\&P~500 total return. Annual:
+the annual risk-free rate in Goyal's convention; Comp.: the monthly rate compounded over the
+year. The first column differs from Table~\ref{tab:b1} only in the number of seeds.}
+\label{tab:b1robust}
+\end{table}
+
+\subsection{Update through \stat{finUpdateEnd}}
+\label{sec:finance1update}
+
+We extend the forecasts to \stat{finUpdateEnd} on our rebuilt data (Panel~R) with the same
+models, grids and seeds, adding \stat{finNewYears} years to the paper's \stat{finNForecasts}. The
+paper has no numbers for these years, so the update is judged by the \stat{finVerdictChecks}
+sign and ranking checks above, fixed before the run. Table~\ref{tab:c2} separates the two
+changes: from its first column of results to the second only the data change, and from the
+second to the third only the years.
+
+Over \stat{finForecastStart}--\stat{finUpdateEnd}, \stat{finVerdictPassedUpdate} of the
+\stat{finVerdictChecks} checks pass. The three that fail, RF $>0$, NN($\ell_2$) $>0$ and
+NN($\ell_2$) $>$ NN($\ell_1$), already fail on the same data over
+\stat{finForecastStart}--\stat{finForecastEnd}, so the new years change no sign and no ranking.
+The failures come from the rebuilt data (RF) and from the network (NN($\ell_2$) fails the same
+two checks on the authors' data), not from the new years. Ridge stays above the benchmark, at
+\stat{finRidgeUpdate}, and above Lasso, at \stat{finLassoUpdate}. With only
+\stat{finNewYears} new years, we do not test them on their own.
+
+\begin{table}[htbp]
+\centering
+\resizebox{\textwidth}{!}{\inputgenerated{table_c2.tex}}
+\caption{Rebuilding the data turns RF negative and worsens OLS; adding the years after
+\stat{finForecastEnd} changes no sign or ranking. Median out-of-sample $R^2$ (\%) across
+\stat{finNSeeds} seeds (OLS: one run): the paper; our replication on the authors' data
+(Panel~G) and on our rebuilt data (Panel~R) over the paper's forecast years; and the update on
+our rebuilt data through \stat{finUpdateEnd}.}
+\label{tab:c2}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegenerated{figure_c2.png}{\textwidth}
+\caption{The \stat{finNewYears} years after \stat{finForecastEnd} (shaded) move each model's
+cumulative gain by at most \stat{finUpdatePathMove} points and change no sign or ranking.
+Figure~\ref{fig:b1} on our rebuilt data (Panel~R), \stat{finForecastStart}--\stat{finUpdateEnd},
+scaled by the benchmark's total squared error over the whole period.}
+\label{fig:c2}
+\end{figure}
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{Data and update}
@@ -495,6 +740,26 @@ smallest $\lambda$ on the path.}
 For the Monte Carlo, the cells outside the tolerance fixed before the run are:
 \stat{mcGlmnetOutsideList} (Section~\ref{sec:montecarlo}).
 
+For Finance~1, on the authors' data we do not reproduce NN($\ell_2$): its median is
+\stat{finNnTwoG} against the paper's \stat{finPaperNnTwo}, so its sign and its ranking against
+NN($\ell_1$) fail, the only two of our \stat{finTestsTotal} tests that do. Its range across
+seeds, from \stat{finNnTwoGLow} to \stat{finNnTwoGHigh}, includes the paper's value, and we
+cannot tell which of the choices the paper leaves open explains the gap: the number of seeds
+and which run is reported, the initialization, the points of the $\lambda$ grid, or the
+penalty convention (Section~\ref{sec:finance1}). The reversed ranking also depends on
+NN($\ell_1$)'s grid: on the robustness grid that rule~4 calls for, NN($\ell_2$) ranks above it
+(Appendix~\ref{app:finance1}). On our rebuilt data RF also falls below the benchmark, and the
+update inherits both failures. OLS, which no test checks on those data, falls from
+\stat{finOlsG} to \stat{finOlsR}; with RF's, its change between the two panels is the largest.
+Using every predictor without shrinkage, OLS is the model most exposed to the differences
+between the rebuilt and the posted predictors (Section~\ref{sec:data}); we have not traced its
+loss to individual predictors. Three limitations apply throughout. The paper does not say how
+many seeds it ran or which run it reports, and our ranges across seeds are wide, so its single
+numbers cannot be matched more closely than those ranges allow. Where Table~B2 gives a range,
+the grid points are ours. And the forest's grid is coarser than Table~B2's ranges and compares
+candidates with \stat{finRfCvTrees} trees instead of \stat{finRfTrees}, choices made to save
+computing time before any forest result existed.
+
 For the data, the ik proxy fails its threshold fixed before the comparison
 (\stat{dataIkCorr} against \stat{dataCorrMinProxy}), and b/m, eqis and dfr are not rebuilt but
 taken from Goyal in both panels (Section~\ref{sec:data}).
@@ -565,6 +830,98 @@ Table~1]; an asterisk marks a gap larger than the tolerance fixed before the run
 \caption{Same as Figure~\ref{fig:a1}, with our Python implementation.}
 \label{fig:a1python}
 \end{figure}
+
+\section{Finance~1 details}
+\label{app:finance1}
+
+\paragraph{Models and grids.} Every model keeps an unpenalized intercept, and every model
+except OLS is tuned in each window by \stat{finCvFolds}-fold cross-validation with random folds,
+minimizing the squared forecast error.
+\begin{itemize}
+\item \emph{OLS (Ridgeless)}: the minimum-norm least-squares fit, with no tuning parameter.
+\item \emph{Ridge and Lasso}: \texttt{glmnet}'s default path of $\lambda$ values, and the
+$\lambda$ with the lowest cross-validated error.
+\item \emph{Random forest}: each tree is grown on a subsample drawn without replacement
+(subbagging), so the share of the sample and the number of predictors tried at each split are
+both set exactly. Table~B2 gives ranges (depth 1--20, 1--15 predictors per split and a sample
+share of 0.05--1) and \stat{finRfTrees} trees. Searching those ranges in full, in every window
+and for every seed, was too slow, so we use a grid that keeps their endpoints: depth
+$\{1, 5, 20\}$, predictors $\{1, 8, 15\}$ and share $\{0.05, 0.3, 1\}$, fixed from run time alone
+before any forest result existed. Each candidate is scored with \stat{finRfCvTrees} trees, and
+the chosen one is refit with \stat{finRfTrees}.
+\item \emph{GBRT}: Table~B2's grid in full, that is, depth 1--5, 1--10 trees and a learning rate
+in $\{0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1\}$.
+\item \emph{Networks}: as in Table~B2, one hidden layer of \stat{finNnHidden} units and batches
+of \stat{finNnBatch}; as in the paper's simulations, plain stochastic gradient descent with no
+dropout, batch normalization or early stopping. The paper does not name the activation function;
+we use ReLU. The penalty applies to the weights of both layers. The (learning rate,
+epochs) pairs are Table~B2's: $\{(0.1, 5), (0.01, 50), (0.0025, 200)\}$ for NN($\ell_2$) and
+$\{(0.4, 1), (0.08, 5), (0.02, 20)\}$ for NN($\ell_1$). Table~B2 gives $\log\lambda \in [-2, 1]$
+as a range; we use \stat{finNnLambdas} evenly spaced points in natural logarithms, a choice fixed
+before any result. The paper does not write the networks' loss either. Ours is the mean squared
+error plus $\lambda\sum w^2$, or $\lambda\sum|w|$, over the weights but not the biases. PyTorch's
+weight decay, a common way to add an $\ell_2$ penalty, amounts to $(\lambda/2)\sum w^2$ instead.
+With it, every point of the same grid penalizes half as much as ours: a shift of
+$\ln 2 \approx 0.69$ in $\log\lambda$, more than the spacing of our grid, towards the smaller
+penalties that rule~4 below examines.
+PyTorch has weight decay only for the $\ell_2$ penalty, so the question concerns NN($\ell_2$)
+alone. We have not changed the loss since the networks were first committed. We wrote the
+networks in NumPy, with PyTorch's default initialization, so that every $\lambda$ trains in one
+vectorized pass.
+\end{itemize}
+
+\paragraph{Rules fixed before seeing results.} Four questions came up after the first results
+existed. For each, we wrote the decision rule down before computing what it depended on, and
+applied it whatever it showed.
+\begin{enumerate}
+\item \emph{GLP's processing.} Rule: compare our panel with GLP's on the predictors, their
+transformations, the dates and the target; if any of them differs, adopt GLP's processing and
+rerun everything, unless it conflicts with an explicit statement of \citet{shenxiu2024}, as it
+does for standardization. Outcome: only the target differed, so we adopted GLP's
+(Section~\ref{sec:finance1}).
+\item \emph{The vintage of the risk-free rate.} In GLP's file, from 2015, the annual risk-free
+rate is the December Treasury-bill yield; Goyal's current file follows a newer convention. Rule:
+if the vintage of Goyal's file ending in \stat{finForecastEnd}, the authors' last year, used the
+old convention, we would switch to it; if no copy of it could be found, the copies found would
+decide, assuming the convention changed only once. Outcome: we found no copy ending in
+\stat{finForecastEnd}, but one archived in April 2021, with data through 2020, already follows
+the current convention. If the convention changed only once, the file the authors
+could have downloaded is built like ours (Section~\ref{sec:data}), so we kept the current
+convention.
+\item \emph{Trees in the forest's cross-validation.} Rule: on Panel~G with ten seeds, compare the
+forest's median $R^2_{oos}$ when candidates are scored with \stat{finRfCvTrees} and with
+\stat{finRfTrees} trees. If the two differ by more than the forest's tolerance
+($\stat{finTolRfNnTwo}$ points) in either direction, \stat{finRfTrees} trees become the main
+specification; otherwise they are a robustness check. Outcome: with \stat{finRfCvTrees} trees the
+diagnostic reproduces Table~\ref{tab:b1}'s forest on its first ten seeds exactly, and the median of
+those ten seeds is \stat{finRuleRfFewTrees} (over all \stat{finNSeeds} seeds it is \stat{finRfG},
+as in Table~\ref{tab:b1}); with \stat{finRfTrees} trees it is \stat{finRuleRfAllTrees}. The
+difference, \stat{finRuleRfGap} points, is within the tolerance, so we kept \stat{finRfCvTrees}
+trees.
+\item \emph{The networks' $\lambda$ grid.} Table~B2's range, $\log\lambda \in [-2, 1]$, is
+explicit, so it is always the main specification. To test the paper's statement that the
+cross-validated optima fall in the middle of each grid, we record the choices on a wider grid,
+$[-5, 2]$ in steps of 0.5, with twenty seeds on both panels. If at least 10\% of the choices fall
+below $-2$ for a network, we add a robustness row with a grid of the same width centred on the
+median choice, run with \stat{finNSeeds} seeds. The 10\% threshold is ours, not the authors'.
+
+Outcome: \stat{finRuleNnTwoBelowG} of NN($\ell_2$)'s choices fall below $-2$ on Panel~G and
+\stat{finRuleNnTwoBelowR} on Panel~R, so it needs no robustness row, and few of its windows call
+for the penalties below the range that PyTorch's convention would add. In the main runs
+NN($\ell_2$) picks $-2$, the lowest point of the range, in \stat{finNnTwoAtLowG} of the windows
+on Panel~G, but on the wider grid only \stat{finRuleNnTwoBelowG} of its choices go lower.
+
+For NN($\ell_1$) the shares are \stat{finRuleNnOneBelowG} and \stat{finRuleNnOneBelowR}, so it gets
+the robustness row. Its median choice is \stat{finRuleNnOneMedianChoice} on both panels, so its
+robustness grid is $[\stat{finRuleCentredLow}, \stat{finRuleCentredHigh}]$. In the main runs it
+picks the lowest point of Table~B2's range in \stat{finNnOneAtLowG} of the windows on Panel~G;
+on the robustness grid, at most \stat{finRuleCentredEdgeMax} of its choices fall on either edge,
+on either panel. Its median $R^2_{oos}$ falls from \stat{finNnOneG} to \stat{finRuleNnOneCentredG}
+on Panel~G and from \stat{finNnOneR} to \stat{finRuleNnOneCentredR} on Panel~R. With this grid,
+NN($\ell_2$) would rank above NN($\ell_1$) on both panels, as in the paper, and
+\stat{finRuleCentredTestsPassed} of the \stat{finTestsTotal} tests would pass on Panel~G: all but
+NN($\ell_2$) $> 0$. Table~\ref{tab:b1} keeps Table~B2's range, as the rule requires.
+\end{enumerate}
 
 \section{Forecast-comparison tests}
 \label{app:inference}
